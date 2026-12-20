@@ -1,0 +1,369 @@
+/* Game screen. Tokens (--chip*, --accent*, --ink*, --surface*, --region-N) come from the theme. */
+.game-shell {
+  --chrome-h: 17rem; /* header + hearts + strip + tip + toolbar, for capping the board by height */
+  gap: 0.5rem;
+  padding-top: max(0.75rem, env(safe-area-inset-top));
+}
+
+.game-top {
+  display: grid;
+  grid-template-columns: var(--touch) 1fr var(--touch);
+  align-items: center;
+  gap: var(--space-1);
+}
+.game-score {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1.1;
+  font-family: var(--font-display);
+}
+.game-score small {
+  font-size: 0.9rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+.game-animal {
+  justify-self: end;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--touch);
+  height: var(--touch);
+  font-size: 1.6rem;
+  border-radius: 50%;
+  background: var(--chip);
+  border: var(--chip-border);
+  box-shadow: var(--chip-shadow);
+}
+
+/* ---- score: slot-machine roll ---- */
+.score-roll {
+  position: relative;
+  display: inline-flex;
+  gap: 1px;
+  font-size: 1.6rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.score-roll-window {
+  display: block;
+  width: 0.7em;
+  height: 1.4em;
+  overflow: hidden;
+  line-height: 1.4em;
+  text-align: center;
+}
+.score-roll-column {
+  display: flex;
+  flex-direction: column;
+  /* overshoot, then settle */
+  transition: transform 900ms cubic-bezier(0.2, 1.25, 0.4, 1);
+  will-change: transform;
+}
+.score-roll-column > span {
+  display: block;
+  height: 1.4em;
+}
+.score-plus {
+  position: absolute;
+  right: -0.2em;
+  top: -0.9em;
+  font-size: 1rem;
+  color: #2bb24c;
+  pointer-events: none;
+  animation: score-rise 1000ms var(--ease-out) forwards;
+}
+@keyframes score-rise {
+  from { opacity: 0; transform: translateY(6px) scale(0.7); }
+  20% { opacity: 1; transform: translateY(0) scale(1.1); }
+  to { opacity: 0; transform: translateY(-26px) scale(1); }
+}
+
+/* ---- hearts ---- */
+.game-status {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+}
+.lives {
+  display: flex;
+  justify-content: center;
+  gap: 0.25rem;
+  font-size: 1.35rem;
+  line-height: 1.4;
+}
+.heart {
+  display: inline-block;
+}
+.heart[data-state='losing'] {
+  animation: heart-lose 700ms var(--ease-out) forwards;
+}
+.heart[data-state='gone'] {
+  filter: grayscale(1);
+  opacity: 0.35;
+  transform: scale(0.85);
+}
+@keyframes heart-lose {
+  0% { transform: scale(1); }
+  25% { transform: scale(1.45) rotate(-12deg); }
+  55% { transform: scale(0.8) rotate(8deg); filter: grayscale(0); }
+  100% { transform: scale(0.85); filter: grayscale(1); opacity: 0.35; }
+}
+
+/* ---- region strip ---- */
+.region-strip {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.region-dot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.7rem;
+  height: 1.7rem;
+  border-radius: 50%;
+  border: var(--cell-border, 0);
+  font-size: 0.95rem;
+  opacity: 0.35;
+  transition: opacity var(--duration-normal);
+}
+.region-dot[data-done] {
+  opacity: 1;
+  animation: dot-pop 500ms var(--ease-pop);
+}
+.region-dot[data-region='0'] { background: var(--region-0); }
+.region-dot[data-region='1'] { background: var(--region-1); }
+.region-dot[data-region='2'] { background: var(--region-2); }
+.region-dot[data-region='3'] { background: var(--region-3); }
+.region-dot[data-region='4'] { background: var(--region-4); }
+.region-dot[data-region='5'] { background: var(--region-5); }
+.region-dot[data-region='6'] { background: var(--region-6); }
+.region-dot[data-region='7'] { background: var(--region-7); }
+.region-dot[data-region='8'] { background: var(--region-8); }
+.region-dot[data-region='9'] { background: var(--region-9); }
+@keyframes dot-pop {
+  0% { transform: scale(0.6); }
+  100% { transform: scale(1); }
+}
+
+/* ---- body, board slot ---- */
+.game-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 0;
+}
+.board-slot {
+  /* Square-ish: never taller than the screen leaves room for. */
+  width: min(100%, max(16rem, calc(100dvh - var(--chrome-h))));
+  margin-inline: auto;
+}
+
+/* ---- hint / tip ---- */
+.hint-slot {
+  width: min(100%, 36rem);
+  min-height: 5.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.game-tip {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--ink-soft);
+  text-align: center;
+}
+.hint-panel {
+  width: 100%;
+  padding: 0.6rem 0.75rem 0.6rem 1rem;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  animation: hint-in 250ms var(--ease-out);
+}
+.hint-text {
+  flex: 1;
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.3;
+}
+.hint-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+.hint-actions .btn {
+  min-height: var(--touch);
+  padding: 0.4rem 1rem;
+  font-size: 1rem;
+}
+@keyframes hint-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* ---- toolbar ---- */
+.toolbar {
+  display: flex;
+  justify-content: center;
+  gap: 1.5rem;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.tool {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.1rem;
+  width: 4.25rem;
+  min-height: 4.25rem;
+  border: var(--chip-border);
+  border-radius: var(--radius-btn);
+  background: var(--chip);
+  color: var(--ink);
+  box-shadow: var(--chip-shadow);
+  font-family: var(--font-display);
+  cursor: pointer;
+  transition: transform var(--duration-fast) var(--ease-out), opacity var(--duration-fast);
+}
+.tool:active:not([disabled]) { transform: scale(0.93); }
+.tool[disabled] { opacity: 0.4; cursor: not-allowed; }
+.tool-icon { font-size: 1.6rem; line-height: 1; }
+.tool-label { font-size: 0.75rem; }
+.tool-badge {
+  position: absolute;
+  top: -0.35rem;
+  right: -0.35rem;
+  min-width: 1.4rem;
+  height: 1.4rem;
+  padding: 0 0.3rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+/* ---- loading / error ---- */
+.game-message {
+  margin: auto;
+  padding: var(--space-3);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  max-width: 24rem;
+}
+.game-message-emoji {
+  font-size: 3.5rem;
+  animation: bob 900ms ease-in-out infinite alternate;
+}
+@keyframes bob {
+  from { transform: translateY(0); }
+  to { transform: translateY(-10px); }
+}
+
+/* ---- dialogs ---- */
+.dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  /* Above the app-level Add-to-Home-Screen tip (z-index 20), which can pop up on a first win. */
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-2);
+  background: rgba(20, 12, 30, 0.45);
+  animation: fade-in 200ms ease-out;
+}
+.dialog {
+  width: min(100%, 26rem);
+  padding: var(--space-3);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  text-align: center;
+  color: var(--ink);
+  background: var(--surface-solid, var(--surface));
+  animation: dialog-pop 400ms var(--ease-pop);
+}
+.dialog p { margin: 0; }
+.dialog-emoji { font-size: 3rem; line-height: 1; }
+.dialog-score { font-size: 1.2rem; }
+.dialog-score strong { font-size: 2.2rem; font-family: var(--font-display); display: block; }
+.dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-1);
+}
+.unlock-list { margin: 0; padding: 0; list-style: none; }
+.unlock-line {
+  padding: 0.5rem 1rem;
+  border-radius: var(--radius-btn);
+  background: var(--chip);
+  border: var(--chip-border);
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+}
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes dialog-pop {
+  from { opacity: 0; transform: scale(0.85); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+/* ---- short phones: tighten so the board, hint and tools still fit one screen ---- */
+@media (max-height: 760px) {
+  .game-top { grid-template-columns: 2.75rem 1fr 2.75rem; }
+  .game-top .btn-round, .game-animal { width: 2.75rem; height: 2.75rem; min-height: 0; }
+  .game-score small { font-size: 0.75rem; }
+  .score-roll { font-size: 1.35rem; }
+  .lives { font-size: 1.15rem; line-height: 1.3; }
+  .region-dot { width: 1.5rem; height: 1.5rem; font-size: 0.85rem; }
+  .tool { width: 3.75rem; min-height: 3.5rem; }
+  .tool-icon { font-size: 1.4rem; }
+  .toolbar { gap: 1.25rem; }
+}
+
+/* ---- iPad landscape: hint and tools sit beside the board ---- */
+@media (min-aspect-ratio: 4/3) and (min-width: 1000px) {
+  .game-shell { --chrome-h: 12rem; }
+  .game-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 19rem;
+    grid-template-rows: auto 1fr 1fr;
+    grid-template-areas:
+      'status status'
+      'board  hint'
+      'board  tools';
+    align-items: center;
+    column-gap: var(--space-3);
+  }
+  .game-status { grid-area: status; }
+  .board-slot { grid-area: board; justify-self: center; }
+  .hint-slot { grid-area: hint; align-self: end; width: 100%; }
+  .toolbar { grid-area: tools; align-self: start; padding-top: var(--space-2); padding-bottom: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .score-roll-column { transition-duration: 0.01ms; }
+  .score-plus, .heart, .region-dot, .hint-panel, .dialog, .dialog-backdrop, .game-message-emoji {
+    animation-duration: 0.01ms !important;
+  }
+}

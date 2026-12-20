@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { Unit } from '../engine/logic/state';
 import type { CellIndex } from '../engine/types';
 import type { CellMark, GameAction, GameState } from '../game/reducer';
 import { Cell } from './Cell';
@@ -7,18 +8,12 @@ import { useBoardZoom } from './useBoardZoom';
 import './board.css';
 import './motion.css';
 
-/** Structurally identical to the engine's `Unit` (state.ts). */
-export interface HighlightUnit {
-  kind: 'row' | 'col' | 'region';
-  index: number;
-}
-
 export interface BoardProps {
   state: GameState;
   dispatch(a: GameAction): void;
   /** Emoji shown on found cells. */
   animal: string;
-  highlight?: { cells: CellIndex[]; units: HighlightUnit[] };
+  highlight?: { cells: CellIndex[]; units: Unit[] };
   regionName?(id: number): string;
 }
 

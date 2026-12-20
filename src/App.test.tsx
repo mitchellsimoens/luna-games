@@ -37,7 +37,7 @@ describe('App', () => {
     await userEvent.type(screen.getByLabelText(/name/i), 'Luna')
     await userEvent.click(screen.getByRole('button', { name: /save/i }))
     await userEvent.click(await screen.findByRole('button', { name: 'Play Easy' }))
-    expect(await screen.findByText('Coming soon')).toBeInTheDocument()
+    expect(await screen.findByRole('group', { name: 'Puzzle board' })).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: /back/i }))
     expect(await screen.findByText('Hi, Luna!')).toBeInTheDocument()
   })
