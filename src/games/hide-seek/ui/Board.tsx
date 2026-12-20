@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { CellIndex } from '../engine/types';
-import type { GameAction, GameState } from '../game/reducer';
+import type { CellMark, GameAction, GameState } from '../game/reducer';
 import { Cell } from './Cell';
 import { useBoardInput, type PointerHandlers } from './useBoardInput';
 import { useBoardZoom } from './useBoardZoom';
@@ -58,7 +58,8 @@ const compose =
 export function Board({ state, dispatch, animal, highlight, regionName = defaultRegionName }: BoardProps) {
   const { n, regions } = state.puzzle;
   const viewportWidth = useViewportWidth();
-  const zoom = useBoardZoom(n === 10 && viewportWidth < ZOOM_MAX_VIEWPORT);
+  const zoomEnabled = n === 10 && viewportWidth < ZOOM_MAX_VIEWPORT;
+  const zoom = useBoardZoom(zoomEnabled);
   const gridRef = useRef<HTMLDivElement>(null);
 
   const getCellAt = useCallback((x: number, y: number): CellIndex | null => {
@@ -72,13 +73,20 @@ export function Board({ state, dispatch, animal, highlight, regionName = default
     getMark: (c) => state.marks[c] ?? 'empty',
     dispatch,
   });
-  const handlers = compose(input, zoom.handlers);
+  const { preview, onLostPointerCapture, ...inputHandlers } = input;
+  const handlers = { ...compose(inputHandlers, zoom.handlers), onLostPointerCapture };
+
+  const shownMark = (i: number): CellMark => {
+    const m = state.marks[i] ?? 'empty';
+    if (!preview?.cells.has(i) || (m !== 'empty' && m !== 'x')) return m;
+    return preview.mode === 'add' ? 'x' : 'empty';
+  };
 
   const lit = useMemo(() => highlightedSet(n, regions, highlight), [n, regions, highlight]);
   const zoomed = zoom.scale !== 1;
 
   return (
-    <div className="board-viewport" {...handlers}>
+    <div className="board-viewport" data-zoom-enabled={zoomEnabled} {...handlers}>
       <div
         ref={gridRef}
         className="board"
@@ -92,14 +100,14 @@ export function Board({ state, dispatch, animal, highlight, regionName = default
           } as React.CSSProperties
         }
       >
-        {state.marks.map((mark, i) => (
+        {state.marks.map((_, i) => (
           <Cell
             key={i}
             index={i}
             row={Math.floor(i / n)}
             col={i % n}
             region={regions[i] ?? 0}
-            mark={mark}
+            mark={shownMark(i)}
             regionName={regionName(regions[i] ?? 0)}
             animal={animal}
             highlighted={lit.has(i)}

@@ -18,7 +18,7 @@ function Harness() {
     log.push(a);
     rawDispatch(a);
   }, []);
-  const handlers = useBoardInput({
+  const { preview, ...handlers } = useBoardInput({
     getCellAt: (x) => (x >= 0 && x < 36 ? x : null),
     getMark: (c) => state.marks[c] ?? 'empty',
     dispatch,
@@ -26,6 +26,7 @@ function Harness() {
   return (
     <div data-testid="pad" {...handlers}>
       <span data-testid="marks">{state.marks.join(',')}</span>
+      <span data-testid="preview">{preview ? `${preview.mode}:${[...preview.cells].join(',')}` : ''}</span>
       <span data-testid="lives">{state.lives}</span>
     </div>
   );
@@ -156,5 +157,35 @@ describe('useBoardInput', () => {
     expect(log.filter((a) => a.type === 'paintX' || a.type === 'guess')).toHaveLength(0);
     expect(log.filter((a) => a.type === 'toggleX')).toHaveLength(1);
     expect(marks().every((m) => m === 'empty')).toBe(true);
+  });
+
+  it('exposes the in-progress stroke before pointerup and clears it after', () => {
+    down(1);
+    move(2);
+    move(3);
+    expect(screen.getByTestId('preview')).toHaveTextContent('add:1,2,3');
+    up(3);
+    expect(screen.getByTestId('preview')).toHaveTextContent('');
+  });
+
+  it('ignores non-primary mouse buttons', () => {
+    fireEvent.pointerDown(screen.getByTestId('pad'), { clientX: 4, pointerId: 1, pointerType: 'mouse', button: 2 });
+    expect(log).toEqual([]);
+  });
+
+  it('cancelling a drag drops the preview and the first touch is reverted', () => {
+    down(1);
+    move(2);
+    fireEvent.pointerCancel(screen.getByTestId('pad'), { clientX: 2, pointerId: 1 });
+    expect(screen.getByTestId('preview')).toHaveTextContent('');
+    expect(marks().every((m) => m === 'empty')).toBe(true);
+  });
+
+  it('a lost pointer capture frees the pointer so the next touch is not treated as multi-touch', () => {
+    down(1);
+    fireEvent.lostPointerCapture(screen.getByTestId('pad'), { pointerId: 1 });
+    now += 1000;
+    down(5, 2);
+    expect(log.filter((a) => a.type === 'toggleX')).toHaveLength(2);
   });
 });

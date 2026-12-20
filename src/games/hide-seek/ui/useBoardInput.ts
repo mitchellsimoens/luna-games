@@ -1,5 +1,5 @@
 import type { PointerEvent as ReactPointerEvent } from 'react';
-import { useLayoutEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { CellIndex } from '../engine/types';
 import type { CellMark, GameAction } from '../game/reducer';
 
@@ -9,6 +9,17 @@ export interface PointerHandlers {
   onPointerUp(e: ReactPointerEvent<HTMLElement>): void;
   onPointerCancel(e: ReactPointerEvent<HTMLElement>): void;
 }
+
+/** In-progress drag stroke, shown live before the single paintX is dispatched. */
+export interface StrokePreview {
+  cells: ReadonlySet<CellIndex>;
+  mode: 'add' | 'remove';
+}
+
+export type BoardInput = PointerHandlers & {
+  onLostPointerCapture(e: ReactPointerEvent<HTMLElement>): void;
+  preview: StrokePreview | null;
+};
 
 export interface BoardInputOptions {
   getCellAt(x: number, y: number): CellIndex | null;
@@ -36,7 +47,7 @@ const DEFAULT_DOUBLE_TAP_MS = 320;
 
 const isToggleable = (m: CellMark) => m === 'empty' || m === 'x';
 
-export function useBoardInput(opts: BoardInputOptions): PointerHandlers {
+export function useBoardInput(opts: BoardInputOptions): BoardInput {
   const optsRef = useRef(opts);
   useLayoutEffect(() => {
     optsRef.current = opts;
@@ -45,6 +56,12 @@ export function useBoardInput(opts: BoardInputOptions): PointerHandlers {
   const pointers = useRef(new Set<number>());
   const stroke = useRef<Stroke | null>(null);
   const lastTap = useRef<LastTap | null>(null);
+  const [preview, setPreview] = useState<StrokePreview | null>(null);
+
+  useEffect(() => {
+    const active = pointers.current;
+    return () => active.clear();
+  }, []);
 
   const revertFirstTouch = () => {
     if (stroke.current?.toggled) optsRef.current.dispatch({ type: 'undo' });
@@ -52,6 +69,7 @@ export function useBoardInput(opts: BoardInputOptions): PointerHandlers {
 
   const onPointerDown: PointerHandlers['onPointerDown'] = (e) => {
     const { getCellAt, getMark, dispatch, doubleTapMs = DEFAULT_DOUBLE_TAP_MS } = optsRef.current;
+    if (e.pointerType === 'mouse' && e.button !== 0) return; // right/middle click never marks
     pointers.current.add(e.pointerId);
 
     if (pointers.current.size > 1) {
@@ -59,6 +77,7 @@ export function useBoardInput(opts: BoardInputOptions): PointerHandlers {
       revertFirstTouch();
       stroke.current = null;
       lastTap.current = null;
+      setPreview(null);
       return;
     }
 
@@ -93,7 +112,9 @@ export function useBoardInput(opts: BoardInputOptions): PointerHandlers {
     if (!s || s.pointerId !== e.pointerId || pointers.current.size > 1) return;
     const cell = optsRef.current.getCellAt(e.clientX, e.clientY);
     if (cell === null || s.cells.includes(cell)) return;
-    stroke.current = { ...s, cells: [...s.cells, cell] };
+    const next = { ...s, cells: [...s.cells, cell] };
+    stroke.current = next;
+    setPreview({ cells: new Set(next.cells), mode: next.mode });
     lastTap.current = null; // a drag is never half of a double-tap
   };
 
@@ -102,6 +123,7 @@ export function useBoardInput(opts: BoardInputOptions): PointerHandlers {
     const s = stroke.current;
     if (!s || s.pointerId !== e.pointerId) return;
     stroke.current = null;
+    setPreview(null);
     if (s.cells.length < 2) return;
     // Replace the first-touch toggle with a single paint so the drag is one undo step.
     if (s.toggled) optsRef.current.dispatch({ type: 'undo' });
@@ -113,5 +135,7 @@ export function useBoardInput(opts: BoardInputOptions): PointerHandlers {
     onPointerMove,
     onPointerUp: (e) => finish(e, true),
     onPointerCancel: (e) => finish(e, false),
+    onLostPointerCapture: (e) => finish(e, false),
+    preview,
   };
 }
