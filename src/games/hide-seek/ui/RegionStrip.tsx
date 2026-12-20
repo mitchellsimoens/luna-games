@@ -1,4 +1,4 @@
-import type { CellMark } from '../game/reducer';
+import { isAnimalMark, type CellMark } from '../game/marks';
 
 export interface RegionStripProps {
   n: number;
@@ -12,7 +12,7 @@ export interface RegionStripProps {
 export function RegionStrip({ n, regions, marks, animal, regionName }: RegionStripProps) {
   const done = new Set<number>();
   marks.forEach((m, i) => {
-    if (m === 'found') done.add(regions[i]);
+    if (isAnimalMark(m)) done.add(regions[i]);
   });
   return (
     <ol className="region-strip" aria-label="Colors found">

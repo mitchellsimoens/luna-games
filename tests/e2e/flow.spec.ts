@@ -32,12 +32,13 @@ test('full flow: profile, drag-mark, wrong guess, win, score banked', async ({ p
   await dragAcross(page, contiguous)
   for (const i of contiguous) expect(await markOf(page, i)).toBe('x')
 
-  // A single tap toggles a black X on and off.
+  // A single tap sets a black X; tapping it again leaves it (only Undo or Erase clear marks).
   const tapped = wrongCellInRow(puzzle, 2)
   await tapCell(page, tapped)
   expect(await markOf(page, tapped)).toBe('x')
-  await page.waitForTimeout(400) // outside the 320ms double-tap window, so this is a second single tap
   await tapCell(page, tapped)
+  expect(await markOf(page, tapped)).toBe('x')
+  await page.getByRole('button', { name: /undo/i }).click()
   expect(await markOf(page, tapped)).toBe('empty')
 
   // Double-tap a wrong cell: red X, one heart gone.

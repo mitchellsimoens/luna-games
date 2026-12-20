@@ -1,7 +1,7 @@
 import { colOf, idx, neighbors8, rowOf } from '../engine/grid';
 import type { CellIndex, Difficulty, Puzzle } from '../engine/types';
 import { DIFFICULTY } from './config';
-import type { CellMark } from './reducer';
+import { isAnimalMark, type CellMark } from './marks';
 
 function isEliminatedByFound(puzzle: Puzzle, marks: CellMark[], cell: CellIndex): boolean {
   const { n, regions } = puzzle;
@@ -10,7 +10,7 @@ function isEliminatedByFound(puzzle: Puzzle, marks: CellMark[], cell: CellIndex)
   const touching = new Set(neighbors8(n, cell));
   return marks.some(
     (m, i) =>
-      m === 'found' &&
+      isAnimalMark(m) &&
       (i === cell ||
         rowOf(n, i) === r ||
         colOf(n, i) === c ||

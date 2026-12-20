@@ -107,7 +107,7 @@ export function Play({
     setHintOpen(true);
   };
   const onApply = () => {
-    if (activeHint) dispatch({ type: 'paintX', cells: activeHint.eliminate, mode: 'add' });
+    if (activeHint) dispatch({ type: 'paintX', cells: activeHint.eliminate });
     setHint(null);
   };
 

@@ -6,6 +6,7 @@ export const MARK_LABEL: Record<CellMark, string> = {
   x: 'marked no',
   red: 'wrong guess',
   found: 'animal found',
+  revealed: 'animal found by a wrong X',
 };
 
 const SPARKLE_COUNT = 10;
@@ -67,6 +68,15 @@ function CellView({ index, row, col, region, mark, regionName, animal, highlight
               style={{ '--dx': s.dx, '--dy': s.dy, background: s.color } as React.CSSProperties}
             />
           ))}
+        </>
+      )}
+      {mark === 'revealed' && (
+        <>
+          <span className="pet" aria-hidden="true">
+            {animal}
+          </span>
+          {/* The mistake stays on show: a see-through red X over the animal. */}
+          <XGlyph />
         </>
       )}
     </div>

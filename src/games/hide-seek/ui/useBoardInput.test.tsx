@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, type RenderResult } from '@testing-library/react';
 import { useCallback, useReducer } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FIXTURE_6 } from '../engine/testFixtures';
@@ -20,13 +20,12 @@ function Harness() {
   }, []);
   const { preview, ...handlers } = useBoardInput({
     getCellAt: (x) => (x >= 0 && x < 36 ? x : null),
-    getMark: (c) => state.marks[c] ?? 'empty',
     dispatch,
   });
   return (
     <div data-testid="pad" {...handlers}>
       <span data-testid="marks">{state.marks.join(',')}</span>
-      <span data-testid="preview">{preview ? `${preview.mode}:${[...preview.cells].join(',')}` : ''}</span>
+      <span data-testid="preview">{preview ? [...preview.cells].join(',') : ''}</span>
       <span data-testid="lives">{state.lives}</span>
     </div>
   );
@@ -44,128 +43,156 @@ const tap = (cell: number) => {
 };
 
 let now = 1000;
+let view: RenderResult;
+/** Let time pass for both the double-tap clock and the pending-X timer. */
+const wait = (ms: number) => {
+  now += ms;
+  act(() => {
+    vi.advanceTimersByTime(ms);
+  });
+};
+const types = () => log.map((a) => a.type);
+
 beforeEach(() => {
   log = [];
   now = 1000;
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
   vi.spyOn(performance, 'now').mockImplementation(() => now);
-  render(<Harness />);
+  view = render(<Harness />);
 });
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => {
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+});
+
+// FIXTURE_6 hides an animal at cell 1 (row 0, col 1). Cells 0, 2, 3, 4, 5 are empty.
+const ANIMAL = 1;
 
 describe('useBoardInput', () => {
-  it('tap dispatches toggleX immediately', () => {
-    down(4);
-    expect(log).toEqual([{ type: 'toggleX', cell: 4 }]);
+  it('a tap shows no X until the double-tap window has passed, then one markX', () => {
+    tap(4);
+    expect(log).toEqual([]);
+    expect(marks()[4]).toBe('empty');
+    wait(320);
+    expect(log).toEqual([{ type: 'markX', cell: 4 }]);
     expect(marks()[4]).toBe('x');
   });
 
-  it('drag over c1→c2→c3 leaves all three as x, and one undo clears them', () => {
-    down(1);
-    move(2);
+  it('a long press commits its X as soon as the finger lifts', () => {
+    down(4);
+    now += 500;
+    up(4);
+    expect(marks()[4]).toBe('x');
+  });
+
+  it('double-tap on an animal finds it and never shows an X first', () => {
+    tap(ANIMAL);
+    now += 100;
+    down(ANIMAL);
+    expect(types()).toEqual(['guess']);
+    expect(marks()[ANIMAL]).toBe('found');
+    wait(1000);
+    expect(types()).toEqual(['guess']);
+  });
+
+  it('double-tap on an empty cell costs a life and shows red', () => {
+    tap(0);
+    now += 100;
+    down(0);
+    expect(types()).toEqual(['guess']);
+    expect(marks()[0]).toBe('red');
+    expect(screen.getByTestId('lives')).toHaveTextContent('4');
+  });
+
+  it('double-tap on a black X leaves it alone', () => {
+    tap(2);
+    wait(400);
+    tap(2);
+    now += 100;
+    down(2);
+    expect(marks()[2]).toBe('x');
+    expect(screen.getByTestId('lives')).toHaveTextContent('5');
+  });
+
+  it('tapping c2 then c3 quickly gives two X marks and no guess', () => {
+    tap(2);
+    now += 100;
+    tap(3);
+    expect(marks()[2]).toBe('x'); // the second touch commits the first right away
+    wait(320);
+    expect(types()).toEqual(['markX', 'markX']);
+    expect([marks()[2], marks()[3]]).toEqual(['x', 'x']);
+  });
+
+  it('tapping an X again does not clear it', () => {
+    tap(2);
+    wait(400);
+    tap(2);
+    wait(400);
+    expect(types()).not.toContain('guess');
+    expect(marks()[2]).toBe('x');
+  });
+
+  it('a single tap on an animal is a wrong "no animal" guess: a life lost, the animal revealed', () => {
+    tap(ANIMAL);
+    wait(320);
+    expect(marks()[ANIMAL]).toBe('revealed');
+    expect(screen.getByTestId('lives')).toHaveTextContent('4');
+  });
+
+  it('a drag is one paintX on release, previewed live, and one undo clears it', () => {
+    down(2);
     move(3);
-    up(3);
-    expect([1, 2, 3].map((c) => marks()[c])).toEqual(['x', 'x', 'x']);
-    // replay the dispatched actions to inspect the undo stack
+    move(4);
+    expect(screen.getByTestId('preview')).toHaveTextContent('2,3,4');
+    expect(log).toEqual([]);
+    up(4);
+    expect(screen.getByTestId('preview')).toHaveTextContent('');
+    expect(log).toEqual([{ type: 'paintX', cells: [2, 3, 4] }]);
     const replay = log.reduce(gameReducer, newGame(puzzle, 0));
     expect(replay.undo).toHaveLength(1);
     expect(gameReducer(replay, { type: 'undo' }).marks.every((m) => m === 'empty')).toBe(true);
   });
 
-  it('dragging across an already-x first cell removes the whole stroke', () => {
-    tap(1);
+  it('a drag that starts on an X keeps it and marks the rest', () => {
     tap(2);
-    now += 1000;
-    down(1);
-    move(2);
-    up(2);
-    expect(marks()[1]).toBe('empty');
-    expect(marks()[2]).toBe('empty');
+    wait(1000);
+    down(2);
+    move(3);
+    move(4);
+    expect(screen.getByTestId('preview')).toHaveTextContent('2,3,4');
+    up(4);
+    expect([2, 3, 4].map((c) => marks()[c])).toEqual(['x', 'x', 'x']);
   });
 
-  it('double-tap on an empty cell guesses and does not leave an x', () => {
-    down(1); // solution cell (row 0, col 1)
-    up(1);
+  it('a drag is never half of a double-tap', () => {
+    down(2);
+    move(3);
+    up(3);
     now += 100;
-    down(1);
-    expect(log.map((a) => a.type)).toEqual(['toggleX', 'undo', 'guess']);
-    expect(marks()[1]).toBe('found');
+    down(2);
+    expect(types()).not.toContain('guess');
   });
 
-  it('double-tap on a wrong empty cell costs a life and shows red', () => {
-    tap(0);
-    now += 100;
-    down(0);
-    expect(marks()[0]).toBe('red');
-    expect(screen.getByTestId('lives')).toHaveTextContent('4');
-  });
-
-  it('double-tap on a cell that was already x guesses and the x is gone', () => {
-    tap(1);
-    now += 1000;
-    expect(marks()[1]).toBe('x');
-    tap(1); // toggles off
-    now += 100;
-    down(1); // second tap: undo restores x, then guess
-    expect(log.slice(-2).map((a) => a.type)).toEqual(['undo', 'guess']);
-    expect(marks()[1]).toBe('found');
-  });
-
-  it('taps on c1 then c2 within 320ms are two toggles, no guess', () => {
-    tap(1);
-    now += 100;
-    tap(2);
-    expect(log.map((a) => a.type)).toEqual(['toggleX', 'toggleX']);
-    expect([marks()[1], marks()[2]]).toEqual(['x', 'x']);
-  });
-
-  it('second tap after the window is another toggle, not a guess', () => {
-    tap(1);
-    now += 400;
-    tap(1);
-    expect(log.map((a) => a.type)).toEqual(['toggleX', 'toggleX']);
-    expect(marks()[1]).toBe('empty');
-  });
-
-  it('a tap that turned into a drag is not part of a double-tap', () => {
-    down(1);
-    move(2);
-    up(2);
-    now += 100;
-    down(1);
-    expect(log.some((a) => a.type === 'guess')).toBe(false);
-  });
-
-  it('double-tap on an already-found cell never pops an unrelated undo step', () => {
-    tap(1);
-    now += 100;
-    down(1); // found
-    up(1);
-    now += 1000;
-    tap(2); // an x (undo step belongs to this)
-    now += 100;
-    down(1); // 1 is found: toggle is a no-op, so the 2nd tap must not undo
-    expect(marks()[2]).toBe('x');
-    expect(log.filter((a) => a.type === 'undo')).toHaveLength(1);
-  });
-
-  it('a second pointer down dispatches no mark actions and reverts the first touch', () => {
+  it('a second finger cancels everything: no marks from either finger', () => {
     down(4, 1);
     down(5, 2);
-    move(6, 2);
-    up(6, 2);
+    move(0, 2);
+    up(0, 2);
     up(4, 1);
-    expect(log.filter((a) => a.type === 'paintX' || a.type === 'guess')).toHaveLength(0);
-    expect(log.filter((a) => a.type === 'toggleX')).toHaveLength(1);
+    wait(1000);
+    expect(log).toEqual([]);
     expect(marks().every((m) => m === 'empty')).toBe(true);
   });
 
-  it('exposes the in-progress stroke before pointerup and clears it after', () => {
-    down(1);
-    move(2);
-    move(3);
-    expect(screen.getByTestId('preview')).toHaveTextContent('add:1,2,3');
-    up(3);
-    expect(screen.getByTestId('preview')).toHaveTextContent('');
+  it('a pinch right after a tap keeps that tap\'s X but adds nothing of its own', () => {
+    tap(4);
+    down(5, 1); // a new touch elsewhere commits the earlier tap
+    down(0, 2);
+    up(0, 2);
+    up(5, 1);
+    wait(1000);
+    expect(log).toEqual([{ type: 'markX', cell: 4 }]);
   });
 
   it('ignores non-primary mouse buttons', () => {
@@ -173,19 +200,29 @@ describe('useBoardInput', () => {
     expect(log).toEqual([]);
   });
 
-  it('cancelling a drag drops the preview and the first touch is reverted', () => {
-    down(1);
-    move(2);
-    fireEvent.pointerCancel(screen.getByTestId('pad'), { clientX: 2, pointerId: 1 });
+  it('cancelling a drag drops the preview and marks nothing', () => {
+    down(2);
+    move(3);
+    fireEvent.pointerCancel(screen.getByTestId('pad'), { clientX: 3, pointerId: 1 });
+    wait(1000);
     expect(screen.getByTestId('preview')).toHaveTextContent('');
-    expect(marks().every((m) => m === 'empty')).toBe(true);
+    expect(log).toEqual([]);
   });
 
   it('a lost pointer capture frees the pointer so the next touch is not treated as multi-touch', () => {
-    down(1);
+    down(2);
     fireEvent.lostPointerCapture(screen.getByTestId('pad'), { pointerId: 1 });
     now += 1000;
     down(5, 2);
-    expect(log.filter((a) => a.type === 'toggleX')).toHaveLength(2);
+    up(5, 2);
+    wait(400);
+    expect(log).toEqual([{ type: 'markX', cell: 5 }]);
+  });
+
+  it('unmounting with a tap still waiting dispatches nothing later', () => {
+    tap(4);
+    view.unmount();
+    vi.advanceTimersByTime(1000);
+    expect(log).toEqual([]);
   });
 });

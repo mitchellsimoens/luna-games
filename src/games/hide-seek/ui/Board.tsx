@@ -65,7 +65,6 @@ export function Board({ state, dispatch, animal, highlight, regionName = default
 
   const input = useBoardInput({
     getCellAt,
-    getMark: (c) => state.marks[c] ?? 'empty',
     dispatch,
   });
   const { preview, onLostPointerCapture, ...inputHandlers } = input;
@@ -73,8 +72,7 @@ export function Board({ state, dispatch, animal, highlight, regionName = default
 
   const shownMark = (i: number): CellMark => {
     const m = state.marks[i] ?? 'empty';
-    if (!preview?.cells.has(i) || (m !== 'empty' && m !== 'x')) return m;
-    return preview.mode === 'add' ? 'x' : 'empty';
+    return preview?.cells.has(i) && m === 'empty' ? 'x' : m;
   };
 
   const lit = useMemo(() => highlightedSet(n, regions, highlight), [n, regions, highlight]);

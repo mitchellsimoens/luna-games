@@ -1,8 +1,11 @@
 import type { CellIndex, Puzzle } from '../engine/types';
 import { DIFFICULTY, UNDO_LIMIT } from './config';
 import { completionBonus, isWorkedOut } from './scoring';
+import { isAnimalMark, type CellMark } from './marks';
 
-export type CellMark = 'empty' | 'x' | 'red' | 'found';
+export { isAnimalMark, type CellMark };
+
+const countAnimals = (marks: CellMark[]): number => marks.filter(isAnimalMark).length;
 
 export interface GameState {
   puzzle: Puzzle;
@@ -17,8 +20,8 @@ export interface GameState {
 }
 
 export type GameAction =
-  | { type: 'toggleX'; cell: CellIndex }
-  | { type: 'paintX'; cells: CellIndex[]; mode: 'add' | 'remove' }
+  | { type: 'markX'; cell: CellIndex }
+  | { type: 'paintX'; cells: CellIndex[] }
   | { type: 'guess'; cell: CellIndex }
   | { type: 'undo' }
   | { type: 'eraseAll' }
@@ -49,27 +52,49 @@ function withMarks(s: GameState, marks: CellMark[]): GameState {
   return { ...s, marks, undo: pushUndo(s.undo, s.marks), lastPoints: null };
 }
 
-function toggleX(s: GameState, cell: CellIndex): GameState {
-  const cur = s.marks[cell];
-  if (cur !== 'empty' && cur !== 'x') return s;
-  return withMarks(s, s.marks.map((m, i) => (i === cell ? (cur === 'x' ? 'empty' : 'x') : m)));
-}
-
-function paintX(s: GameState, cells: CellIndex[], mode: 'add' | 'remove'): GameState {
-  const targets = new Set(cells);
-  const from = mode === 'add' ? 'empty' : 'x';
-  const to = mode === 'add' ? 'x' : 'empty';
-  return withMarks(s, s.marks.map((m, i) => (targets.has(i) && m === from ? to : m)));
-}
-
 function isSolutionCell(puzzle: Puzzle, cell: CellIndex): boolean {
   const row = Math.floor(cell / puzzle.n);
   return puzzle.solution[row] === cell % puzzle.n;
 }
 
+/**
+ * A tap (X) on an animal is a wrong "no animal here": it costs a life, and the animal
+ * pops out under a see-through red X so the board never hides what the player now knows.
+ * Worth 0 points; it can still finish (win) the puzzle.
+ */
+function xOnAnimal(s: GameState, cell: CellIndex): GameState {
+  const marks = s.marks.map((m, i) => (i === cell ? ('revealed' as const) : m));
+  const lives = s.lives - 1;
+  const won = countAnimals(marks) === s.puzzle.n;
+  const bonus = won && lives > 0 ? completionBonus(s.puzzle.difficulty, lives) : 0;
+  return {
+    ...s,
+    marks,
+    lives,
+    score: s.score + bonus,
+    status: lives <= 0 ? 'lost' : won ? 'won' : 'playing',
+    lastPoints: 0,
+  };
+}
+
+/** A tap says "no animal here". It only ever marks an empty cell: once set, a cell stays set (undo/erase aside). */
+function markX(s: GameState, cell: CellIndex): GameState {
+  if (s.marks[cell] !== 'empty') return s;
+  if (isSolutionCell(s.puzzle, cell)) return xOnAnimal(s, cell);
+  return withMarks(s, s.marks.map((m, i) => (i === cell ? 'x' : m)));
+}
+
+/** A drag marks every empty cell it crosses, until it first runs onto an animal: that animal is revealed and the stroke stops. */
+function paintX(s: GameState, cells: CellIndex[]): GameState {
+  const hit = cells.findIndex((c) => s.marks[c] === 'empty' && isSolutionCell(s.puzzle, c));
+  const painted = new Set(hit === -1 ? cells : cells.slice(0, hit));
+  const next = withMarks(s, s.marks.map((m, i) => (painted.has(i) && m === 'empty' ? 'x' : m)));
+  return hit === -1 ? next : xOnAnimal(next, cells[hit]);
+}
+
 function guess(s: GameState, cell: CellIndex): GameState {
-  const cur = s.marks[cell];
-  if (cur === undefined || cur === 'found' || cur === 'red') return s;
+  // Once a cell is set (X, red X or animal), it stays set.
+  if (s.marks[cell] !== 'empty') return s;
 
   if (!isSolutionCell(s.puzzle, cell)) {
     const lives = s.lives - 1;
@@ -85,7 +110,7 @@ function guess(s: GameState, cell: CellIndex): GameState {
   const cfg = DIFFICULTY[s.puzzle.difficulty];
   const points = isWorkedOut(s.puzzle, s.marks, cell) ? cfg.worked : cfg.guessed;
   const marks = s.marks.map((m, i) => (i === cell ? 'found' : m));
-  const won = marks.filter((m) => m === 'found').length === s.puzzle.n;
+  const won = countAnimals(marks) === s.puzzle.n;
   const bonus = won ? completionBonus(s.puzzle.difficulty, s.lives) : 0;
   return {
     ...s,
@@ -100,7 +125,7 @@ function guess(s: GameState, cell: CellIndex): GameState {
 function undo(s: GameState): GameState {
   const snapshot = s.undo[s.undo.length - 1];
   if (!snapshot) return s;
-  const marks = s.marks.map((m, i) => (m === 'found' || m === 'red' ? m : snapshot[i] === 'x' ? 'x' : 'empty'));
+  const marks = s.marks.map((m, i) => (isAnimalMark(m) || m === 'red' ? m : snapshot[i] === 'x' ? 'x' : 'empty'));
   return { ...s, marks, undo: s.undo.slice(0, -1), lastPoints: null };
 }
 
@@ -115,10 +140,10 @@ function spendHint(s: GameState): GameState {
 export function gameReducer(s: GameState, a: GameAction): GameState {
   if (s.status !== 'playing') return s;
   switch (a.type) {
-    case 'toggleX':
-      return toggleX(s, a.cell);
+    case 'markX':
+      return markX(s, a.cell);
     case 'paintX':
-      return paintX(s, a.cells, a.mode);
+      return paintX(s, a.cells);
     case 'guess':
       return guess(s, a.cell);
     case 'undo':

@@ -63,7 +63,7 @@ test('a drag still in progress at reload is dropped, not saved', async ({ page }
   await pickProfile(page, 'Luna')
   await playDifficulty(page, 'Easy')
 
-  // Exactly the first touch (a plain toggle, saved at once) survives; the painted rest is gone.
-  for (const cell of cells.slice(1)) expect(await markOf(page, cell)).toBe('empty')
-  expect((await boardMarks(page)).filter((m) => m === 'x')).toHaveLength(1)
+  // Nothing of an unfinished drag is saved: marks only commit when the finger lifts.
+  for (const cell of cells) expect(await markOf(page, cell)).toBe('empty')
+  expect((await boardMarks(page)).filter((m) => m === 'x')).toHaveLength(0)
 })

@@ -1,4 +1,5 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
+
 import { useReducer } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FIXTURE_6 } from '../engine/testFixtures';
@@ -18,7 +19,7 @@ describe('Board', () => {
 
   it('describes every mark in aria', () => {
     let s = newGame(puzzle, 0);
-    s = gameReducer(s, { type: 'toggleX', cell: 0 });
+    s = gameReducer(s, { type: 'markX', cell: 0 });
     s = gameReducer(s, { type: 'guess', cell: 1 }); // correct
     s = gameReducer(s, { type: 'guess', cell: 2 }); // wrong
     render(<Board state={s} dispatch={vi.fn()} animal="🐱" />);
@@ -71,11 +72,18 @@ describe('Board input integration', () => {
   const move = (x: number, pointerId = 1) => fireEvent.pointerMove(viewport(), { clientX: x, clientY: 0, pointerId });
   const up = (x: number, pointerId = 1) => fireEvent.pointerUp(viewport(), { clientX: x, clientY: 0, pointerId });
 
-  it('tap marks a cell', () => {
+  it('tap marks a cell once the double-tap window has passed', () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     render(<Live />);
     down(3);
     up(3);
+    expect(mark(3)).toBe('empty'); // might still become a double-tap
+    now += 320;
+    act(() => {
+      vi.advanceTimersByTime(320);
+    });
     expect(mark(3)).toBe('x');
+    vi.useRealTimers();
   });
 
   it('drag shows x live on every passed cell before release, and keeps them after', () => {
@@ -89,19 +97,21 @@ describe('Board input integration', () => {
     expect([6, 7, 8].map(mark)).toEqual(['x', 'x', 'x']);
   });
 
-  it('dragging over x cells clears them live', () => {
+  it('dragging over x cells keeps them (marks only come off with undo or erase)', () => {
     render(<Live />);
     down(6);
+    now += 400;
     up(6);
     now += 1000;
     down(7);
+    now += 400;
     up(7);
     now += 1000;
     down(6);
     move(7);
-    expect([6, 7].map(mark)).toEqual(['empty', 'empty']);
+    expect([6, 7].map(mark)).toEqual(['x', 'x']);
     up(7);
-    expect([6, 7].map(mark)).toEqual(['empty', 'empty']);
+    expect([6, 7].map(mark)).toEqual(['x', 'x']);
   });
 
   it('live drag preview skips found and red cells', () => {
@@ -130,6 +140,7 @@ describe('Board input integration', () => {
     up(0);
     now += 100;
     down(2);
+    now += 400; // held past the window: commits on release
     up(2);
     expect([mark(0), mark(2)]).toEqual(['x', 'x']);
   });

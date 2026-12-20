@@ -41,6 +41,8 @@ export async function tapCell(page: Page, index: number): Promise<void> {
   await page.mouse.move(x, y)
   await page.mouse.down()
   await page.mouse.up()
+  // A single tap's X appears once the 320ms double-tap window has passed.
+  await page.waitForTimeout(400)
 }
 
 /** Two pointer taps on one cell back to back, well inside the 320ms window. */

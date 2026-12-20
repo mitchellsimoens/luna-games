@@ -48,6 +48,36 @@
   animation: ring 500ms ease-out forwards;
 }
 
+/* Revealed by a wrong X: the red X slams in like any mistake (shake + ring), the animal
+   pops out underneath, and the X fades to see-through so the mistake stays visible. */
+.cell[data-mark="revealed"] svg line {
+  stroke: #e0262d;
+  stroke-width: 7;
+  animation: draw 100ms ease-in forwards;
+}
+.cell[data-mark="revealed"] svg line:nth-child(2) {
+  animation-delay: 60ms;
+}
+.cell[data-mark="revealed"] svg {
+  opacity: 0.45;
+  animation: slam 350ms var(--ease-pop), mistake-fade 900ms ease-out;
+}
+.cell[data-mark="revealed"] {
+  animation: shake 450ms ease-in-out;
+}
+.cell[data-mark="revealed"]::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: calc(var(--cell-radius, 8px) + 4px);
+  border: 3px solid #e0262d;
+  pointer-events: none;
+  animation: ring 500ms ease-out forwards;
+}
+.cell[data-mark="revealed"] .pet {
+  animation-delay: 350ms;
+}
+
 /* Animal: squash-and-stretch pop plus a 10-sparkle burst. */
 .cell .pet {
   animation: pet-pop 600ms var(--ease-pop) both;
@@ -141,6 +171,16 @@
   }
   50% {
     filter: brightness(1.35);
+  }
+}
+
+@keyframes mistake-fade {
+  0%,
+  45% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0.45;
   }
 }
 

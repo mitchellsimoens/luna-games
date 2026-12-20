@@ -32,6 +32,8 @@
 .cell {
   aspect-ratio: 1;
   position: relative;
+  /* Lets the animal size itself from the cell (cqi), like the X's 64% glyph. */
+  container-type: inline-size;
   border-radius: var(--cell-radius, 8px);
   border: var(--cell-border, 0);
   cursor: pointer;
@@ -78,7 +80,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: clamp(1rem, 5.5vw, 1.9rem);
+  font-size: 64cqi;
   line-height: 1;
   pointer-events: none;
 }

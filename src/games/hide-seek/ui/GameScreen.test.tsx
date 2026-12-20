@@ -88,9 +88,11 @@ const viewport = () => document.querySelector<HTMLElement>('.board-viewport')!;
 let now = 1000;
 const down = (x: number) => fireEvent.pointerDown(viewport(), { clientX: x, clientY: 0, pointerId: 1 });
 const up = (x: number) => fireEvent.pointerUp(viewport(), { clientX: x, clientY: 0, pointerId: 1 });
+/** A tap held just past the double-tap window, so its X commits on release (no timers needed). */
 function tap(cell: number) {
   now += 1000;
   down(cell);
+  now += 400;
   up(cell);
 }
 function doubleTap(cell: number) {
@@ -162,6 +164,18 @@ describe('HUD', () => {
     expect(screen.getByText('+50')).toBeInTheDocument();
     doubleTap(WRONG_CELLS[0]);
     expect(mark(WRONG_CELLS[0])).toBe('red');
+    expect(screen.getByRole('img', { name: '4 of 5 hearts left' })).toBeInTheDocument();
+    doubleTap(solutionCell(2));
+    expect(mark(solutionCell(2))).toBe('found');
+  });
+
+  it('a single tap on an animal costs a life and shows the animal under a red X', async () => {
+    renderScreen();
+    await board();
+    tap(solutionCell(2));
+    expect(mark(solutionCell(2))).toBe('revealed');
+    expect(cellEl(solutionCell(2)).querySelector('.pet')).toHaveTextContent('🐱');
+    expect(cellEl(solutionCell(2)).querySelector('svg')).toBeInTheDocument();
     expect(screen.getByRole('img', { name: '4 of 5 hearts left' })).toBeInTheDocument();
   });
 
@@ -384,10 +398,11 @@ describe('leaving a puzzle in progress', () => {
 });
 
 describe('hints', () => {
-  it("says when one of the player's X's hides an animal and highlights it", async () => {
-    renderScreen();
+  it("says when an X from an older save hides an animal and highlights it", async () => {
+    const blank = newGame(easyPuzzle, 1);
+    const legacy = { ...blank, marks: blank.marks.map((m, i) => (i === solutionCell(4) ? ('x' as const) : m)) };
+    renderScreen({ repo: fakeRepo(saveWith(legacy)).repo });
     await board();
-    tap(solutionCell(4));
     fireEvent.click(screen.getByRole('button', { name: /hint/i }));
     expect(screen.getByText("One of your X's is hiding a cat!")).toBeInTheDocument();
     expect(cellEl(solutionCell(4))).toHaveAttribute('data-highlight', 'true');

@@ -12,7 +12,7 @@ const solutionCell = (row: number) => row * 6 + puzzle.solution[row];
 describe('toLogicBoard', () => {
   it('maps x and red to x, found to animal, empty to unknown', () => {
     let s = newGame(puzzle, 0);
-    s = gameReducer(s, { type: 'toggleX', cell: 0 });
+    s = gameReducer(s, { type: 'markX', cell: 0 });
     s = gameReducer(s, { type: 'guess', cell: solutionCell(0) });
     s = gameReducer(s, { type: 'guess', cell: 2 }); // wrong → red
     const b = toLogicBoard(s);
@@ -23,10 +23,18 @@ describe('toLogicBoard', () => {
   });
 });
 
+describe('toLogicBoard with a revealed animal', () => {
+  it('places it like a found animal', () => {
+    const s = gameReducer(newGame(puzzle, 0), { type: 'markX', cell: solutionCell(2) });
+    expect(s.marks[solutionCell(2)]).toBe('revealed');
+    expect(toLogicBoard(s).marks[solutionCell(2)]).toBe('animal');
+  });
+});
+
 describe('computeHint', () => {
-  it('flags an X that sits on a solution cell and highlights it first', () => {
-    let s = newGame(puzzle, 0);
-    s = gameReducer(s, { type: 'toggleX', cell: solutionCell(3) });
+  it('flags an X that sits on a solution cell (only possible in a save from before X-on-animal was a mistake)', () => {
+    const blank = newGame(puzzle, 0);
+    const s = { ...blank, marks: blank.marks.map((m, i) => (i === solutionCell(3) ? ('x' as const) : m)) };
     const hint = computeHint(s, regionName, 'cat');
     expect(hint).toMatchObject({
       kind: 'wrong-x',

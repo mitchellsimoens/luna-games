@@ -17,17 +17,21 @@ export interface Hint {
   basedOn: CellMark[];
 }
 
-const LOGIC_MARK: Record<CellMark, Mark> = { empty: 'unknown', x: 'x', red: 'x', found: 'animal' };
+const LOGIC_MARK: Record<CellMark, Mark> = { empty: 'unknown', x: 'x', red: 'x', found: 'animal', revealed: 'animal' };
 
-/** The solver's view of the player's board: X's (black or red) are eliminated, found animals are placed. */
+/** The solver's view of the player's board: X's (black or red) are eliminated, animals are placed. */
 export function toLogicBoard(state: GameState): LogicBoard {
   const { n, regions } = state.puzzle;
   return { n, regions, marks: state.marks.map((m) => LOGIC_MARK[m]) };
 }
 
+function isAnimal({ puzzle: { n, solution } }: GameState, cell: CellIndex): boolean {
+  return solution[Math.floor(cell / n)] === cell % n;
+}
+
+/** An X sitting on an animal: only possible in a save from before a tap on an animal revealed it. */
 function wrongXCell(state: GameState): CellIndex {
-  const { n, solution } = state.puzzle;
-  return state.marks.findIndex((m, i) => m === 'x' && solution[Math.floor(i / n)] === i % n);
+  return state.marks.findIndex((m, i) => m === 'x' && isAnimal(state, i));
 }
 
 /** What to tell the player next: a wrong X first, otherwise the solver's next step. */

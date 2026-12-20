@@ -23,7 +23,7 @@ export interface HideSeekSave {
 
 const count = z.number().int().nonnegative();
 const difficultySchema = z.enum(['easy', 'medium', 'hard', 'expert']);
-const cellMarkSchema: ZodType<CellMark> = z.enum(['empty', 'x', 'red', 'found']);
+const cellMarkSchema: ZodType<CellMark> = z.enum(['empty', 'x', 'red', 'found', 'revealed']);
 
 const puzzleSchema: ZodType<Puzzle> = z.object({
   n: z.number().int().positive(),
