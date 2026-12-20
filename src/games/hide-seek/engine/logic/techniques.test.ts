@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { TECHNIQUES } from './techniques';
-import { applyDeduction, type TechniqueId } from './state';
+import { applyDeduction, type LogicBoard, type TechniqueId } from './state';
+import { nextDeduction } from './solver';
 import { BLANK6, R6, boardFrom } from './testBoards';
 
 const find = (id: TechniqueId, marks: string[]) => {
@@ -9,6 +10,48 @@ const find = (id: TechniqueId, marks: string[]) => {
   return t.find(boardFrom(R6, marks));
 };
 const withRow = (r: number, row: string) => BLANK6.map((m, i) => (i === r ? row : m));
+
+/** Brute force: does any valid completion of the board put an animal on `cell`? */
+function canHoldAnimal(b: LogicBoard, cell: number): boolean {
+  const { n, regions, marks } = b;
+  const cols: number[] = [];
+  const walk = (row: number): boolean => {
+    if (row === n) return cols[Math.floor(cell / n)] === cell % n;
+    for (let c = 0; c < n; c++) {
+      const i = row * n + c;
+      if (marks[i] === 'x' || cols.includes(c)) continue;
+      if (row > 0 && Math.abs(cols[row - 1] - c) <= 1) continue;
+      if (cols.some((pc, r) => regions[r * n + pc] === regions[i])) continue;
+      cols.push(c);
+      const ok = walk(row + 1);
+      cols.pop();
+      if (ok) return true;
+    }
+    return false;
+  };
+  return walk(0);
+}
+
+describe('contradiction', () => {
+  it('eliminates a cell only a what-if chain can rule out', () => {
+    // Hand-built 5x5 (found by search): one X at (3,0); no basic or intermediate step applies.
+    const b: LogicBoard = {
+      n: 5,
+      regions: '2000022110221112433344433'.split('').map(Number),
+      marks: '...............x.........'.split('').map((ch) => (ch === 'x' ? 'x' : 'unknown')),
+    };
+    expect(nextDeduction(b, 'intermediate')).toBeNull();
+    const d = nextDeduction(b);
+    expect(d).toEqual({
+      technique: 'contradiction',
+      tier: 'advanced',
+      eliminate: [0],
+      place: [],
+      because: [{ kind: 'row', index: 3 }],
+    });
+    expect(canHoldAnimal(b, 0)).toBe(false);
+  });
+});
 
 describe('techniques', () => {
   it('placed-elimination clears row, col, region and neighbours', () => {

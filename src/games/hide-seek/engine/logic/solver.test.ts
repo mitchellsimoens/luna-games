@@ -33,13 +33,11 @@ describe('solveLogically', () => {
       const p = generateUniquePuzzle(n, seed);
       if (!p) continue;
       checked++;
-      let b = freshBoard(p.n, p.regions);
       const sol = new Set(p.solution.map((c, r) => r * p.n + c));
       const { steps } = solveLogically(p.n, p.regions);
       for (const d of steps) {
         for (const e of d.eliminate) expect(sol.has(e), `seed ${seed} ${d.technique}`).toBe(false);
         for (const c of d.place) expect(sol.has(c), `seed ${seed} ${d.technique} place`).toBe(true);
-        b = applyDeduction(b, d);
       }
     }
     expect(checked).toBe(200);
@@ -79,7 +77,7 @@ describe('contradiction', () => {
           expect(d).toMatchObject({ technique: 'contradiction', tier: 'advanced', place: [] });
           expect(d.eliminate).toHaveLength(1);
           expect(sol.has(d.eliminate[0]), `seed ${seed}`).toBe(false);
-          expect(d.because).toHaveLength(1);
+          expect(d.because).toHaveLength(d.reason === 'touching' ? 0 : 1);
         }
         b = applyDeduction(b, step);
       }

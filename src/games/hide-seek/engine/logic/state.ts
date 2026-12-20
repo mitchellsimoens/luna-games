@@ -23,6 +23,8 @@ export interface Deduction {
   place: CellIndex[];
   /** The units that justify the deduction (for hint highlighting). */
   because: Unit[];
+  /** Set when a contradiction came from two animals touching (no single unit to blame). */
+  reason?: 'touching';
 }
 
 export interface LogicBoard {

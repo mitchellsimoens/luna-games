@@ -1,6 +1,14 @@
 import type { Deduction, Unit } from './state';
 
+const capitalize = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
+
 const article = (animal: string): string => (/^[aeiou]/i.test(animal) ? 'an' : 'a');
+
+function plural(word: string): string {
+  if (/(x|s|sh|ch)$/i.test(word)) return `${word}es`;
+  if (/f$/i.test(word)) return `${word.slice(0, -1)}ves`;
+  return `${word}s`;
+}
 
 const join = (parts: string[]): string =>
   parts.length <= 1 ? (parts[0] ?? '') : `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`;
@@ -38,11 +46,10 @@ export function explainDeduction(d: Deduction, regionName: (id: number) => strin
     case 'neighbor-wipeout':
       return `${capitalize(a)} here would leave no room for ${a} in ${unitLabel(u[0], regionName)}, so this square is empty.`;
     case 'contradiction':
+      if (d.reason === 'touching') return `If ${a} hid there, it would touch another ${animal}.`;
       return `If ${a} were here, it would cause a problem in ${unitLabel(u[0], regionName)}, so this square is empty.`;
   }
 }
-
-const capitalize = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 
 function explainPigeonhole(u: Unit[], regionName: (id: number) => string, animal: string, a: string): string {
   const regions = u.filter((x) => x.kind === 'region');
@@ -52,5 +59,5 @@ function explainPigeonhole(u: Unit[], regionName: (id: number) => string, animal
   if (u[0].kind === 'region') {
     return `The ${colors} colors only fit in ${noun} ${words}, so nothing else in those ${noun} can be ${a}.`;
   }
-  return `${capitalize(noun)} ${words} can only have their ${animal}s in the ${colors} colors, so nothing else in those colors can be ${a}.`;
+  return `${capitalize(noun)} ${words} can only have their ${plural(animal)} in the ${colors} colors, so nothing else in those colors can be ${a}.`;
 }

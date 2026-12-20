@@ -232,7 +232,7 @@ const neighborWipeout: Technique = {
       for (const { unit, cells } of open) {
         if (mine.some((m) => m.kind === unit.kind && m.index === unit.index)) continue;
         const cands = unknownIn(b, cells);
-        if (cands.every((c) => removed.has(c))) {
+        if (cands.length > 0 && cands.every((c) => removed.has(c))) {
           return deduction(this.id, this.tier, [cell], [], [unit]);
         }
       }
@@ -241,18 +241,18 @@ const neighborWipeout: Technique = {
   },
 };
 
-/** The first unit that can no longer hold exactly one animal, or null. */
-export function findConflict(b: LogicBoard): Unit | null {
+type Conflict = { kind: 'unit'; unit: Unit } | { kind: 'touching' };
+
+/** The first problem that makes the board impossible, or null. */
+export function findConflict(b: LogicBoard): Conflict | null {
   for (const { unit, cells } of allUnits(b)) {
     const animals = cells.filter((c) => b.marks[c] === 'animal').length;
-    if (animals > 1) return unit;
-    if (animals === 0 && !cells.some((c) => b.marks[c] === 'unknown')) return unit;
+    if (animals > 1) return { kind: 'unit', unit };
+    if (animals === 0 && !cells.some((c) => b.marks[c] === 'unknown')) return { kind: 'unit', unit };
   }
   for (let cell = 0; cell < b.marks.length; cell++) {
     if (b.marks[cell] !== 'animal') continue;
-    if (neighbors8(b.n, cell).some((nb) => b.marks[nb] === 'animal')) {
-      return { kind: 'row', index: Math.floor(cell / b.n) };
-    }
+    if (neighbors8(b.n, cell).some((nb) => b.marks[nb] === 'animal')) return { kind: 'touching' };
   }
   return null;
 }
@@ -267,7 +267,7 @@ const CHEAP: readonly Technique[] = [
 ];
 
 /** Apply basic + intermediate techniques to a fixpoint; returns the conflict found, or null. */
-function propagateToConflict(start: LogicBoard): Unit | null {
+function propagateToConflict(start: LogicBoard): Conflict | null {
   let b = start;
   for (;;) {
     const conflict = findConflict(b);
@@ -291,7 +291,8 @@ const contradiction: Technique = {
       const marks = b.marks.slice();
       marks[cell] = 'animal';
       const conflict = propagateToConflict({ n: b.n, regions: b.regions, marks });
-      if (conflict) return deduction(this.id, this.tier, [cell], [], [conflict]);
+      if (conflict?.kind === 'unit') return deduction(this.id, this.tier, [cell], [], [conflict.unit]);
+      if (conflict) return { ...deduction(this.id, this.tier, [cell], [], []), reason: 'touching' };
     }
     return null;
   },

@@ -61,6 +61,13 @@ describe('explainDeduction', () => {
     );
   });
 
+  it('pluralizes animal names', () => {
+    const d = make('pigeonhole', [col(0), col(1), region(0), region(1)]);
+    expect(explainDeduction(d, name, 'fox')).toContain('their foxes in the');
+    expect(explainDeduction(d, name, 'wolf')).toContain('their wolves in the');
+    expect(explainDeduction(d, name, 'owl')).toContain('their owls in the');
+  });
+
   it('neighbor-wipeout', () => {
     expect(explainDeduction(make('neighbor-wipeout', [region(1)]), name, 'cat')).toBe(
       'A cat here would leave no room for a cat in the green color, so this square is empty.',
@@ -71,5 +78,10 @@ describe('explainDeduction', () => {
     expect(explainDeduction(make('contradiction', [row(5)]), name, 'cat')).toBe(
       'If a cat were here, it would cause a problem in row 6, so this square is empty.',
     );
+  });
+
+  it('contradiction from touching animals', () => {
+    const d: Deduction = { ...make('contradiction', []), reason: 'touching' };
+    expect(explainDeduction(d, name, 'cat')).toBe('If a cat hid there, it would touch another cat.');
   });
 });
