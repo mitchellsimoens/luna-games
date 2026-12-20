@@ -71,8 +71,12 @@ describe('App', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Settings' }))
     await userEvent.click(screen.getByRole('button', { name: 'Add to Home Screen' }))
     expect(screen.getByRole('region', { name: /home screen/i })).toHaveTextContent(/starts fresh/i)
-    await userEvent.click(screen.getByRole('button', { name: /not now/i }))
+    await userEvent.click(screen.getByRole('button', { name: /close/i }))
 
+    // Opening it by hand is not "after the first win": the first real win still shows it, once.
+    act(() => notifyWin())
+    expect(screen.getByRole('region', { name: /home screen/i })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: /close/i }))
     act(() => notifyWin())
     expect(screen.queryByRole('region', { name: /home screen/i })).not.toBeInTheDocument()
   })

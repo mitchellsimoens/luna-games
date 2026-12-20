@@ -9,6 +9,7 @@ import './styles/global.css'
 import './styles/themes.css'
 import './platform/ui/ui.css'
 import App from './App.tsx'
+import { launch } from './platform/pwa/launch'
 import { applyWaitingWorker, registerServiceWorker } from './platform/pwa/registerSW'
 
 function render(): void {
@@ -19,27 +20,8 @@ function render(): void {
   )
 }
 
-/** A reload that never arrives must not leave a blank screen. */
-const APPLY_UPDATE_TIMEOUT_MS = 1500
-
-async function launch(): Promise<void> {
-  if (import.meta.env.PROD) {
-    // A newer version downloaded earlier is applied now, before anything is on screen.
-    const reloading = await Promise.race([
-      applyWaitingWorker(),
-      new Promise<boolean>((resolve) => setTimeout(() => resolve(false), APPLY_UPDATE_TIMEOUT_MS)),
-    ])
-    if (reloading) {
-      // Render only if the swap stalls, so play is never interrupted by a late reload.
-      setTimeout(() => {
-        void registerServiceWorker()
-        render()
-      }, APPLY_UPDATE_TIMEOUT_MS)
-      return
-    }
-    void registerServiceWorker()
-  }
+if (import.meta.env.PROD) {
+  void launch({ render, applyWaitingWorker, registerServiceWorker })
+} else {
   render()
 }
-
-void launch()

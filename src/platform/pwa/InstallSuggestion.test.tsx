@@ -17,12 +17,12 @@ afterEach(() => vi.unstubAllGlobals())
 
 describe('InstallSuggestion (first-win)', () => {
   it('shows nothing before a win', () => {
-    render(<InstallSuggestion trigger="first-win" />)
+    render(<InstallSuggestion />)
     expect(screen.queryByRole('region', { name: /home screen/i })).not.toBeInTheDocument()
   })
 
   it('appears after a win, with the starts-fresh explanation', () => {
-    render(<InstallSuggestion trigger="first-win" />)
+    render(<InstallSuggestion />)
     act(() => notifyWin())
     const tip = screen.getByRole('region', { name: /home screen/i })
     expect(tip).toHaveTextContent(/starts fresh/i)
@@ -31,37 +31,37 @@ describe('InstallSuggestion (first-win)', () => {
 
   it('stays hidden when already running from the Home Screen', () => {
     setStandalone(true)
-    render(<InstallSuggestion trigger="first-win" />)
+    render(<InstallSuggestion />)
     act(() => notifyWin())
     expect(screen.queryByRole('region', { name: /home screen/i })).not.toBeInTheDocument()
   })
 
-  it('dismissing hides it and remembers, so it does not come back', async () => {
-    const { unmount } = render(<InstallSuggestion trigger="first-win" />)
+  it('shown once ever: after closing, later wins (even next session) do not bring it back', async () => {
+    const { unmount } = render(<InstallSuggestion />)
     act(() => notifyWin())
-    await userEvent.click(screen.getByRole('button', { name: /not now|close|got it/i }))
+    await userEvent.click(screen.getByRole('button', { name: /close/i }))
     expect(screen.queryByRole('region', { name: /home screen/i })).not.toBeInTheDocument()
     unmount()
 
-    render(<InstallSuggestion trigger="first-win" />)
+    render(<InstallSuggestion />)
     act(() => notifyWin())
     expect(screen.queryByRole('region', { name: /home screen/i })).not.toBeInTheDocument()
   })
 
   it('can be opened on demand from settings even after dismissal', async () => {
     const onClose = vi.fn()
-    const { rerender } = render(<InstallSuggestion trigger="first-win" />)
+    const { rerender } = render(<InstallSuggestion />)
     act(() => notifyWin())
-    await userEvent.click(screen.getByRole('button', { name: /not now|close|got it/i }))
-    rerender(<InstallSuggestion trigger="first-win" forceOpen onClose={onClose} />)
+    await userEvent.click(screen.getByRole('button', { name: /close/i }))
+    rerender(<InstallSuggestion forceOpen onClose={onClose} />)
     expect(screen.getByRole('region', { name: /home screen/i })).toHaveTextContent(/starts fresh/i)
-    await userEvent.click(screen.getByRole('button', { name: /not now|close|got it/i }))
+    await userEvent.click(screen.getByRole('button', { name: /close/i }))
     expect(onClose).toHaveBeenCalled()
   })
 
   it('does not force-open when standalone', () => {
     setStandalone(true)
-    render(<InstallSuggestion trigger="first-win" forceOpen />)
+    render(<InstallSuggestion forceOpen />)
     expect(screen.queryByRole('region', { name: /home screen/i })).not.toBeInTheDocument()
   })
 })

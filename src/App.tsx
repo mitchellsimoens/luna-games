@@ -109,7 +109,7 @@ export default function App() {
     <ProfileProvider>
       <Shell onAddToHomeScreen={isStandalone() ? undefined : () => setInstallTipOpen(true)} />
       {/* One instance for the whole app so a win on the game screen still shows it after leaving. */}
-      <InstallSuggestion trigger="first-win" forceOpen={installTipOpen} onClose={() => setInstallTipOpen(false)} />
+      <InstallSuggestion forceOpen={installTipOpen} onClose={() => setInstallTipOpen(false)} />
     </ProfileProvider>
   )
 }

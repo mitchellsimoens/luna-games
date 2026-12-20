@@ -1,24 +1,25 @@
 import { useEffect, useState } from 'react'
-import { dismissInstallTip, isInstallTipDismissed } from './installTipState'
+import { markInstallTipShown, wasInstallTipShown } from './installTipState'
 import { isStandalone } from './isStandalone'
 import { subscribeToWins } from './winSignal'
 import './install-suggestion.css'
 
 interface InstallSuggestionProps {
-  trigger: 'first-win'
-  /** Opened from settings: shows regardless of the dismissed flag. */
+  /** Opened from settings: shows regardless of the shown flag. */
   forceOpen?: boolean
   onClose?(): void
 }
 
-/** A gentle, non-blocking, optional "Add to Home Screen" tip. Never required. */
+/** A gentle, non-blocking, optional "Add to Home Screen" tip after the first win. Never required. */
 export function InstallSuggestion({ forceOpen = false, onClose }: InstallSuggestionProps) {
   const [winShown, setWinShown] = useState(false)
 
   useEffect(
     () =>
       subscribeToWins(() => {
-        if (!isStandalone() && !isInstallTipDismissed()) setWinShown(true)
+        if (isStandalone() || wasInstallTipShown()) return
+        markInstallTipShown() // shown once ever; later reachable from settings
+        setWinShown(true)
       }),
     [],
   )
@@ -27,7 +28,6 @@ export function InstallSuggestion({ forceOpen = false, onClose }: InstallSuggest
   if (!visible) return null
 
   const close = () => {
-    dismissInstallTip()
     setWinShown(false)
     onClose?.()
   }
@@ -49,7 +49,7 @@ export function InstallSuggestion({ forceOpen = false, onClose }: InstallSuggest
         profiles separate, so the new app won't have the profiles you made here.
       </p>
       <button type="button" className="btn install-tip-close" onClick={close}>
-        Not now
+        Close ✕
       </button>
     </section>
   )
