@@ -79,4 +79,18 @@ describe('Hub', () => {
     await userEvent.click(screen.getByRole('button', { name: /edit profile/i }))
     expect(props.onEditProfile).toHaveBeenCalled()
   })
+
+  it('offers Add to Home Screen in settings only when a handler is given', async () => {
+    const onAddToHomeScreen = vi.fn()
+    renderHub({ onAddToHomeScreen })
+    await userEvent.click(screen.getByRole('button', { name: 'Settings' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Add to Home Screen' }))
+    expect(onAddToHomeScreen).toHaveBeenCalledTimes(1)
+  })
+
+  it('hides Add to Home Screen when there is no handler (already installed)', async () => {
+    renderHub()
+    await userEvent.click(screen.getByRole('button', { name: 'Settings' }))
+    expect(screen.queryByRole('button', { name: 'Add to Home Screen' })).not.toBeInTheDocument()
+  })
 })

@@ -14,6 +14,8 @@ interface HubProps {
   onEditProfile(): void
   onThemeChange(theme: ThemeId): void
   onPlay(gameId: string, options: unknown): void
+  /** Omit when already installed: hides the Add to Home Screen item. */
+  onAddToHomeScreen?(): void
 }
 
 export function Hub({
@@ -23,6 +25,7 @@ export function Hub({
   onEditProfile,
   onThemeChange,
   onPlay,
+  onAddToHomeScreen,
 }: HubProps) {
   const [settingsOpen, setSettingsOpen] = useState(false)
 
@@ -51,6 +54,11 @@ export function Hub({
           <button type="button" className="btn" onClick={onEditProfile}>
             Edit profile
           </button>
+          {onAddToHomeScreen && (
+            <button type="button" className="btn" onClick={onAddToHomeScreen}>
+              Add to Home Screen
+            </button>
+          )}
         </section>
       )}
 

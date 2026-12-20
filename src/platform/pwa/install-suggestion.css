@@ -1,0 +1,23 @@
+.install-tip {
+  position: fixed;
+  left: 50%;
+  bottom: max(1rem, env(safe-area-inset-bottom));
+  translate: -50% 0;
+  width: min(92vw, 28rem);
+  z-index: 20;
+  padding: 1rem 1.25rem;
+  display: grid;
+  gap: 0.5rem;
+  animation: install-tip-in var(--duration-normal, 300ms) var(--ease-out, ease-out);
+}
+.install-tip-title { margin: 0; font-family: var(--font-display); }
+.install-tip p, .install-tip-steps { margin: 0; }
+.install-tip-steps { padding-left: 1.25rem; display: grid; gap: 0.25rem; }
+.install-tip-note { color: var(--ink-soft); font-size: 0.9em; }
+.install-tip-close { justify-self: end; }
+@keyframes install-tip-in {
+  from { opacity: 0; transform: translateY(1rem); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .install-tip { animation: none; }
+}

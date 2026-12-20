@@ -1,6 +1,8 @@
-import { render, screen } from '@testing-library/react'
+import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import App from './App'
+import * as persist from './platform/pwa/persist'
+import { notifyWin } from './platform/pwa/winSignal'
 import { resetStorageStateForTests } from './platform/storage/kv'
 
 beforeEach(() => {
@@ -38,5 +40,40 @@ describe('App', () => {
     expect(await screen.findByText('Coming soon')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: /back/i }))
     expect(await screen.findByText('Hi, Luna!')).toBeInTheDocument()
+  })
+
+  it('requests persistent storage once, on the first profile only', async () => {
+    const spy = vi.spyOn(persist, 'requestPersist').mockResolvedValue(true)
+    render(<App />)
+    await userEvent.click(screen.getByRole('button', { name: /add/i }))
+    await userEvent.type(screen.getByLabelText(/name/i), 'Luna')
+    await userEvent.click(screen.getByRole('button', { name: /save/i }))
+    await screen.findByText('Hi, Luna!')
+    expect(spy).toHaveBeenCalledTimes(1)
+
+    await userEvent.click(screen.getByRole('button', { name: /switch profile/i }))
+    await userEvent.click(screen.getByRole('button', { name: /add/i }))
+    await userEvent.type(screen.getByLabelText(/name/i), 'Mia')
+    await userEvent.click(screen.getByRole('button', { name: /save/i }))
+    await screen.findByText('Hi, Mia!')
+    expect(spy).toHaveBeenCalledTimes(1)
+    spy.mockRestore()
+  })
+
+  it('shows the install tip after a win and from settings, never before', async () => {
+    render(<App />)
+    await userEvent.click(screen.getByRole('button', { name: /add/i }))
+    await userEvent.type(screen.getByLabelText(/name/i), 'Luna')
+    await userEvent.click(screen.getByRole('button', { name: /save/i }))
+    await screen.findByText('Hi, Luna!')
+    expect(screen.queryByRole('region', { name: /home screen/i })).not.toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Settings' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Add to Home Screen' }))
+    expect(screen.getByRole('region', { name: /home screen/i })).toHaveTextContent(/starts fresh/i)
+    await userEvent.click(screen.getByRole('button', { name: /not now/i }))
+
+    act(() => notifyWin())
+    expect(screen.queryByRole('region', { name: /home screen/i })).not.toBeInTheDocument()
   })
 })

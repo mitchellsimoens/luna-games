@@ -1,20 +1,18 @@
-import { Suspense, useEffect } from 'react'
+import { Suspense, useEffect, useState } from 'react'
 import { GAMES } from './platform/games/registry'
 import { Hub } from './platform/hub/Hub'
 import { ProfileEditor } from './platform/profiles/ProfileEditor'
 import { ProfilePicker } from './platform/profiles/ProfilePicker'
+import { InstallSuggestion } from './platform/pwa/InstallSuggestion'
+import { isStandalone } from './platform/pwa/isStandalone'
+import { requestPersist } from './platform/pwa/persist'
 import { ProfileProvider, useProfiles } from './platform/profiles/ProfileContext'
 import { useRoute } from './platform/routing/useRoute'
 import { ThemeRoot } from './platform/theme/ThemeRoot'
 import { StorageNotice } from './platform/ui/StorageNotice'
 import type { Profile } from './platform/storage/profileRepo'
 
-/** Ask the browser not to evict our saved data (best effort; ignored if unsupported). */
-function requestPersistentStorage(): void {
-  void navigator.storage?.persist?.().catch(() => undefined)
-}
-
-function Shell() {
+function Shell({ onAddToHomeScreen }: { onAddToHomeScreen?: () => void }) {
   const { repo, profiles, current, select, refresh, addScore } = useProfiles()
   const { route, navigate, replace, back } = useRoute()
 
@@ -40,7 +38,7 @@ function Shell() {
         onDone={(saved) => {
           const firstProfile = !editing && profiles.length === 0
           refresh()
-          if (firstProfile) requestPersistentStorage()
+          if (firstProfile) void requestPersist()
           select(saved?.id ?? null)
           // Saved → that player's hub; deleted → the picker.
           if (!saved) replace({ name: 'profiles' })
@@ -88,6 +86,7 @@ function Shell() {
               refresh()
             }}
             onPlay={(gameId, options) => navigate({ name: 'game', gameId, options })}
+            onAddToHomeScreen={onAddToHomeScreen}
           />
         </main>
       </ThemeRoot>
@@ -105,9 +104,12 @@ function Shell() {
 }
 
 export default function App() {
+  const [installTipOpen, setInstallTipOpen] = useState(false)
   return (
     <ProfileProvider>
-      <Shell />
+      <Shell onAddToHomeScreen={isStandalone() ? undefined : () => setInstallTipOpen(true)} />
+      {/* One instance for the whole app so a win on the game screen still shows it after leaving. */}
+      <InstallSuggestion trigger="first-win" forceOpen={installTipOpen} onClose={() => setInstallTipOpen(false)} />
     </ProfileProvider>
   )
 }
