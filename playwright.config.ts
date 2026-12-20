@@ -4,6 +4,8 @@ export default defineConfig({
   testDir: 'tests/e2e',
   fullyParallel: true,
   reporter: 'list',
+  snapshotPathTemplate: 'tests/e2e/__screenshots__/{projectName}/{arg}{ext}',
+  expect: { toHaveScreenshot: { animations: 'disabled' } },
   use: { baseURL: 'http://localhost:4173' },
   projects: [
     { name: 'iphone', use: { ...devices['iPhone 15'] } },

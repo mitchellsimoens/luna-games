@@ -1,0 +1,63 @@
+# Luna's Games
+
+A kid-friendly, offline-first web app of small puzzle games. The first game is **Hide & Seek Cats**: hide one animal in every row, column and colour, with no two touching.
+
+It is a plain website. Nothing has to be installed: it works in a Safari tab, and works offline after one visit. Adding it to the Home Screen is optional.
+
+Stack: Vite, React 19, TypeScript (strict), Vitest, Playwright, `vite-plugin-pwa` (Workbox). Design spec: `docs/superpowers/specs/2026-12-20-luna-games-design.md`.
+
+## Develop
+
+Needs Node 24.
+
+```bash
+npm install
+npm run dev          # Vite dev server (no service worker in dev)
+npm run build        # typecheck + production build into dist/
+npm run preview      # serve dist/ locally, including the service worker
+npm run bench        # puzzle generation timing
+npm run gen:fallback # regenerate the bundled fallback puzzles
+```
+
+`?seed=1234` on the URL fixes the first puzzle (used by the E2E tests).
+
+## Test
+
+```bash
+npm run lint
+npm run typecheck
+npm test                      # unit tests (Vitest)
+npm test -- --coverage        # with coverage: ≥ 80% overall, ≥ 90% for src/games/hide-seek/engine
+npm run test:e2e              # Playwright: builds, serves on :4173, runs every project
+npx playwright test --project=chromium-desktop --update-snapshots   # refresh visual baselines
+```
+
+E2E projects: `iphone` and `ipad` (WebKit) and `chromium-desktop`. Specs live in `tests/e2e`:
+
+| Spec | Covers |
+| --- | --- |
+| `flow.spec.ts` | profile → drag-mark → wrong guess → win → score banked; losing on Expert gives a different new puzzle; deploy config sanity |
+| `resume.spec.ts` | reload mid-puzzle restores marks, found animals, red X, lives and score; a drag in progress is dropped |
+| `themes.spec.ts` | theme switching changes `data-theme` and the region colours |
+| `offline.spec.ts` | offline reload plays a full puzzle; a new deploy waits and applies on the next launch (Chromium only) |
+| `visual.spec.ts` | screenshots at 320 / 375 / 768 / 1024 / 1440 for all three themes, no horizontal overflow, content ≤ 1024px and centred; win celebration paints WebGL (Chromium only) |
+
+Service workers and WebGL are unreliable in Playwright WebKit, so those checks run on `chromium-desktop` only. Visual baselines are Chromium screenshots in `tests/e2e/__screenshots__/` and are macOS-rendered: regenerate them if you run on another OS.
+
+## Deploy (Cloudflare Pages)
+
+| Setting | Value |
+| --- | --- |
+| Build command | `npm run build` |
+| Output directory | `dist` |
+| Node version | 24 (`NODE_VERSION=24`) |
+| Custom domain | `games.mitchell.io` |
+
+`public/_headers` ships a strict CSP (everything `'self'`, fonts are self-hosted, no third-party scripts), HSTS, `nosniff`, a referrer policy, a permissions policy and `frame-ancestors 'none'`. `/sw.js` is sent with `Cache-Control: no-cache` so browsers notice new versions. `public/_redirects` is the single-page-app fallback (`/* /index.html 200`).
+
+## How offline and updates work
+
+- The service worker precaches the **whole app**: HTML, JS, CSS, fonts, icons, the lazy three.js chunks and the bundled fallback puzzles. After one online visit, the app opens and plays with no connection. Puzzle generation runs on the device, so gameplay never needs the network.
+- **Updates never interrupt play.** A new deploy is downloaded in the background and waits. At the next launch (a fresh page load), the app asks the waiting version to take over before anything renders, so the player simply sees the new version. If that swap is slow, the app renders anyway and the new version applies the launch after; the page is never reloaded once it is on screen.
+- Progress is saved to the device (`localStorage`, through `src/platform/storage` only) after every move, so closing or reloading mid-puzzle resumes exactly where the player was.
+- Safari can clear a site's cache and saved data after about 7 days without a visit unless it is on the Home Screen. That is why a gentle, optional "Add to Home Screen" tip appears after the first win. The Home Screen app starts fresh: Safari and the Home Screen app keep separate saved data.
