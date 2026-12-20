@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useState } from 'react'
+import { Suspense, useEffect, useState, type ReactNode } from 'react'
 import { GAMES } from './platform/games/registry'
 import { Hub } from './platform/hub/Hub'
 import { ProfileEditor } from './platform/profiles/ProfileEditor'
@@ -12,7 +12,13 @@ import { ThemeRoot } from './platform/theme/ThemeRoot'
 import { StorageNotice } from './platform/ui/StorageNotice'
 import type { Profile } from './platform/storage/profileRepo'
 
-function Shell({ onAddToHomeScreen }: { onAddToHomeScreen?: () => void }) {
+interface ShellProps {
+  onAddToHomeScreen?: () => void
+  installTipOpen: boolean
+  onInstallTipClose: () => void
+}
+
+function Shell({ onAddToHomeScreen, installTipOpen, onInstallTipClose }: ShellProps) {
   const { repo, profiles, current, select, refresh, addScore } = useProfiles()
   const { route, navigate, replace, back } = useRoute()
 
@@ -28,78 +34,92 @@ function Shell({ onAddToHomeScreen }: { onAddToHomeScreen?: () => void }) {
     navigate({ name: 'hub' })
   }
 
-  if (route.name === 'editProfile') {
-    const editing = route.id ? profiles.find((p) => p.id === route.id) : undefined
-    return (
-      <ProfileEditor
-        repo={repo}
-        profile={editing}
-        onCancel={() => back({ name: 'profiles' })}
-        onDone={(saved) => {
-          const firstProfile = !editing && profiles.length === 0
-          refresh()
-          if (firstProfile) void requestPersist()
-          select(saved?.id ?? null)
-          // Saved → that player's hub; deleted → the picker.
-          if (!saved) replace({ name: 'profiles' })
-          else if (editing) back({ name: 'hub' })
-          else replace({ name: 'hub' })
-        }}
-      />
-    )
-  }
+  const screen = ((): ReactNode => {
+    if (route.name === 'editProfile') {
+      const editing = route.id ? profiles.find((p) => p.id === route.id) : undefined
+      return (
+        <ProfileEditor
+          repo={repo}
+          profile={editing}
+          onCancel={() => back({ name: 'profiles' })}
+          onDone={(saved) => {
+            const firstProfile = !editing && profiles.length === 0
+            refresh()
+            if (firstProfile) void requestPersist()
+            select(saved?.id ?? null)
+            // Saved → that player's hub; deleted → the picker.
+            if (!saved) replace({ name: 'profiles' })
+            else if (editing) back({ name: 'hub' })
+            else replace({ name: 'hub' })
+          }}
+        />
+      )
+    }
 
-  if (route.name === 'game' && current) {
-    const game = GAMES.find((g) => g.id === route.gameId)
-    return (
-      <ThemeRoot theme={current.theme}>
-        {game ? (
-          <Suspense fallback={<p className="shell loading">Loading…</p>}>
-            <game.Screen
+    if (route.name === 'game' && current) {
+      const game = GAMES.find((g) => g.id === route.gameId)
+      return (
+        <ThemeRoot theme={current.theme}>
+          {game ? (
+            <Suspense fallback={<p className="shell loading">Loading…</p>}>
+              <game.Screen
+                profile={current}
+                options={route.options}
+                onExit={() => back({ name: 'hub' })}
+                onScore={(delta) => addScore(current.id, delta)}
+              />
+            </Suspense>
+          ) : (
+            <p className="shell">That game isn't here yet.</p>
+          )}
+        </ThemeRoot>
+      )
+    }
+
+    if (route.name === 'hub' && current) {
+      return (
+        <ThemeRoot theme={current.theme}>
+          <main className="shell">
+            <StorageNotice />
+            <Hub
               profile={current}
-              options={route.options}
-              onExit={() => back({ name: 'hub' })}
-              onScore={(delta) => addScore(current.id, delta)}
+              onSwitchProfile={() => {
+                select(null)
+                navigate({ name: 'profiles' })
+              }}
+              onEditProfile={() => navigate({ name: 'editProfile', id: current.id })}
+              onThemeChange={(theme) => {
+                repo.update(current.id, { theme })
+                refresh()
+              }}
+              onPlay={(gameId, options) => navigate({ name: 'game', gameId, options })}
+              onAddToHomeScreen={onAddToHomeScreen}
             />
-          </Suspense>
-        ) : (
-          <p className="shell">That game isn't here yet.</p>
-        )}
-      </ThemeRoot>
-    )
-  }
+          </main>
+        </ThemeRoot>
+      )
+    }
 
-  if (route.name === 'hub' && current) {
     return (
-      <ThemeRoot theme={current.theme}>
+      <ThemeRoot theme="cozy">
         <main className="shell">
           <StorageNotice />
-          <Hub
-            profile={current}
-            onSwitchProfile={() => {
-              select(null)
-              navigate({ name: 'profiles' })
-            }}
-            onEditProfile={() => navigate({ name: 'editProfile', id: current.id })}
-            onThemeChange={(theme) => {
-              repo.update(current.id, { theme })
-              refresh()
-            }}
-            onPlay={(gameId, options) => navigate({ name: 'game', gameId, options })}
-            onAddToHomeScreen={onAddToHomeScreen}
-          />
+          <ProfilePicker profiles={profiles} onSelect={choose} onAdd={() => navigate({ name: 'editProfile' })} />
         </main>
       </ThemeRoot>
     )
-  }
+  })()
 
   return (
-    <ThemeRoot theme="cozy">
-      <main className="shell">
-        <StorageNotice />
-        <ProfilePicker profiles={profiles} onSelect={choose} onAdd={() => navigate({ name: 'editProfile' })} />
-      </main>
-    </ThemeRoot>
+    <>
+      {screen}
+      {/* One instance so a win during play stays pending; it never shows over the game screen. */}
+      <InstallSuggestion
+        suppressed={route.name === 'game'}
+        forceOpen={installTipOpen}
+        onClose={onInstallTipClose}
+      />
+    </>
   )
 }
 
@@ -107,9 +127,11 @@ export default function App() {
   const [installTipOpen, setInstallTipOpen] = useState(false)
   return (
     <ProfileProvider>
-      <Shell onAddToHomeScreen={isStandalone() ? undefined : () => setInstallTipOpen(true)} />
-      {/* One instance for the whole app so a win on the game screen still shows it after leaving. */}
-      <InstallSuggestion forceOpen={installTipOpen} onClose={() => setInstallTipOpen(false)} />
+      <Shell
+        onAddToHomeScreen={isStandalone() ? undefined : () => setInstallTipOpen(true)}
+        installTipOpen={installTipOpen}
+        onInstallTipClose={() => setInstallTipOpen(false)}
+      />
     </ProfileProvider>
   )
 }

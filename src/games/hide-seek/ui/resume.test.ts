@@ -25,6 +25,9 @@ describe('usableInProgress', () => {
     ['board size does not fit the difficulty', (s: GameState) => ({ ...s, puzzle: { ...s.puzzle, difficulty: 'hard' as const } })],
     ['already finished', (s: GameState) => ({ ...s, status: 'won' as const })],
     ['lives above the difficulty maximum', (s: GameState) => ({ ...s, lives: 99 })],
+    ['fractional lives', (s: GameState) => ({ ...s, lives: 2.5 })],
+    ['fractional hints', (s: GameState) => ({ ...s, hintsLeft: 0.5 })],
+    ['non-finite score', (s: GameState) => ({ ...s, score: Infinity })],
     ['malformed undo snapshot', (s: GameState) => ({ ...s, undo: [['x' as const]] })],
   ])('rejects %s', (_name, mutate) => {
     expect(usableInProgress({ state: mutate(good()) })).toBeNull();

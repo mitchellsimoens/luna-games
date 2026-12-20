@@ -80,4 +80,20 @@ describe('App', () => {
     act(() => notifyWin())
     expect(screen.queryByRole('region', { name: /home screen/i })).not.toBeInTheDocument()
   })
+
+  it('keeps the install tip off the game screen until the player is back at the hub', async () => {
+    render(<App />)
+    await userEvent.click(screen.getByRole('button', { name: /add/i }))
+    await userEvent.type(screen.getByLabelText(/name/i), 'Luna')
+    await userEvent.click(screen.getByRole('button', { name: /save/i }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Play Easy' }))
+    await screen.findByRole('group', { name: 'Puzzle board' })
+
+    act(() => notifyWin())
+    expect(screen.queryByRole('region', { name: /home screen/i })).not.toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: /back/i }))
+    await screen.findByText('Hi, Luna!')
+    expect(screen.getByRole('region', { name: /home screen/i })).toBeInTheDocument()
+  })
 })

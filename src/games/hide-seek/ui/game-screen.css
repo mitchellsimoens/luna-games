@@ -282,8 +282,7 @@
 .dialog-backdrop {
   position: fixed;
   inset: 0;
-  /* Above the app-level Add-to-Home-Screen tip (z-index 20), which can pop up on a first win. */
-  z-index: 30;
+  z-index: 20;
   display: flex;
   align-items: center;
   justify-content: center;

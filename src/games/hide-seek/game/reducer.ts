@@ -108,7 +108,7 @@ function eraseAll(s: GameState): GameState {
   return withMarks(s, s.marks.map((m) => (m === 'x' ? 'empty' : m)));
 }
 
-function useHint(s: GameState): GameState {
+function spendHint(s: GameState): GameState {
   return { ...s, hintsLeft: Math.max(0, s.hintsLeft - 1), lastPoints: null };
 }
 
@@ -126,6 +126,6 @@ export function gameReducer(s: GameState, a: GameAction): GameState {
     case 'eraseAll':
       return eraseAll(s);
     case 'useHint':
-      return useHint(s);
+      return spendHint(s);
   }
 }

@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { StrictMode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Profile } from '../../../platform/storage/profileRepo';
+import { InvalidDataError } from '../../../platform/storage/schemas';
 import type { GameSaveRepo } from '../../../platform/storage/gameSaveRepo';
 import { resetStorageStateForTests } from '../../../platform/storage/kv';
 import { subscribeToWins } from '../../../platform/pwa/winSignal';
@@ -218,6 +219,22 @@ describe('starting and prefetching', () => {
     fireEvent.click(screen.getByRole('button', { name: /back to games/i }));
     expect(onExit).toHaveBeenCalled();
   });
+
+  it('retries the same seed after an error', async () => {
+    window.history.replaceState({}, '', '/?seed=9');
+    const next = vi.fn().mockRejectedValueOnce(new Error('boom')).mockResolvedValue(easyPuzzle);
+    renderScreen({ source: { next, prefetch: vi.fn() } });
+    fireEvent.click(await screen.findByRole('button', { name: /try again/i }));
+    await board();
+    expect(next.mock.calls[1]).toEqual(['easy', 9]);
+  });
+
+  it('lets you leave while a puzzle is loading', () => {
+    const onExit = vi.fn();
+    renderScreen({ source: { next: () => new Promise<Puzzle>(() => {}), prefetch: vi.fn() }, onExit });
+    fireEvent.click(screen.getByRole('button', { name: /back to games/i }));
+    expect(onExit).toHaveBeenCalled();
+  });
 });
 
 describe('autosave and resume', () => {
@@ -290,6 +307,40 @@ describe('autosave and resume', () => {
     tap(WRONG_CELLS[0]);
     expect(mark(WRONG_CELLS[0])).toBe('x');
     expect(await screen.findByText(/can.t save right now/i)).toBeInTheDocument();
+  });
+});
+
+describe('save failures', () => {
+  it('shows a gentle notice when the save is rejected, without crashing or doubling the storage notice', async () => {
+    const f = fakeRepo();
+    vi.mocked(f.repo.save).mockImplementation(() => {
+      throw new InvalidDataError('game save');
+    });
+    renderScreen({ repo: f.repo });
+    await board();
+    tap(WRONG_CELLS[0]);
+    expect(mark(WRONG_CELLS[0])).toBe('x');
+    expect(await screen.findByText(/couldn.t save this puzzle just now/i)).toBeInTheDocument();
+    expect(screen.queryByText(/can.t save right now/i)).not.toBeInTheDocument();
+  });
+
+  it('shows only the platform storage notice when storage itself is failing', async () => {
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('full', 'QuotaExceededError');
+    });
+    const f = fakeRepo();
+    vi.mocked(f.repo.save).mockImplementation(() => {
+      throw new InvalidDataError('game save');
+    });
+    renderScreen({ repo: f.repo });
+    await board();
+    // Make storage unhealthy via the real kv layer.
+    const { writeVersioned } = await import('../../../platform/storage/kv');
+    act(() => {
+      writeVersioned('x', 1, {});
+    });
+    expect(await screen.findByText(/can.t save right now/i)).toBeInTheDocument();
+    expect(screen.queryByText(/couldn.t save this puzzle just now/i)).not.toBeInTheDocument();
   });
 });
 

@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { GameScreenProps } from '../../../platform/games/types';
 import { createGameSaveRepo, type GameSaveRepo } from '../../../platform/storage/gameSaveRepo';
+import { storageStatus } from '../../../platform/storage/kv';
 import { THEMES } from '../../../platform/theme/themes';
 import { StorageNotice } from '../../../platform/ui/StorageNotice';
 import type { Difficulty, Puzzle } from '../engine/types';
@@ -34,7 +35,7 @@ type Phase =
   | { kind: 'loading'; run: number; difficulty: Difficulty; seed?: number }
   | { kind: 'confirm'; previous: GameState }
   | { kind: 'playing'; run: number; game: GameState }
-  | { kind: 'error'; difficulty: Difficulty };
+  | { kind: 'error'; difficulty: Difficulty; seed?: number };
 
 export default function GameScreen({
   profile,
@@ -47,6 +48,7 @@ export default function GameScreen({
   const [source] = useState(() => deps.source ?? getSharedSource());
   const [session] = useState(() => openSaveSession(deps.repo ?? defaultRepo, profile.id));
   const [saveFailed, setSaveFailed] = useState(false);
+  const storageHealthy = useSyncExternalStore(storageStatus.subscribe, storageStatus.isHealthy);
 
   const [request] = useState(() => readRequest(options, window.location.search));
   const [phase, setPhase] = useState<Phase>(() => {
@@ -76,7 +78,7 @@ export default function GameScreen({
         setPhase({ kind: 'playing', run, game: newGame(puzzle, now()) });
       },
       () => {
-        if (!cancelled) setPhase({ kind: 'error', difficulty });
+        if (!cancelled) setPhase({ kind: 'error', difficulty, seed: wanted });
       },
     );
     return () => {
@@ -102,7 +104,7 @@ export default function GameScreen({
   return (
     <main className="shell game-shell">
       <StorageNotice />
-      {saveFailed && (
+      {saveFailed && storageHealthy && (
         <p className="storage-notice" role="status">
           🌧️ Couldn’t save this puzzle just now — you can keep playing.
         </p>
@@ -127,6 +129,9 @@ export default function GameScreen({
         <div className="game-message" role="status">
           <span className="game-message-emoji" aria-hidden="true">{animal.emoji}</span>
           <p>Hiding the {animal.name.toLowerCase()}s…</p>
+          <button type="button" className="btn" onClick={onExit}>
+            Back to games
+          </button>
         </div>
       )}
 
@@ -135,7 +140,7 @@ export default function GameScreen({
           <h2>Couldn’t hide the {animal.name.toLowerCase()}s</h2>
           <p>Something went wrong making that puzzle.</p>
           <div className="dialog-actions">
-            <button type="button" className="btn btn-primary" onClick={() => startPuzzle(phase.difficulty)}>
+            <button type="button" className="btn btn-primary" onClick={() => startPuzzle(phase.difficulty, phase.seed)}>
               Try again
             </button>
             <button type="button" className="btn" onClick={onExit}>

@@ -8,10 +8,12 @@ interface InstallSuggestionProps {
   /** Opened from settings: shows regardless of the shown flag. */
   forceOpen?: boolean
   onClose?(): void
+  /** Keep listening for wins but don't show (e.g. during a puzzle); the tip appears once this clears. */
+  suppressed?: boolean
 }
 
 /** A gentle, non-blocking, optional "Add to Home Screen" tip after the first win. Never required. */
-export function InstallSuggestion({ forceOpen = false, onClose }: InstallSuggestionProps) {
+export function InstallSuggestion({ forceOpen = false, onClose, suppressed = false }: InstallSuggestionProps) {
   const [winShown, setWinShown] = useState(false)
 
   useEffect(
@@ -24,7 +26,7 @@ export function InstallSuggestion({ forceOpen = false, onClose }: InstallSuggest
     [],
   )
 
-  const visible = !isStandalone() && (winShown || forceOpen)
+  const visible = !suppressed && !isStandalone() && (winShown || forceOpen)
   if (!visible) return null
 
   const close = () => {

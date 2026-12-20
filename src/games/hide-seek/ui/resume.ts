@@ -24,6 +24,11 @@ export function usableInProgress(saved: { state: GameState } | null): GameState 
     solution.length === n &&
     inRange(regions, n) &&
     inRange(solution, n) &&
+    Number.isInteger(s.lives) &&
+    Number.isInteger(s.hintsLeft) &&
+    Number.isFinite(s.score) &&
+    s.hintsLeft >= 0 &&
+    s.score >= 0 &&
     s.lives >= 1 &&
     s.lives <= DIFFICULTY[difficulty].lives &&
     s.hintsLeft <= DIFFICULTY[difficulty].hints &&
