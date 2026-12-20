@@ -7,6 +7,7 @@ const article = (animal: string): string => (/^[aeiou]/i.test(animal) ? 'an' : '
 function plural(word: string): string {
   if (/(x|s|sh|ch)$/i.test(word)) return `${word}es`;
   if (/f$/i.test(word)) return `${word.slice(0, -1)}ves`;
+  if (/[^aeiou]y$/i.test(word)) return `${word.slice(0, -1)}ies`;
   return `${word}s`;
 }
 

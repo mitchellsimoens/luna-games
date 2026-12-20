@@ -65,6 +65,7 @@ describe('explainDeduction', () => {
     const d = make('pigeonhole', [col(0), col(1), region(0), region(1)]);
     expect(explainDeduction(d, name, 'fox')).toContain('their foxes in the');
     expect(explainDeduction(d, name, 'wolf')).toContain('their wolves in the');
+    expect(explainDeduction(d, name, 'bunny')).toContain('their bunnies in the');
     expect(explainDeduction(d, name, 'owl')).toContain('their owls in the');
   });
 
