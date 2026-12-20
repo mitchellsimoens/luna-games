@@ -44,7 +44,7 @@ E2E projects: `iphone` and `ipad` (WebKit) and `chromium-desktop`. Specs live in
 
 Service workers and WebGL are unreliable in Playwright WebKit, so those checks run on `chromium-desktop` only. Visual baselines are Chromium screenshots in `tests/e2e/__screenshots__/` and are macOS-rendered: regenerate them if you run on another OS.
 
-## Deploy (Cloudflare Pages)
+## Deploy (Cloudflare Workers static assets)
 
 | Setting | Value |
 | --- | --- |
@@ -53,7 +53,7 @@ Service workers and WebGL are unreliable in Playwright WebKit, so those checks r
 | Node version | 24 (`NODE_VERSION=24`) |
 | Custom domain | `games.mitchell.io` |
 
-`public/_headers` ships a strict CSP (everything `'self'`, fonts are self-hosted, no third-party scripts), HSTS, `nosniff`, a referrer policy, a permissions policy and `frame-ancestors 'none'`. `/sw.js` is sent with `Cache-Control: no-cache` so browsers notice new versions. `public/_redirects` is the single-page-app fallback (`/* /index.html 200`).
+`public/_headers` ships a strict CSP (everything `'self'`, fonts are self-hosted, no third-party scripts), HSTS, `nosniff`, a referrer policy, a permissions policy and `frame-ancestors 'none'`. `/sw.js` is sent with `Cache-Control: no-cache` so browsers notice new versions. `wrangler.jsonc` deploys `dist/` as Workers static assets with `not_found_handling: "single-page-application"`, so any unknown path serves `index.html`. (Workers reject the Pages-style `/* /index.html 200` `_redirects` rule as an infinite loop, so there is no `_redirects` file.)
 
 ## How offline and updates work
 

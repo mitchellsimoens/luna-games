@@ -1,0 +1,10 @@
+// Cloudflare Workers static assets: no Worker script, just the built app.
+// Unknown paths fall back to index.html (single-page app); public/_headers still applies.
+{
+  "name": "luna-games",
+  "compatibility_date": "2026-12-20",
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "single-page-application"
+  }
+}
