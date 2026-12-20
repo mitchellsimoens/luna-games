@@ -1,4 +1,3 @@
-import { readFileSync } from 'node:fs'
 import { expect, test } from '@playwright/test'
 import {
   EASY_SEED,
@@ -88,17 +87,4 @@ test('losing: two wrong guesses on Expert end the puzzle and a new puzzle looks 
   const after = await boardRegions(page)
   expect(after).toHaveLength(100)
   expect(after).not.toEqual(before)
-})
-
-test('deploy config: no inline scripts in the build, headers match the spec', () => {
-  const html = readFileSync('dist/index.html', 'utf8')
-  const inline = [...html.matchAll(/<script\b([^>]*)>/gi)].filter(([, attrs]) => !/\bsrc\s*=/.test(attrs))
-  expect(inline).toEqual([])
-
-  const headers = readFileSync('public/_headers', 'utf8')
-  expect(headers).toContain("script-src 'self';")
-  expect(headers).toContain("frame-ancestors 'none'")
-  expect(headers).toContain("worker-src 'self' blob:")
-  expect(headers).toMatch(/\/sw\.js\n\s+Cache-Control: no-cache/)
-  expect(readFileSync('public/_redirects', 'utf8').trim()).toBe('/* /index.html 200')
 })

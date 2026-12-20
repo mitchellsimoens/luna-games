@@ -34,24 +34,35 @@ describe('generatePuzzle', () => {
     }, 120_000);
   }
 
-  // The generator's own 2500ms deadline is wall-clock, so a success *rate* measured against it
-  // depends on machine speed (V8 coverage instrumentation roughly halves it). Measure the rate with a
-  // generous deadline instead, and keep a speed check on the typical (median) seed.
-  it('expert with Task 7 options: >= 9 of seeds 1..10, typical seed < 3000ms, all invariants', () => {
+  // Success *rate* is measured with a generous deadline: the generator's own 2500ms deadline is
+  // wall-clock, so a rate against it depends on machine speed (V8 coverage roughly halves it).
+  // The success rate at the real 2500ms budget is reported by `npm run bench`, not asserted here.
+  it('expert with Task 7 options: >= 9 of seeds 1..10 succeed, all invariants', () => {
     let ok = 0;
-    const elapsed: number[] = [];
     for (const seed of SEEDS) {
-      const t0 = performance.now();
       const p = generatePuzzle('expert', seed, { maxAttempts: 1000, deadlineMs: 20_000 });
-      elapsed.push(performance.now() - t0);
       if (!p) continue;
       ok++;
       expectInvariants('expert', seed, p);
     }
     expect(ok).toBeGreaterThanOrEqual(9);
-    const median = [...elapsed].sort((a, b) => a - b)[Math.floor(elapsed.length / 2)];
-    expect(median).toBeLessThan(3000);
   }, 180_000);
+
+  it('expert with the worker budget (2500ms) never takes 3000ms or more, success or not', () => {
+    for (const seed of SEEDS) {
+      const t0 = performance.now();
+      generatePuzzle('expert', seed, { maxAttempts: 1000, deadlineMs: 2500 });
+      expect(performance.now() - t0, `seed ${seed}`).toBeLessThan(3000);
+    }
+  }, 60_000);
+
+  it('a short deadline returns within the deadline plus one attempt', () => {
+    for (const seed of SEEDS) {
+      const t0 = performance.now();
+      generatePuzzle('expert', seed, { maxAttempts: 1000, deadlineMs: 300 });
+      expect(performance.now() - t0, `seed ${seed}`).toBeLessThan(1000);
+    }
+  }, 30_000);
 
   it('is deterministic per (difficulty, seed)', () => {
     for (const d of ['easy', 'medium', 'hard', 'expert'] as const) {

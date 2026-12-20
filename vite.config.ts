@@ -4,6 +4,8 @@ import { defineConfig } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
 
 export default defineConfig({
+  // Never inline assets as data: URIs: the CSP's font-src is 'self' only.
+  build: { assetsInlineLimit: 0 },
   plugins: [
     react(),
     VitePWA({

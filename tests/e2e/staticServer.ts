@@ -1,7 +1,7 @@
 import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { createServer, type Server } from 'node:http'
 import { tmpdir } from 'node:os'
-import { extname, join, normalize } from 'node:path'
+import { extname, join, normalize, relative, sep } from 'node:path'
 
 const TYPES: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
@@ -13,6 +13,23 @@ const TYPES: Record<string, string> = {
   '.png': 'image/png',
   '.woff2': 'font/woff2',
   '.woff': 'font/woff',
+}
+
+/** Parse a Cloudflare Pages `_headers` file into path -> header lines (only exact paths and `/*`). */
+export function parseHeadersFile(text: string): Map<string, Array<[string, string]>> {
+  const rules = new Map<string, Array<[string, string]>>()
+  let current: Array<[string, string]> | null = null
+  for (const line of text.split('\n')) {
+    if (line.trim() === '') continue
+    if (!/^\s/.test(line)) {
+      current = []
+      rules.set(line.trim(), current)
+      continue
+    }
+    const at = line.indexOf(':')
+    if (current && at > 0) current.push([line.slice(0, at).trim(), line.slice(at + 1).trim()])
+  }
+  return rules
 }
 
 export interface Deployment {
@@ -39,7 +56,8 @@ function stamp(dir: string, version: string): void {
  * B differs only by a build marker (in index.html and a byte change in sw.js), the same
  * shape as a real redeploy: a new sw.js whose precache manifest has a changed index.html.
  */
-export async function startDeployment(distDir = 'dist'): Promise<Deployment> {
+export async function startDeployment(distDir = 'dist', headersFile?: string): Promise<Deployment> {
+  const rules = headersFile ? parseHeadersFile(readFileSync(headersFile, 'utf8')) : new Map()
   if (!existsSync(join(distDir, 'sw.js'))) throw new Error('dist/ has no sw.js: run the build first')
   const root = mkdtempSync(join(tmpdir(), 'luna-deploy-'))
   const a = join(root, 'a')
@@ -54,6 +72,10 @@ export async function startDeployment(distDir = 'dist'): Promise<Deployment> {
     const path = normalize(decodeURIComponent((req.url ?? '/').split('?')[0])).replace(/^(\.\.[/\\])+/, '')
     let file = join(live, path)
     if (!existsSync(file) || statSync(file).isDirectory()) file = join(live, 'index.html')
+    const reqPath = '/' + relative(live, file).split(sep).join('/')
+    for (const key of ['/*', reqPath]) {
+      for (const [name, value] of rules.get(key) ?? []) res.setHeader(name, value)
+    }
     res.setHeader('Content-Type', TYPES[extname(file)] ?? 'application/octet-stream')
     if (file.endsWith('sw.js')) res.setHeader('Cache-Control', 'no-cache')
     res.end(readFileSync(file))
