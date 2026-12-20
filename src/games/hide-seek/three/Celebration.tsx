@@ -8,8 +8,9 @@ export const CELEBRATION_MS = 2500;
 const CONFETTI = 70;
 const FALLBACK = ['#ffd23f', '#ff5fa2', '#3ec1ff', '#9b5cff', '#4be07a', '#ff8a3d'];
 
-function paletteFromTheme(): string[] {
-  const style = getComputedStyle(document.documentElement);
+/** Region colours come from the themed surface (`.theme-root`), where the CSS variables are defined. */
+export function paletteFromTheme(): string[] {
+  const style = getComputedStyle(document.querySelector('.theme-root') ?? document.documentElement);
   const read = Array.from({ length: 10 }, (_, i) => style.getPropertyValue(`--region-${i}`).trim()).filter(Boolean);
   return read.length > 0 ? read : FALLBACK;
 }

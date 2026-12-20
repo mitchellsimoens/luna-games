@@ -7,7 +7,7 @@ vi.mock('@react-three/fiber', () => ({
   useFrame: vi.fn(),
 }));
 
-import Celebration from './Celebration';
+import Celebration, { paletteFromTheme } from './Celebration';
 import UnlockReveal from './UnlockReveal';
 
 beforeEach(() => vi.useFakeTimers());
@@ -47,5 +47,21 @@ describe('animal looks', () => {
     const { LOOKS } = await import('./animalModels');
     const { ANIMALS } = await import('../game/animals');
     expect(Object.keys(LOOKS).sort()).toEqual(ANIMALS.map((a) => a.id).sort());
+  });
+});
+
+describe('confetti palette', () => {
+  afterEach(() => {
+    document.body.innerHTML = '';
+    document.documentElement.removeAttribute('style');
+  });
+
+  it('reads the region colours from the themed surface, where the variables live', () => {
+    document.body.innerHTML = '<div class="theme-root" data-theme="candy" style="--region-0:#ffd23f;--region-1:#ff5fa2"></div>';
+    expect(paletteFromTheme()).toEqual(['#ffd23f', '#ff5fa2']);
+  });
+
+  it('falls back to a built-in palette when no theme colours exist', () => {
+    expect(paletteFromTheme().length).toBeGreaterThan(0);
   });
 });
