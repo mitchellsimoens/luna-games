@@ -1,0 +1,159 @@
+/* Micro-animations ported from the approved prototype (animations.html).
+   Transform / opacity / filter only. */
+:root {
+  --ease-pop: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Black X: two quick pencil strokes (140ms, second +80ms), then a small settle. */
+.cell svg line {
+  stroke-linecap: round;
+  stroke-dasharray: 40;
+  stroke-dashoffset: 40;
+}
+.cell[data-mark="x"] svg line {
+  stroke: var(--x-ink, rgba(60, 35, 25, 0.6));
+  stroke-width: 4.5;
+  animation: draw 140ms ease-out forwards;
+}
+.cell[data-mark="x"] svg line:nth-child(2) {
+  animation-delay: 80ms;
+}
+.cell[data-mark="x"] svg {
+  animation: settle 300ms var(--ease-pop);
+}
+
+/* Red X: thicker, slammed in; tile shakes and a red ring flashes. */
+.cell[data-mark="red"] svg line {
+  stroke: #e0262d;
+  stroke-width: 7;
+  animation: draw 100ms ease-in forwards;
+}
+.cell[data-mark="red"] svg line:nth-child(2) {
+  animation-delay: 60ms;
+}
+.cell[data-mark="red"] svg {
+  animation: slam 350ms var(--ease-pop);
+}
+.cell[data-mark="red"] {
+  animation: shake 450ms ease-in-out;
+}
+.cell[data-mark="red"]::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: calc(var(--cell-radius, 8px) + 4px);
+  border: 3px solid #e0262d;
+  pointer-events: none;
+  animation: ring 500ms ease-out forwards;
+}
+
+/* Animal: squash-and-stretch pop plus a 10-sparkle burst. */
+.cell .pet {
+  animation: pet-pop 600ms var(--ease-pop) both;
+}
+.spark {
+  animation: spark 600ms var(--ease-out) forwards;
+}
+
+@keyframes draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes settle {
+  0% {
+    transform: scale(0.7);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@keyframes slam {
+  0% {
+    transform: scale(1.8);
+    opacity: 0;
+  }
+  60% {
+    transform: scale(0.9);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@keyframes shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20% {
+    transform: translateX(-5px) rotate(-3deg);
+  }
+  40% {
+    transform: translateX(5px) rotate(3deg);
+  }
+  60% {
+    transform: translateX(-3px);
+  }
+  80% {
+    transform: translateX(2px);
+  }
+}
+@keyframes ring {
+  0% {
+    opacity: 1;
+    transform: scale(0.9);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.25);
+  }
+}
+@keyframes pet-pop {
+  0% {
+    transform: translateY(10px) scale(0, 0.3);
+  }
+  45% {
+    transform: translateY(-6px) scale(1.15, 0.9);
+  }
+  70% {
+    transform: translateY(0) scale(0.92, 1.1);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@keyframes spark {
+  from {
+    transform: translate(-50%, -50%) scale(1);
+    opacity: 1;
+  }
+  to {
+    transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(0.2);
+    opacity: 0;
+  }
+}
+@keyframes hint-glow {
+  0%,
+  100% {
+    filter: brightness(1);
+  }
+  50% {
+    filter: brightness(1.35);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cell,
+  .cell *,
+  .cell::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  .spark {
+    display: none;
+  }
+}

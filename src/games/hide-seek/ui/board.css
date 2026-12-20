@@ -1,0 +1,94 @@
+/* Board layout. Theme tokens (--region-0..9, --x-ink, --cell-radius, --cell-border,
+   --board, --board-shadow) come from the theme; fallbacks keep it usable standalone. */
+.board-viewport {
+  width: 100%;
+  max-width: 1024px;
+  margin-inline: auto;
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.board {
+  display: grid;
+  grid-template-columns: repeat(var(--n, 6), 1fr);
+  gap: 4px;
+  padding: 8px;
+  border-radius: 18px;
+  background: var(--board, #fff);
+  box-shadow: var(--board-shadow, 0 6px 18px rgba(107, 74, 62, 0.14));
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  transform-origin: 0 0;
+}
+
+.board[data-zoomed] {
+  will-change: transform;
+}
+
+.cell {
+  aspect-ratio: 1;
+  position: relative;
+  border-radius: var(--cell-radius, 8px);
+  border: var(--cell-border, 0);
+  cursor: pointer;
+  transition: transform 150ms, filter 150ms;
+}
+
+.cell:active {
+  transform: scale(0.94);
+}
+
+.cell[data-region="0"] { background: var(--region-0, #f0d575); }
+.cell[data-region="1"] { background: var(--region-1, #f7b3cc); }
+.cell[data-region="2"] { background: var(--region-2, #76c6ef); }
+.cell[data-region="3"] { background: var(--region-3, #8f6bc0); }
+.cell[data-region="4"] { background: var(--region-4, #8fcf76); }
+.cell[data-region="5"] { background: var(--region-5, #e9a23b); }
+.cell[data-region="6"] { background: var(--region-6, #ef7d6b); }
+.cell[data-region="7"] { background: var(--region-7, #4fc3b0); }
+.cell[data-region="8"] { background: var(--region-8, #b9a38c); }
+.cell[data-region="9"] { background: var(--region-9, #c7d65a); }
+
+.cell[data-mark="found"] {
+  filter: brightness(1.08);
+  box-shadow: inset 0 0 0 3px rgba(255, 255, 255, 0.7);
+}
+
+.cell[data-highlight] {
+  box-shadow: inset 0 0 0 3px rgba(255, 255, 255, 0.9), 0 0 0 2px var(--x-ink, rgba(60, 35, 25, 0.6));
+  animation: hint-glow 900ms ease-in-out 3;
+}
+
+.cell svg {
+  position: absolute;
+  inset: 18%;
+  width: 64%;
+  height: 64%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.cell .pet {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: clamp(1rem, 5.5vw, 1.9rem);
+  line-height: 1;
+  pointer-events: none;
+}
+
+.spark {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  pointer-events: none;
+}
