@@ -10,6 +10,7 @@ import './styles/global.css'
 import './styles/themes.css'
 import './platform/ui/ui.css'
 import App from './App.tsx'
+import { warmGames } from './platform/games/warm'
 import { launch } from './platform/pwa/launch'
 import { applyWaitingWorker, registerServiceWorker } from './platform/pwa/registerSW'
 
@@ -19,6 +20,7 @@ function render(): void {
       <App />
     </StrictMode>,
   )
+  if (import.meta.env.PROD) warmGames()
 }
 
 if (import.meta.env.PROD) {

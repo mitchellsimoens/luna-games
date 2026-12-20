@@ -13,4 +13,6 @@ export interface GameDefinition {
   title: string
   HubCard: ComponentType<{ profile: Profile; onPlay(options: unknown): void }>
   Screen: LazyExoticComponent<ComponentType<GameScreenProps>>
+  /** Fetches the screen's code ahead of time (idle warm-up). */
+  preload?(): Promise<unknown>
 }

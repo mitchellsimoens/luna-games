@@ -9,6 +9,7 @@ import { requestPersist } from './platform/pwa/persist'
 import { ProfileProvider, useProfiles } from './platform/profiles/ProfileContext'
 import { useRoute } from './platform/routing/useRoute'
 import { ThemeRoot } from './platform/theme/ThemeRoot'
+import { AppErrorBoundary } from './platform/ui/AppErrorBoundary'
 import { StorageNotice } from './platform/ui/StorageNotice'
 import type { Profile } from './platform/storage/profileRepo'
 
@@ -61,14 +62,16 @@ function Shell({ onAddToHomeScreen, installTipOpen, onInstallTipClose }: ShellPr
       return (
         <ThemeRoot theme={current.theme}>
           {game ? (
-            <Suspense fallback={<p className="shell loading">Loading…</p>}>
-              <game.Screen
-                profile={current}
-                options={route.options}
-                onExit={() => back({ name: 'hub' })}
-                onScore={(delta) => addScore(current.id, delta)}
-              />
-            </Suspense>
+            <AppErrorBoundary onBack={() => back({ name: 'hub' })}>
+              <Suspense fallback={<p className="shell loading">Loading…</p>}>
+                <game.Screen
+                  profile={current}
+                  options={route.options}
+                  onExit={() => back({ name: 'hub' })}
+                  onScore={(delta) => addScore(current.id, delta)}
+                />
+              </Suspense>
+            </AppErrorBoundary>
           ) : (
             <p className="shell">That game isn't here yet.</p>
           )}
@@ -126,12 +129,14 @@ function Shell({ onAddToHomeScreen, installTipOpen, onInstallTipClose }: ShellPr
 export default function App() {
   const [installTipOpen, setInstallTipOpen] = useState(false)
   return (
-    <ProfileProvider>
-      <Shell
-        onAddToHomeScreen={isStandalone() ? undefined : () => setInstallTipOpen(true)}
-        installTipOpen={installTipOpen}
-        onInstallTipClose={() => setInstallTipOpen(false)}
-      />
-    </ProfileProvider>
+    <AppErrorBoundary>
+      <ProfileProvider>
+        <Shell
+          onAddToHomeScreen={isStandalone() ? undefined : () => setInstallTipOpen(true)}
+          installTipOpen={installTipOpen}
+          onInstallTipClose={() => setInstallTipOpen(false)}
+        />
+      </ProfileProvider>
+    </AppErrorBoundary>
   )
 }
