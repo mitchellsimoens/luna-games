@@ -20,13 +20,19 @@ export function InstallSuggestion({ forceOpen = false, onClose, suppressed = fal
     () =>
       subscribeToWins(() => {
         if (isStandalone() || wasInstallTipShown()) return
-        markInstallTipShown() // shown once ever; later reachable from settings
         setWinShown(true)
       }),
     [],
   )
 
   const visible = !suppressed && !isStandalone() && (winShown || forceOpen)
+
+  // "Shown once ever" counts only once the tip is really on screen, so a win during play that is
+  // never followed by a return to the hub (app closed) doesn't use it up. Later reachable from settings.
+  useEffect(() => {
+    if (visible && winShown) markInstallTipShown()
+  }, [visible, winShown])
+
   if (!visible) return null
 
   const close = () => {

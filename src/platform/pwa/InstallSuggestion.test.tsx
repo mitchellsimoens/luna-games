@@ -48,6 +48,32 @@ describe('InstallSuggestion (first-win)', () => {
     expect(screen.queryByRole('region', { name: /home screen/i })).not.toBeInTheDocument()
   })
 
+  it('is only used up when actually displayed, not when the win happens during play', async () => {
+    const { unmount } = render(<InstallSuggestion suppressed />)
+    act(() => notifyWin())
+    expect(screen.queryByRole('region', { name: /home screen/i })).not.toBeInTheDocument()
+    unmount() // the app is closed before the player returns to the hub
+
+    const second = render(<InstallSuggestion suppressed />)
+    act(() => notifyWin())
+    second.rerender(<InstallSuggestion suppressed={false} />) // back at the hub
+    expect(screen.getByRole('region', { name: /home screen/i })).toBeInTheDocument()
+    second.unmount()
+
+    // Having been shown, it never comes back on its own.
+    render(<InstallSuggestion />)
+    act(() => notifyWin())
+    expect(screen.queryByRole('region', { name: /home screen/i })).not.toBeInTheDocument()
+  })
+
+  it('opening it from settings does not use up the after-a-win tip', () => {
+    const { unmount } = render(<InstallSuggestion forceOpen />)
+    unmount()
+    render(<InstallSuggestion />)
+    act(() => notifyWin())
+    expect(screen.getByRole('region', { name: /home screen/i })).toBeInTheDocument()
+  })
+
   it('can be opened on demand from settings even after dismissal', async () => {
     const onClose = vi.fn()
     const { rerender } = render(<InstallSuggestion />)
