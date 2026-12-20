@@ -12,18 +12,22 @@ vi.mock('../three/Celebration', () => {
 });
 vi.mock('../three/UnlockReveal', () => {
   loaded('UnlockReveal');
-  return { default: ({ animal }: { animal: string }) => <div data-testid="reveal">{animal}</div> };
+  return { default: ({ animal, onDone }: { animal: string; onDone(): void }) => (
+      <div data-testid="reveal" onClick={onDone}>{animal}</div>
+    ) };
 });
 
 import { EndOverlay } from './EndOverlay';
+import { REVEAL_HOLD_MS } from './endMoments';
 
-const base = { outcome: 'won' as const, score: 120, animal: '🐱', newlyUnlocked: [], onNext: vi.fn(), onExit: vi.fn() };
+const base = { outcome: 'won' as const, score: 120, animal: '🐱', animalId: 'cat' as const, newlyUnlocked: [], onNext: vi.fn(), onExit: vi.fn() };
 
 function setMotion(reduce: boolean | 'none') {
   vi.stubGlobal('matchMedia', reduce === 'none' ? undefined : () => ({ matches: reduce }));
 }
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.unstubAllGlobals();
   loaded.mockClear();
 });
@@ -69,11 +73,32 @@ describe('end moments', () => {
     expect(screen.queryByTestId('celebration')).toBeNull();
   });
 
-  it('normal motion: unlock shows the static line while loading, then the 3D reveal', async () => {
+  it('unlock reveal waits for the celebration: never two 3D moments at once', async () => {
     setMotion(false);
     render(<EndOverlay {...base} count={4} newlyUnlocked={['dog']} />);
+    const c = await screen.findByTestId('celebration');
     expect(screen.getByText(/New animal unlocked: 🐶 Dog!/)).toBeInTheDocument();
+    expect(screen.queryByTestId('reveal')).toBeNull();
+    await act(async () => c.click());
     expect(await screen.findByTestId('reveal')).toHaveTextContent('dog');
-    expect(screen.queryByText(/🐶 Dog!/)).toBeNull();
+    expect(screen.queryByTestId('celebration')).toBeNull();
+  });
+
+  it('only the first unlocked animal is 3D, the rest are text', async () => {
+    setMotion(false);
+    render(<EndOverlay {...base} animalId={undefined} count={4} newlyUnlocked={['dog', 'bunny']} />);
+    expect(await screen.findAllByTestId('reveal')).toHaveLength(1);
+    expect(screen.getByText(/🐰 Bunny!/)).toBeInTheDocument();
+  });
+
+  it('reveal canvas is replaced by the static line after it finishes', async () => {
+    setMotion(false);
+    render(<EndOverlay {...base} animalId={undefined} count={4} newlyUnlocked={['dog']} />);
+    vi.useFakeTimers();
+    await act(async () => { await vi.advanceTimersByTimeAsync(0); });
+    await act(async () => screen.getByTestId('reveal').click());
+    await act(async () => { await vi.advanceTimersByTimeAsync(REVEAL_HOLD_MS); });
+    expect(screen.queryByTestId('reveal')).toBeNull();
+    expect(screen.getByText(/New animal unlocked: 🐶 Dog!/)).toBeInTheDocument();
   });
 });

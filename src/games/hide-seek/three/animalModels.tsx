@@ -1,5 +1,4 @@
-import { useEffect, useMemo } from 'react';
-import { MeshStandardMaterial, SphereGeometry, ConeGeometry, type Material } from 'three';
+import { MeshStandardMaterial, SphereGeometry, ConeGeometry } from 'three';
 import type { AnimalId } from '../game/animals';
 
 type EarShape = 'cone' | 'round' | 'long' | 'floppy' | 'none';
@@ -28,31 +27,38 @@ export const LOOKS: Readonly<Record<AnimalId, Look>> = {
 
 const EYE = '#1d1d26';
 
-function useShared(look: Look) {
-  const shared = useMemo(
-    () => ({
-      sphere: new SphereGeometry(1, 20, 14),
-      cone: new ConeGeometry(0.5, 1, 10),
+const GEO = { sphere: new SphereGeometry(1, 20, 14), cone: new ConeGeometry(0.5, 1, 10) } as const;
+
+interface Mats {
+  body: MeshStandardMaterial;
+  belly: MeshStandardMaterial;
+  ear: MeshStandardMaterial;
+  eye: MeshStandardMaterial;
+  beak: MeshStandardMaterial;
+}
+type Shared = Mats & typeof GEO;
+
+const EYE_MAT = new MeshStandardMaterial({ color: EYE, roughness: 0.3 });
+const matCache = new Map<AnimalId, Mats>();
+
+/** Geometry is module-level and materials are cached per animal, so hopping copies cost nothing extra. */
+function sharedFor(id: AnimalId): Shared {
+  let mats = matCache.get(id);
+  if (!mats) {
+    const look = LOOKS[id];
+    mats = {
       body: new MeshStandardMaterial({ color: look.body, roughness: 0.7 }),
       belly: new MeshStandardMaterial({ color: look.belly, roughness: 0.8 }),
       ear: new MeshStandardMaterial({ color: look.ear, roughness: 0.7 }),
-      eye: new MeshStandardMaterial({ color: EYE, roughness: 0.3 }),
+      eye: EYE_MAT,
       beak: new MeshStandardMaterial({ color: look.beak ?? '#f2b824', roughness: 0.5 }),
-    }),
-    [look],
-  );
-  useEffect(
-    () => () => {
-      shared.sphere.dispose();
-      shared.cone.dispose();
-      ([shared.body, shared.belly, shared.ear, shared.eye, shared.beak] as Material[]).forEach((m) => m.dispose());
-    },
-    [shared],
-  );
-  return shared;
+    };
+    matCache.set(id, mats);
+  }
+  return { ...GEO, ...mats };
 }
 
-function Ears({ shape, s }: { shape: EarShape; s: ReturnType<typeof useShared> }) {
+function Ears({ shape, s }: { shape: EarShape; s: Shared }) {
   if (shape === 'none') return null;
   return (
     <>
@@ -76,7 +82,7 @@ function Ears({ shape, s }: { shape: EarShape; s: ReturnType<typeof useShared> }
 /** A chubby little animal built from primitives. Roughly 1.8 units tall, origin at its feet. */
 export function AnimalModel({ id, scale = 1 }: { id: AnimalId; scale?: number }) {
   const look = LOOKS[id];
-  const s = useShared(look);
+  const s = sharedFor(id);
   return (
     <group scale={scale}>
       <mesh geometry={s.sphere} material={s.body} position={[0, 0.55, 0]} scale={[0.62, 0.55, 0.55]} />

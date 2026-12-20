@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
-import { Color, InstancedMesh, MeshBasicMaterial, Object3D, BoxGeometry } from 'three';
+import { Color, type Group, InstancedMesh, MeshBasicMaterial, Object3D, BoxGeometry } from 'three';
 import type { AnimalId } from '../game/animals';
 import { AnimalModel } from './animalModels';
 
@@ -50,7 +50,7 @@ function Confetti({ palette }: { palette: string[] }) {
 }
 
 function HoppingRing({ animal, count, hopping }: { animal: AnimalId; count: number; hopping: boolean }) {
-  const refs = useRef<Array<import('three').Group | null>>([]);
+  const refs = useRef<Array<Group | null>>([]);
   const radius = Math.min(2.6, 0.9 + count * 0.22);
   useFrame(({ clock }) => {
     refs.current.forEach((g, i) => {
@@ -81,7 +81,7 @@ export interface CelebrationProps {
 
 export default function Celebration({ animal, count, onDone }: CelebrationProps) {
   const [done, setDone] = useState(false);
-  const palette = useMemo(paletteFromTheme, []);
+  const palette = useMemo(() => paletteFromTheme(), []);
   const onDoneRef = useRef(onDone);
   useEffect(() => { onDoneRef.current = onDone; });
   useEffect(() => {

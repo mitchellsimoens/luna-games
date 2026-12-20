@@ -149,6 +149,7 @@ export function Play({
           outcome={state.status === 'won' ? 'won' : 'lost'}
           score={state.score}
           animal={animal.emoji}
+          animalId={animal.id}
           newlyUnlocked={end.unlocked}
           count={n}
           onNext={onNext}
