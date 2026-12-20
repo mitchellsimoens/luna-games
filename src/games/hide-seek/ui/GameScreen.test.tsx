@@ -437,6 +437,26 @@ describe('hints', () => {
     }
   });
 
+  it('"Got it" keeps the hint available: asking again re-shows it without spending another', async () => {
+    renderScreen();
+    await board();
+    const hintBtn = () => screen.getByRole('button', { name: /hint/i });
+    fireEvent.click(hintBtn());
+    const text = document.querySelector('.hint-text')!.textContent;
+    expect(hintBtn()).toHaveTextContent('2');
+    fireEvent.click(screen.getByRole('button', { name: /got it/i }));
+    expect(document.querySelector('.hint-text')).toBeNull();
+    expect(document.querySelectorAll('[data-highlight="true"]')).toHaveLength(0);
+    fireEvent.click(hintBtn());
+    expect(document.querySelector('.hint-text')!.textContent).toBe(text);
+    expect(hintBtn()).toHaveTextContent('2');
+    // Once the marks change, a fresh hint costs one again.
+    fireEvent.click(screen.getByRole('button', { name: /got it/i }));
+    tap(WRONG_CELLS[0]);
+    fireEvent.click(hintBtn());
+    expect(hintBtn()).toHaveTextContent('1');
+  });
+
   it('dismisses the hint when the board changes', async () => {
     renderScreen();
     await board();

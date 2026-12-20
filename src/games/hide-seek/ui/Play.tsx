@@ -50,6 +50,8 @@ export function Play({
   const [animal] = useState(animalProp);
   const [state, dispatch] = useReducer(gameReducer, initial);
   const [hint, setHint] = useState<Hint | null>(null);
+  // "Got it" only hides the hint; asking again for the same board re-shows it for free.
+  const [hintOpen, setHintOpen] = useState(false);
   const [end, setEnd] = useState<{ unlocked: AnimalId[] } | null>(null);
   const newlyUnlocked = useRef<AnimalId[]>([]);
   // A ref, not state: StrictMode runs effects twice before a re-render could update state.
@@ -87,17 +89,22 @@ export function Play({
   }, [state.status, endDelayMs]);
 
   // A hint describes one exact board; any change to the marks retires it.
-  const activeHint = hint && hint.basedOn === state.marks ? hint : null;
+  const currentHint = hint && hint.basedOn === state.marks ? hint : null;
+  const activeHint = hintOpen ? currentHint : null;
   const highlight = useMemo(
     () => (activeHint ? { cells: activeHint.cells, units: activeHint.units } : undefined),
     [activeHint],
   );
 
   const onHint = () => {
-    if (activeHint) return;
+    if (currentHint) {
+      setHintOpen(true);
+      return;
+    }
     const next = computeHint(state, regionName, animalName);
     if (next.kind !== 'none') dispatch({ type: 'useHint' });
     setHint(next);
+    setHintOpen(true);
   };
   const onApply = () => {
     if (activeHint) dispatch({ type: 'paintX', cells: activeHint.eliminate, mode: 'add' });
@@ -132,7 +139,7 @@ export function Play({
 
         <div className="hint-slot">
           {activeHint ? (
-            <HintPanel hint={activeHint} onApply={onApply} onDismiss={() => setHint(null)} />
+            <HintPanel hint={activeHint} onApply={onApply} onDismiss={() => setHintOpen(false)} />
           ) : (
             <p className="game-tip">{`Drag to mark ✕ · Double-tap for a ${animalName}`}</p>
           )}
