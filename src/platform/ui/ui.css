@@ -87,7 +87,7 @@
 
 .notice-dismiss {
   margin-left: 0.5rem;
-  min-height: 2.25rem;
+  min-height: var(--touch);
   padding: 0.2rem 0.9rem;
   border: var(--chip-border);
   border-radius: var(--radius-btn);
