@@ -24,6 +24,10 @@ describe('gradeMatches', () => {
     expect(gradeMatches('expert', res(true, 'advanced'))).toBe(true);
     expect(gradeMatches('expert', res(true, 'intermediate'))).toBe(false);
   });
+  it('already-solved boards (no tier used) match every non-expert difficulty', () => {
+    for (const d of ['easy', 'medium', 'hard'] as const) expect(gradeMatches(d, res(true, null))).toBe(true);
+    expect(gradeMatches('expert', res(true, null))).toBe(false);
+  });
   it('unsolved never matches', () => {
     for (const d of ['easy', 'medium', 'hard', 'expert'] as const) {
       expect(gradeMatches(d, res(false, 'basic'))).toBe(false);

@@ -34,20 +34,21 @@ describe('generatePuzzle', () => {
     }, 120_000);
   }
 
-  it('expert: any result satisfies invariants; one is found across seeds 1..20', () => {
-    let found = 0;
-    for (let seed = 1; seed <= 20; seed++) {
-      const p = generatePuzzle('expert', seed, { maxAttempts: 2000 });
+  it('expert with Task 7 options: >= 9 of seeds 1..10, each < 3000ms, all invariants', () => {
+    let ok = 0;
+    for (const seed of SEEDS) {
+      const t0 = performance.now();
+      const p = generatePuzzle('expert', seed, { maxAttempts: 1000, deadlineMs: 2500 });
+      expect(performance.now() - t0).toBeLessThan(3000);
       if (!p) continue;
-      found++;
+      ok++;
       expectInvariants('expert', seed, p);
-      break;
     }
-    expect(found).toBeGreaterThanOrEqual(1);
-  }, 300_000);
+    expect(ok).toBeGreaterThanOrEqual(9);
+  }, 60_000);
 
   it('is deterministic per (difficulty, seed)', () => {
-    for (const d of ['easy', 'medium'] as const) {
+    for (const d of ['easy', 'medium', 'hard', 'expert'] as const) {
       expect(generatePuzzle(d, 7)).toEqual(generatePuzzle(d, 7));
     }
   });

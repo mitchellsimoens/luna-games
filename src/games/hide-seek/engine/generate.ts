@@ -9,6 +9,7 @@ import { findSolutions } from './uniqueness';
 
 const MAX_PERTURBATIONS = 30;
 const DEFAULT_MAX_ATTEMPTS = 200;
+const DEFAULT_DEADLINE_MS = 2500;
 
 function adjacentRegions(n: number, regions: number[], cell: number): number[] {
   const r = Math.floor(cell / n);
@@ -38,17 +39,23 @@ function targetedMove(
     rng,
     altCells.filter((_cell, r) => alternate[r] !== solution[r]),
   );
-  const fallback: number[][] = [];
+  const fallback: Array<[number, number]> = [];
   for (const cell of candidates) {
     for (const target of shuffle(rng, adjacentRegions(n, regions, cell))) {
-      const next = reassignCell(n, regions, solution, cell, target);
-      if (!next) continue;
       const holdsOther = altCells.some((other) => other !== cell && regions[other] === target);
-      if (holdsOther) return next;
-      fallback.push(next);
+      if (!holdsOther) {
+        fallback.push([cell, target]);
+        continue;
+      }
+      const next = reassignCell(n, regions, solution, cell, target);
+      if (next) return next;
     }
   }
-  return fallback.length > 0 ? fallback[0] : null;
+  for (const [cell, target] of fallback) {
+    const next = reassignCell(n, regions, solution, cell, target);
+    if (next) return next;
+  }
+  return null;
 }
 
 /** Perturb until exactly one solution remains; null if the budget runs out. */
@@ -68,19 +75,23 @@ function makeUnique(n: number, solution: number[], initial: number[], rng: Rng):
   return null;
 }
 
-/** Deterministic for (difficulty, seed) unless `deadlineMs` cuts the search short. */
+/**
+ * Deterministic for (difficulty, seed) unless `deadlineMs` cuts the search short.
+ * `deadlineMs` defaults to 2500 (the spec's 3s cap) and is checked once per attempt,
+ * so a call may overshoot by one attempt. Returns null on failure; callers retry or fall back.
+ */
 export function generatePuzzle(
   difficulty: Difficulty,
   seed: number,
   opts: { maxAttempts?: number; deadlineMs?: number } = {},
 ): Puzzle | null {
-  const { maxAttempts = DEFAULT_MAX_ATTEMPTS, deadlineMs } = opts;
+  const { maxAttempts = DEFAULT_MAX_ATTEMPTS, deadlineMs = DEFAULT_DEADLINE_MS } = opts;
   const n = DIFFICULTY_SIZE[difficulty];
   const rng = createRng(seed);
   const start = performance.now();
 
   for (let attempt = 0; attempt < maxAttempts; attempt++) {
-    if (deadlineMs !== undefined && performance.now() - start >= deadlineMs) return null;
+    if (performance.now() - start >= deadlineMs) return null;
     const solution = placeSolution(n, rng);
     const regions = makeUnique(n, solution, growRegions(n, solution, rng), rng);
     if (!regions) continue;
