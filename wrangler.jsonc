@@ -3,6 +3,8 @@
 {
   "name": "luna-games",
   "compatibility_date": "2026-12-20",
+  // Deploying attaches this hostname to the Worker (mitchell.io is a zone on this Cloudflare account).
+  "routes": [{ "pattern": "luna.mitchell.io", "custom_domain": true }],
   "assets": {
     "directory": "./dist",
     "not_found_handling": "single-page-application"

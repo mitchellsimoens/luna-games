@@ -51,7 +51,7 @@ Service workers and WebGL are unreliable in Playwright WebKit, so those checks r
 | Build command | `npm run build` |
 | Output directory | `dist` |
 | Node version | 24 (`NODE_VERSION=24`) |
-| Custom domain | `games.mitchell.io` |
+| Custom domain | `luna.mitchell.io` (set by `routes` in `wrangler.jsonc`) |
 
 `public/_headers` ships a strict CSP (everything `'self'`, fonts are self-hosted, no third-party scripts), HSTS, `nosniff`, a referrer policy, a permissions policy and `frame-ancestors 'none'`. `/sw.js` is sent with `Cache-Control: no-cache` so browsers notice new versions. `wrangler.jsonc` deploys `dist/` as Workers static assets with `not_found_handling: "single-page-application"`, so any unknown path serves `index.html`. (Workers reject the Pages-style `/* /index.html 200` `_redirects` rule as an infinite loop, so there is no `_redirects` file.)
 

@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-20
 **Status:** Draft, awaiting approval
-**Host:** `games.mitchell.io` (Cloudflare Pages)
+**Host:** `luna.mitchell.io` (Cloudflare Workers static assets; originally planned as `games.mitchell.io` on Pages)
 
 ---
 
@@ -284,7 +284,7 @@ Haptics: iOS Safari doesn't support the Vibration API, so there are none for now
 
 ## 10. Deployment
 
-- Cloudflare Pages project building `npm run build` → `dist/`, custom domain `games.mitchell.io`.
+- Cloudflare Pages project building `npm run build` → `dist/`, custom domain `luna.mitchell.io`. (Shipped as a Worker with static assets: see `wrangler.jsonc`.)
 - `_headers` file with CSP (`default-src 'self'`; fonts self-hosted, no third-party scripts), HSTS, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`, and `frame-ancestors 'none'`.
 - SPA fallback via `_redirects` (`/* /index.html 200`).
 - Fonts self-hosted (no Google Fonts at runtime) so offline and CSP both work.
