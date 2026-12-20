@@ -1,0 +1,32 @@
+.theme-picker {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-1);
+}
+.theme-swatch {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 5rem;
+  padding: 0.7rem 0.4rem;
+  border: var(--chip-border);
+  border: 3px solid transparent;
+  border-radius: var(--radius-btn);
+  /* Each swatch shows its own theme (data-theme on the button). */
+  background: var(--bg);
+  color: var(--ink);
+  box-shadow: var(--chip-shadow);
+  font-family: var(--font-display);
+  font-size: 1rem;
+  cursor: pointer;
+  transition: transform var(--duration-fast) var(--ease-pop);
+}
+.theme-swatch:hover { transform: translateY(-2px); }
+.theme-swatch[aria-checked='true'] {
+  outline: 4px solid var(--focus);
+  outline-offset: 2px;
+  transform: scale(1.04);
+}
+.swatch-dots { display: flex; gap: 4px; }
+.swatch-dots i { width: 1.1rem; height: 1.1rem; border-radius: 50%; border: 2px solid rgba(0, 0, 0, 0.12); }

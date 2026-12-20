@@ -1,0 +1,27 @@
+.hub { width: 100%; display: flex; flex-direction: column; gap: var(--space-2); animation: hub-in 0.45s var(--ease-out) both; }
+.hub-top { display: grid; grid-template-columns: var(--touch) 1fr var(--touch); align-items: center; gap: var(--space-1); }
+.hub-avatar { border: 0; background: none; padding: 0; cursor: pointer; justify-self: start; transition: transform var(--duration-fast) var(--ease-pop); }
+.hub-avatar:hover { transform: rotate(-8deg) scale(1.08); }
+.hub-greeting { text-align: center; font-size: clamp(1.6rem, 5vw, 2.4rem); font-weight: 600; overflow-wrap: anywhere; }
+.hub-settings { padding: var(--space-2); display: flex; flex-direction: column; gap: var(--space-2); animation: hub-in 0.3s var(--ease-out) both; }
+.hub-heading { font-size: 1.6rem; margin-top: var(--space-1); }
+.hub-games { display: grid; gap: var(--space-2); grid-template-columns: 1fr; align-items: start; }
+.more-games {
+  display: flex; align-items: center; gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  background: transparent; box-shadow: none; border: 2px dashed var(--dashed);
+  opacity: 0.8;
+}
+.more-games h3 { font-size: 1.15rem; }
+.more-games p { margin: 0; color: var(--ink-soft); }
+.more-art {
+  display: flex; align-items: center; justify-content: center; flex: none;
+  width: 3.5rem; height: 3.5rem; border-radius: 14px; font-size: 1.6rem;
+  background: var(--chip); border: var(--chip-border);
+}
+@media (min-width: 720px) { .hub-games { grid-template-columns: 1.4fr 1fr; } }
+
+@keyframes hub-in {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: none; }
+}

@@ -1,0 +1,28 @@
+.game-card { padding: var(--space-3); display: flex; flex-direction: column; gap: var(--space-2); }
+.game-card-head { display: flex; gap: var(--space-2); align-items: center; }
+.game-card-head h2 { font-size: 1.6rem; }
+.game-card-sub { margin: 0.25rem 0 0; color: var(--ink-soft); }
+.game-art {
+  display: flex; align-items: center; justify-content: center;
+  width: 4.5rem; height: 4.5rem; border-radius: 16px; font-size: 2.4rem; flex: none;
+  background: conic-gradient(var(--region-0) 0 25%, var(--region-2) 0 50%, var(--region-3) 0 75%, var(--region-4) 0);
+  border: var(--chip-border);
+  box-shadow: var(--chip-shadow);
+}
+.difficulty-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.5rem; }
+.difficulty {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  min-height: 4rem; padding: 0.4rem 0.2rem;
+  border: var(--chip-border); border-radius: var(--radius-btn);
+  background: var(--chip); box-shadow: var(--chip-shadow);
+  font-family: var(--font-display); font-weight: 600; font-size: 1.05rem;
+  cursor: pointer;
+  transition: transform var(--duration-fast) var(--ease-pop), background-color var(--duration-fast);
+}
+.difficulty small { font-family: var(--font-body); font-weight: 700; opacity: 0.75; font-size: 0.8rem; }
+.difficulty:hover:not([disabled]) { transform: translateY(-3px); }
+.difficulty[aria-pressed='true'] { background: var(--region-4); color: var(--x-ink); transform: scale(1.06); outline: 3px solid var(--focus); outline-offset: 2px; }
+.difficulty[disabled] { opacity: 0.5; cursor: not-allowed; }
+.unlock-hint { margin: 0; font-size: 0.9rem; color: var(--ink-soft); text-align: center; }
+.play-btn { width: 100%; }
+@media (max-width: 22rem) { .difficulty-row { grid-template-columns: repeat(2, 1fr); } }

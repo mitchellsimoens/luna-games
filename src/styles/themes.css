@@ -1,0 +1,79 @@
+/* One block per theme. Adding a theme = adding one block (+ an entry in themes.ts). */
+
+[data-theme='cozy'] {
+  --bg: #f8efe6;
+  --ink: #6b4a3e;
+  --ink-soft: #8a6a5d;
+  --surface: #fff;
+  --surface-shadow: 0 6px 16px rgba(107, 74, 62, 0.14);
+  --surface-border: 0;
+  --board: #fff;
+  --board-shadow: 0 6px 18px rgba(107, 74, 62, 0.14);
+  --cell-radius: 8px;
+  --cell-border: 0;
+  --x-ink: #3c2319;
+  --chip: #fff;
+  --chip-border: 0;
+  --chip-shadow: 0 3px 8px rgba(107, 74, 62, 0.15);
+  --accent: #e9a23b;
+  --accent-ink: #3d2a22;
+  --accent-shadow: 0 5px 0 #b97a1f;
+  --dashed: #d8bfb2;
+  --radius-card: 22px;
+  --radius-btn: 16px;
+  --focus: #6b4a3e;
+  --region-0: #f0d575; --region-1: #f7b3cc; --region-2: #76c6ef; --region-3: #8f6bc0; --region-4: #8fcf76;
+  --region-5: #e9a23b; --region-6: #3a967b; --region-7: #908840; --region-8: #df7884; --region-9: #ce77bb;
+}
+
+[data-theme='candy'] {
+  --bg: #fff6c9;
+  --ink: #1b1b2f;
+  --ink-soft: #3a3a5c;
+  --surface: #fff;
+  --surface-shadow: 5px 5px 0 #1b1b2f;
+  --surface-border: 3px solid #1b1b2f;
+  --board: #1b1b2f;
+  --board-shadow: 6px 6px 0 rgba(27, 27, 47, 0.33);
+  --cell-radius: 5px;
+  --cell-border: 2px solid #1b1b2f;
+  --x-ink: #1b1b2f;
+  --chip: #fff;
+  --chip-border: 3px solid #1b1b2f;
+  --chip-shadow: 3px 3px 0 #1b1b2f;
+  --accent: #ff5fa2;
+  --accent-ink: #1b1b2f;
+  --accent-shadow: 4px 4px 0 #1b1b2f;
+  --dashed: #1b1b2f;
+  --radius-card: 16px;
+  --radius-btn: 14px;
+  --focus: #1b1b2f;
+  --region-0: #ffd23f; --region-1: #ff5fa2; --region-2: #3ec1ff; --region-3: #9b5cff; --region-4: #4be07a;
+  --region-5: #ff8a3d; --region-6: #45a863; --region-7: #3fe6ce; --region-8: #759d21; --region-9: #f294dd;
+}
+
+[data-theme='night'] {
+  --bg: radial-gradient(120% 80% at 50% 0%, #3a2f6b, #16132b) fixed #16132b;
+  --ink: #efe9ff;
+  --ink-soft: #c4b9ea;
+  --surface: rgba(255, 255, 255, 0.09);
+  --surface-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+  --surface-border: 1px solid rgba(255, 255, 255, 0.18);
+  --board: rgba(255, 255, 255, 0.07);
+  --board-shadow: 0 0 0 1px rgba(255, 255, 255, 0.15), 0 10px 30px rgba(0, 0, 0, 0.4);
+  --cell-radius: 10px;
+  --cell-border: 0;
+  --x-ink: #140c2d;
+  --chip: rgba(255, 255, 255, 0.1);
+  --chip-border: 1px solid rgba(255, 255, 255, 0.2);
+  --chip-shadow: none;
+  --accent: #f5c96b;
+  --accent-ink: #2a2152;
+  --accent-shadow: 0 0 22px rgba(245, 201, 107, 0.45);
+  --dashed: rgba(255, 255, 255, 0.35);
+  --radius-card: 24px;
+  --radius-btn: 18px;
+  --focus: #f5c96b;
+  --region-0: #f5c96b; --region-1: #f08bb6; --region-2: #5fb8f0; --region-3: #a77cf2; --region-4: #6fd6a0;
+  --region-5: #f0995a; --region-6: #eeb5f6; --region-7: #ef897d; --region-8: #56b146; --region-9: #08c3bd;
+}
