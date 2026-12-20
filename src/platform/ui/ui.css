@@ -84,3 +84,16 @@
 }
 .app-error-emoji { font-size: 3.5rem; }
 .app-error-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-1); }
+
+.notice-dismiss {
+  margin-left: 0.5rem;
+  min-height: 2.25rem;
+  padding: 0.2rem 0.9rem;
+  border: var(--chip-border);
+  border-radius: var(--radius-btn);
+  background: var(--accent);
+  color: var(--accent-ink);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}

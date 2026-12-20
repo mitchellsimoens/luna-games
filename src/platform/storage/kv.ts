@@ -22,8 +22,27 @@ function setHealthy(next: boolean): void {
   listeners.forEach((fn) => fn(next))
 }
 
+// Set when unreadable data was set aside (backed up) so the app could start fresh.
+let recoveredCorrupt = false
+const recoveredListeners = new Set<() => void>()
+
+function setRecoveredCorrupt(next: boolean): void {
+  if (next === recoveredCorrupt) return
+  recoveredCorrupt = next
+  recoveredListeners.forEach((fn) => fn())
+}
+
 export const storageStatus = {
   isHealthy: (): boolean => healthy,
+  /** True once a key was found unreadable and backed up, until the player has been told. */
+  hasRecoveredCorrupt: (): boolean => recoveredCorrupt,
+  acknowledgeRecoveredCorrupt: (): void => setRecoveredCorrupt(false),
+  subscribeRecoveredCorrupt(fn: () => void): () => void {
+    recoveredListeners.add(fn)
+    return () => {
+      recoveredListeners.delete(fn)
+    }
+  },
   subscribe(fn: StatusListener): () => void {
     listeners.add(fn)
     return () => {
@@ -42,6 +61,7 @@ export function resetStorageStateForTests(): void {
   memory.clear()
   readOnly.clear()
   healthy = true
+  recoveredCorrupt = false
 }
 
 // ---- raw access (the only place localStorage is touched) ------------------
@@ -116,6 +136,7 @@ function backupCorrupt(key: string, text: string): void {
     return // keep the original untouched
   }
   removeKey(key)
+  setRecoveredCorrupt(true)
 }
 
 function parseEnvelope(text: string): { version: number; data: unknown } | null {

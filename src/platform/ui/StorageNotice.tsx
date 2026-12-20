@@ -1,13 +1,28 @@
 import { useSyncExternalStore } from 'react'
 import { storageStatus } from '../storage/kv'
 
-/** A gentle, non-blocking note shown while saving is failing (play continues in memory). */
+/** Gentle, non-blocking notes about storage: failing saves, or progress that had to be set aside. */
 export function StorageNotice() {
   const healthy = useSyncExternalStore(storageStatus.subscribe, storageStatus.isHealthy)
-  if (healthy) return null
+  const recovered = useSyncExternalStore(
+    storageStatus.subscribeRecoveredCorrupt,
+    storageStatus.hasRecoveredCorrupt,
+  )
   return (
-    <p className="storage-notice" role="status">
-      🌧️ Can't save right now — you can keep playing, but progress may not be kept.
-    </p>
+    <>
+      {!healthy && (
+        <p className="storage-notice" role="status">
+          🌧️ Can't save right now — you can keep playing, but progress may not be kept.
+        </p>
+      )}
+      {recovered && (
+        <p className="storage-notice" role="status">
+          🧺 Some saved progress couldn't be read, so we started fresh.{' '}
+          <button type="button" className="notice-dismiss" onClick={storageStatus.acknowledgeRecoveredCorrupt}>
+            OK
+          </button>
+        </p>
+      )}
+    </>
   )
 }

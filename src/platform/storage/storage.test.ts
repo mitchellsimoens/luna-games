@@ -186,6 +186,23 @@ describe('review fixes', () => {
     expect(localStorage.getItem('k')).toBe('garbage')
   })
 
+  it('flags recovered corruption only when the data was backed up', () => {
+    expect(storageStatus.hasRecoveredCorrupt()).toBe(false)
+    const seen: boolean[] = []
+    const off = storageStatus.subscribeRecoveredCorrupt(() => seen.push(storageStatus.hasRecoveredCorrupt()))
+    localStorage.setItem('k', 'garbage')
+    failSet()
+    readVersioned('k', schema, 1)
+    expect(storageStatus.hasRecoveredCorrupt()).toBe(false) // nothing was set aside
+    vi.restoreAllMocks()
+    readVersioned('k', schema, 1)
+    expect(storageStatus.hasRecoveredCorrupt()).toBe(true)
+    storageStatus.acknowledgeRecoveredCorrupt()
+    expect(storageStatus.hasRecoveredCorrupt()).toBe(false)
+    expect(seen).toEqual([true, false])
+    off()
+  })
+
   it('health stays false until every failed key is persisted', () => {
     const seen: boolean[] = []
     const off = storageStatus.subscribe((ok) => seen.push(ok))
