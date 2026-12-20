@@ -17,3 +17,6 @@ export const DIFFICULTY: Record<Difficulty, DifficultyConfig> = {
 };
 
 export const UNDO_LIMIT = 100;
+
+/** Undo steps kept in a saved puzzle; fewer than UNDO_LIMIT so the save stays small. */
+export const SAVED_UNDO_LIMIT = 20;

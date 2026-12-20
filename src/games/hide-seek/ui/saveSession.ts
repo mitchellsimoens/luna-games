@@ -1,6 +1,6 @@
 import type { GameSaveRepo } from '../../../platform/storage/gameSaveRepo';
 import { InvalidDataError } from '../../../platform/storage/schemas';
-import { emptySave, type HideSeekSave } from '../game/save';
+import { emptySave, trimForSave, type HideSeekSave } from '../game/save';
 
 export interface SaveSession {
   current(): HideSeekSave;
@@ -19,7 +19,7 @@ export function openSaveSession(repo: GameSaveRepo<HideSeekSave>, profileId: str
     commit(next) {
       save = next;
       try {
-        repo.save(profileId, next);
+        repo.save(profileId, trimForSave(next));
         return true;
       } catch (err) {
         // Storage trouble is reported through storageStatus and does not throw; only bad data does.

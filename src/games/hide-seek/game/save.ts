@@ -1,6 +1,7 @@
 import { z, type ZodType } from 'zod';
 import type { Difficulty, Puzzle } from '../engine/types';
 import { animalIdSchema, type AnimalId } from './animals';
+import { SAVED_UNDO_LIMIT } from './config';
 import type { CellMark, GameState } from './reducer';
 
 export const HIDE_SEEK_SAVE_VERSION = 1;
@@ -71,4 +72,11 @@ export function emptySave(): HideSeekSave {
     stats: { easy: emptyStats(), medium: emptyStats(), hard: emptyStats(), expert: emptyStats() },
     inProgress: null,
   };
+}
+
+/** What goes to storage: the puzzle in progress keeps only its most recent undo steps. */
+export function trimForSave(save: HideSeekSave): HideSeekSave {
+  const inProgress = save.inProgress;
+  if (!inProgress || inProgress.state.undo.length <= SAVED_UNDO_LIMIT) return save;
+  return { ...save, inProgress: { state: { ...inProgress.state, undo: inProgress.state.undo.slice(-SAVED_UNDO_LIMIT) } } };
 }
