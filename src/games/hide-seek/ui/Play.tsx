@@ -150,6 +150,7 @@ export function Play({
           score={state.score}
           animal={animal.emoji}
           newlyUnlocked={end.unlocked}
+          count={n}
           onNext={onNext}
           onExit={onExit}
           renderUnlock={renderUnlock}

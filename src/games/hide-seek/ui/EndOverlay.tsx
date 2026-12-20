@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { ANIMALS, type Animal, type AnimalId } from '../game/animals';
 import { Dialog } from './Dialog';
+import { renderUnlock as renderUnlockMoment, WinMoment } from './endMoments';
 
 export interface EndOverlayProps {
   outcome: 'won' | 'lost';
@@ -8,6 +9,8 @@ export interface EndOverlayProps {
   /** Emoji of the animal that was hiding. */
   animal: string;
   newlyUnlocked: AnimalId[];
+  /** How many animals hop in the win celebration (the puzzle size). */
+  count?: number;
   onNext(): void;
   onExit(): void;
   /**
@@ -29,13 +32,15 @@ export function DefaultUnlock({ animals }: { animals: Animal[] }) {
   );
 }
 
-const defaultRenderUnlock = (animals: Animal[]): ReactNode => <DefaultUnlock animals={animals} />;
+const defaultRenderUnlock = (animals: Animal[]): ReactNode =>
+  renderUnlockMoment(animals, <DefaultUnlock animals={animals} />);
 
 export function EndOverlay({
   outcome,
   score,
   animal,
   newlyUnlocked,
+  count = 5,
   onNext,
   onExit,
   renderUnlock = defaultRenderUnlock,
@@ -44,6 +49,7 @@ export function EndOverlay({
   const won = outcome === 'won';
   return (
     <Dialog title={won ? 'You found them all!' : 'Out of hearts!'} emoji={won ? `🎉${animal}🎉` : '💔'}>
+      {won && <WinMoment animal={animal} count={count} />}
       {won ? (
         <p className="dialog-score">
           Score <strong>{score}</strong>
