@@ -44,16 +44,21 @@ describe('countSolutions', () => {
     }
   });
 
-  it('never returns more than the limit', () => {
-    const empty = Array(25).fill(0).map((_, i) => i % 5); // column regions: many solutions? just cap
-    expect(countSolutions(5, empty, 1)).toBeLessThanOrEqual(1);
-    const rng = createRng(7);
-    const regions = growRegions(6, placeSolution(6, rng), rng);
-    expect(countSolutions(6, regions)).toBeLessThanOrEqual(2);
-    expect(countSolutions(6, regions, 3)).toBeLessThanOrEqual(3);
+  it('stops at the limit (fixture has 21 solutions)', () => {
+    const { n, regions } = FIXTURE_6;
+    expect(countSolutions(n, regions)).toBe(2);
+    expect(countSolutions(n, regions, 5)).toBe(5);
+    expect(countSolutions(n, regions, 1)).toBe(1);
+    expect(countSolutions(n, regions, 0)).toBe(0);
   });
 
-  it('counts a 10x10 board in <50ms (median of 50)', () => {
+  it('returns 0 for a board with no solution', () => {
+    const regions = Array(16).fill(0); // one region only: n distinct regions impossible
+    expect(bruteForce(4, regions)).toBe(0);
+    expect(countSolutions(4, regions, 1000)).toBe(0);
+  });
+
+  it('counts every 10x10 board in <50ms (50 boards)', () => {
     const times: number[] = [];
     for (let seed = 1; seed <= 50; seed++) {
       const rng = createRng(seed);
@@ -62,7 +67,6 @@ describe('countSolutions', () => {
       countSolutions(10, regions);
       times.push(performance.now() - t0);
     }
-    times.sort((a, b) => a - b);
-    expect(times[25]).toBeLessThan(50);
+    expect(Math.max(...times)).toBeLessThan(50);
   });
 });
