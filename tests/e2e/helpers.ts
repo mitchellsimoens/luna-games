@@ -95,7 +95,7 @@ export async function pickProfile(page: Page, name: string): Promise<void> {
 
 export async function playDifficulty(page: Page, label: 'Easy' | 'Medium' | 'Hard' | 'Expert'): Promise<void> {
   await page.getByRole('button', { name: new RegExp(`^${label}`) }).click({ timeout: 10_000 })
-  await page.getByRole('button', { name: new RegExp(`Play ${label}`) }).click({ timeout: 10_000 })
+  await page.getByRole('button', { name: new RegExp(`(Play|Continue) ${label}`) }).click({ timeout: 10_000 })
   await expect(page.getByRole('group', { name: 'Puzzle board' })).toBeVisible({ timeout: 15_000 })
 }
 
