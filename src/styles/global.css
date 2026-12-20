@@ -25,8 +25,13 @@ body,
   margin: 0;
 }
 
+/* Follows the active theme (ThemeRoot sets data-theme on <html>) so overscroll and safe areas match. */
+html {
+  background: var(--bg, #f8efe6);
+}
+
 body {
-  background: #f8efe6;
+  background: var(--bg, #f8efe6);
   font-family: var(--font-body);
   font-weight: 600;
   -webkit-text-size-adjust: 100%;

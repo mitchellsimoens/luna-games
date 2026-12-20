@@ -3,7 +3,7 @@
 [data-theme='cozy'] {
   --bg: #f8efe6;
   --ink: #6b4a3e;
-  --ink-soft: #8a6a5d;
+  --ink-soft: #7a5a4e;
   --surface: #fff;
   --surface-shadow: 0 6px 16px rgba(107, 74, 62, 0.14);
   --surface-border: 0;
@@ -53,6 +53,7 @@
 }
 
 [data-theme='night'] {
+  color-scheme: dark;
   --bg: radial-gradient(120% 80% at 50% 0%, #3a2f6b, #16132b) fixed #16132b;
   --ink: #efe9ff;
   --ink-soft: #c4b9ea;

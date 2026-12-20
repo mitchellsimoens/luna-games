@@ -9,6 +9,8 @@ export interface ThemeMeta {
   regionColors: string[]
   /** Solid hex mirror of --x-ink, used for contrast checks. */
   xInk: string
+  /** Solid colour behind the page (browser chrome, overscroll). */
+  pageColor: string
 }
 
 export const THEMES: Record<ThemeId, ThemeMeta> = {
@@ -21,6 +23,7 @@ export const THEMES: Record<ThemeId, ThemeMeta> = {
       '#e9a23b', '#3a967b', '#908840', '#df7884', '#ce77bb',
     ],
     xInk: '#3c2319',
+    pageColor: '#f8efe6',
   },
   candy: {
     id: 'candy',
@@ -31,6 +34,7 @@ export const THEMES: Record<ThemeId, ThemeMeta> = {
       '#ff8a3d', '#45a863', '#3fe6ce', '#759d21', '#f294dd',
     ],
     xInk: '#1b1b2f',
+    pageColor: '#fff6c9',
   },
   night: {
     id: 'night',
@@ -41,6 +45,7 @@ export const THEMES: Record<ThemeId, ThemeMeta> = {
       '#f0995a', '#eeb5f6', '#ef897d', '#56b146', '#08c3bd',
     ],
     xInk: '#140c2d',
+    pageColor: '#16132b',
   },
 }
 

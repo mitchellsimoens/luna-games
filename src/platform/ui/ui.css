@@ -29,7 +29,7 @@
   min-height: 3.5rem;
 }
 
-.btn-danger { background: #e0484d; color: #fff; border: var(--surface-border); }
+.btn-danger { background: #c9363b; color: #fff; border: var(--surface-border); }
 
 .btn-round {
   width: var(--touch);
