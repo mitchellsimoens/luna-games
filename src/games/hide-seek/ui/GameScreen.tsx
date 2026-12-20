@@ -5,7 +5,8 @@ import { storageStatus } from '../../../platform/storage/kv';
 import { THEMES } from '../../../platform/theme/themes';
 import { StorageNotice } from '../../../platform/ui/StorageNotice';
 import type { Difficulty, Puzzle } from '../engine/types';
-import { ANIMALS } from '../game/animals';
+import { plural } from '../engine/logic/explain';
+import { ANIMALS, type AnimalId } from '../game/animals';
 import { newGame, type GameState } from '../game/reducer';
 import { hideSeekSaveSchema, HIDE_SEEK_SAVE_VERSION, type HideSeekSave } from '../game/save';
 import { createPuzzleSource, type PuzzleSource } from '../worker/puzzleSource';
@@ -97,7 +98,13 @@ export default function GameScreen({
   const startPuzzle = (difficulty: Difficulty, wanted?: number) =>
     setPhase({ kind: 'loading', run: ++runs.current, difficulty, seed: wanted });
 
-  const animal = ANIMALS.find((a) => a.id === session.current().activeAnimal) ?? ANIMALS[0];
+  const [activeId, setActiveId] = useState(() => session.current().activeAnimal);
+  const animal = ANIMALS.find((a) => a.id === activeId) ?? ANIMALS[0];
+  const useAnimal = (id: AnimalId) => {
+    if (!session.current().unlockedAnimals.includes(id)) return;
+    if (!session.commit({ ...session.current(), activeAnimal: id })) setSaveFailed(true);
+    setActiveId(id);
+  };
   const regionNames = THEMES[profile.theme].regionNames;
   const regionName = (id: number) => regionNames[id] ?? `Color ${id + 1}`;
 
@@ -121,6 +128,7 @@ export default function GameScreen({
           onScore={onScore}
           onNext={() => startPuzzle(phase.game.puzzle.difficulty)}
           onExit={onExit}
+          onUseAnimal={useAnimal}
           endDelayMs={endDelayMs}
         />
       )}
@@ -128,7 +136,7 @@ export default function GameScreen({
       {phase.kind === 'loading' && (
         <div className="game-message" role="status">
           <span className="game-message-emoji" aria-hidden="true">{animal.emoji}</span>
-          <p>Hiding the {animal.name.toLowerCase()}s…</p>
+          <p>Hiding the {plural(animal.name.toLowerCase())}…</p>
           <button type="button" className="btn" onClick={onExit}>
             Back to games
           </button>
@@ -137,7 +145,7 @@ export default function GameScreen({
 
       {phase.kind === 'error' && (
         <div className="game-message card">
-          <h2>Couldn’t hide the {animal.name.toLowerCase()}s</h2>
+          <h2>Couldn’t hide the {plural(animal.name.toLowerCase())}</h2>
           <p>Something went wrong making that puzzle.</p>
           <div className="dialog-actions">
             <button type="button" className="btn btn-primary" onClick={() => startPuzzle(phase.difficulty, phase.seed)}>

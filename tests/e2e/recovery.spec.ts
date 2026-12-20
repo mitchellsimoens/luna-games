@@ -1,8 +1,8 @@
 import { expect, test } from '@playwright/test'
-import { CHROMIUM_ONLY_REASON, createProfile, onlyChromium } from './helpers'
+import { CHROMIUM_ONLY_REASON, createProfile } from './helpers'
 
-test.beforeEach(({}, testInfo) => {
-  test.skip(!onlyChromium(testInfo), CHROMIUM_ONLY_REASON)
+test.beforeEach(({ browserName }) => {
+  test.skip(browserName !== 'chromium', CHROMIUM_ONLY_REASON)
 })
 
 test('a game chunk that fails to load shows a recovery screen, never a white screen', async ({ page }) => {

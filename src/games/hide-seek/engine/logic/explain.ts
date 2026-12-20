@@ -4,7 +4,7 @@ const capitalize = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1)
 
 const article = (animal: string): string => (/^[aeiou]/i.test(animal) ? 'an' : 'a');
 
-function plural(word: string): string {
+export function plural(word: string): string {
   if (/(x|s|sh|ch)$/i.test(word)) return `${word}es`;
   if (/f$/i.test(word)) return `${word.slice(0, -1)}ves`;
   if (/[^aeiou]y$/i.test(word)) return `${word.slice(0, -1)}ies`;

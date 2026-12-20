@@ -1,10 +1,11 @@
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import type { Profile } from '../../platform/storage/profileRepo'
 import { createGameSaveRepo } from '../../platform/storage/gameSaveRepo'
 import type { Difficulty } from './engine/types'
-import { ANIMALS } from './game/animals'
+import { ANIMALS, type AnimalId } from './game/animals'
 import { isDifficultyUnlocked, levelForXp, EXPERT_UNLOCK_HARD_WINS } from './game/progression'
 import { emptySave, hideSeekSaveSchema, HIDE_SEEK_SAVE_VERSION } from './game/save'
+import { usableInProgress } from './ui/resume'
 import './hide-seek-card.css'
 
 export interface HideSeekOptions {
@@ -26,8 +27,16 @@ interface HideSeekCardProps {
 }
 
 export function HideSeekCard({ profile, onPlay }: HideSeekCardProps) {
-  const save = useMemo(() => saves.load(profile.id) ?? emptySave(), [profile.id])
-  const [chosen, setChosen] = useState<Difficulty>('easy')
+  const [save, setSave] = useState(() => saves.load(profile.id) ?? emptySave())
+  const resuming = usableInProgress(save.inProgress)?.puzzle.difficulty
+  const [chosen, setChosen] = useState<Difficulty>(resuming ?? 'easy')
+
+  // Load right before writing so nothing saved since this card appeared (a puzzle in progress) is lost.
+  const chooseAnimal = (activeAnimal: AnimalId) => {
+    const next = { ...(saves.load(profile.id) ?? save), activeAnimal }
+    saves.save(profile.id, next)
+    setSave(next)
+  }
 
   const level = levelForXp(save.xp)
   const next = ANIMALS.find((a) => a.unlockLevel > level)
@@ -54,6 +63,29 @@ export function HideSeekCard({ profile, onPlay }: HideSeekCardProps) {
           </p>
         </div>
       </header>
+
+      <div className="animal-row" role="group" aria-label="Who's hiding?">
+        <p className="animal-row-title" aria-hidden="true">Who’s hiding?</p>
+        <div className="animal-choices">
+          {ANIMALS.map((a) => {
+            const open = save.unlockedAnimals.includes(a.id)
+            return (
+              <button
+                key={a.id}
+                type="button"
+                className="animal-choice"
+                aria-pressed={save.activeAnimal === a.id}
+                disabled={!open}
+                onClick={() => chooseAnimal(a.id)}
+              >
+                <span aria-hidden="true">{a.emoji}</span>
+                <span className="animal-choice-name">{a.name}</span>
+                {!open && <small>🔒 Level {a.unlockLevel}</small>}
+              </button>
+            )
+          })}
+        </div>
+      </div>
 
       <div className="difficulty-row" role="group" aria-label="Difficulty">
         {DIFFICULTIES.map((d) => {
@@ -87,7 +119,8 @@ export function HideSeekCard({ profile, onPlay }: HideSeekCardProps) {
         className="btn btn-primary play-btn"
         onClick={() => onPlay({ difficulty: selected.id } satisfies HideSeekOptions)}
       >
-        <span aria-hidden="true">▶ </span>Play {selected.label}
+        <span aria-hidden="true">▶ </span>
+        {resuming === selected.id ? 'Continue' : 'Play'} {selected.label}
       </button>
     </article>
   )

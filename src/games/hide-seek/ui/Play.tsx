@@ -25,6 +25,8 @@ export interface PlayProps {
   onScore(delta: number): void;
   onNext(): void;
   onExit(): void;
+  /** Make an animal the one that hides in later puzzles. */
+  onUseAnimal(id: AnimalId): void;
   /** Pause between the last move and the result overlay, so the final pop is seen. */
   endDelayMs: number;
   renderUnlock?: EndOverlayProps['renderUnlock'];
@@ -33,16 +35,19 @@ export interface PlayProps {
 /** One puzzle, start to finish. Mounted fresh (keyed) for every new puzzle. */
 export function Play({
   initial,
-  animal,
+  animal: animalProp,
   regionName,
   session,
   onSaveFailed,
   onScore,
   onNext,
   onExit,
+  onUseAnimal,
   endDelayMs,
   renderUnlock,
 }: PlayProps) {
+  // This puzzle keeps its animal even if "Use it now" picks another for the next one.
+  const [animal] = useState(animalProp);
   const [state, dispatch] = useReducer(gameReducer, initial);
   const [hint, setHint] = useState<Hint | null>(null);
   const [end, setEnd] = useState<{ unlocked: AnimalId[] } | null>(null);
@@ -154,6 +159,7 @@ export function Play({
           count={n}
           onNext={onNext}
           onExit={onExit}
+          onUseAnimal={onUseAnimal}
           renderUnlock={renderUnlock}
         />
       )}

@@ -563,3 +563,45 @@ describe('under React StrictMode', () => {
     expect(lastSaved(f.repo).stats.easy.won).toBe(1);
   });
 });
+
+describe('choosing the hiding animal', () => {
+  async function win() {
+    for (const c of SOLUTION_CELLS) doubleTap(c);
+  }
+
+  it('"Use it now" on a new unlock makes that animal hide next', async () => {
+    const f = fakeRepo(saveWith(null, { xp: 1000 }));
+    renderScreen({ repo: f.repo });
+    await board();
+    await act(async () => win());
+    fireEvent.click(await screen.findByRole('button', { name: /use it now/i }));
+    expect(lastSaved(f.repo).activeAnimal).toBe('dog');
+    expect(lastSaved(f.repo).unlockedAnimals).toContain('dog');
+    fireEvent.click(screen.getByRole('button', { name: /next puzzle/i }));
+    await board();
+    expect(screen.getByText(/double-tap for a dog/i)).toBeInTheDocument();
+  });
+
+  it('offers no "Use it now" when nothing unlocked', async () => {
+    renderScreen();
+    await board();
+    await act(async () => win());
+    await screen.findByRole('dialog');
+    expect(screen.queryByRole('button', { name: /use it now/i })).not.toBeInTheDocument();
+  });
+
+  it('says "foxes", not "foxs", while loading and on error', async () => {
+    const fox = fakeRepo(saveWith(null, { activeAnimal: 'fox', unlockedAnimals: ['cat', 'fox'] })).repo;
+    const pending = { next: vi.fn(() => new Promise<Puzzle>(() => {})), prefetch: vi.fn() } satisfies PuzzleSource;
+    const { unmount } = render(
+      <GameScreen profile={luna} options={{ difficulty: 'easy' }} onExit={vi.fn()} onScore={vi.fn()} deps={{ source: pending, repo: fox, endDelayMs: 0 }} />,
+    );
+    expect(screen.getByText('Hiding the foxes…')).toBeInTheDocument();
+    unmount();
+    const failing = { next: vi.fn(() => Promise.reject(new Error('x'))), prefetch: vi.fn() } satisfies PuzzleSource;
+    render(
+      <GameScreen profile={luna} options={{ difficulty: 'easy' }} onExit={vi.fn()} onScore={vi.fn()} deps={{ source: failing, repo: fox, endDelayMs: 0 }} />,
+    );
+    expect(await screen.findByText('Couldn’t hide the foxes')).toBeInTheDocument();
+  });
+});

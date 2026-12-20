@@ -12,7 +12,7 @@ export function LeaveDialog({ current, requested, onKeep, onLeave }: LeaveDialog
   return (
     <Dialog title="Leave this puzzle?" role="alertdialog" emoji="🧩">
       <p>
-        You’re in the middle of an {current} puzzle. Start a {requested} one instead? Your {current} puzzle will be put away.
+        {`Start a new ${requested} puzzle? Your ${current} puzzle will be gone.`}
       </p>
       <div className="dialog-actions">
         <button type="button" className="btn btn-primary" autoFocus onClick={onKeep}>

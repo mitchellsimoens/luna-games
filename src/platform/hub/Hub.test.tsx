@@ -32,8 +32,8 @@ describe('Hub', () => {
     renderHub()
     expect(screen.getByText('Hi, Luna!')).toBeInTheDocument()
     expect(screen.getByText('Hide & Seek Cats')).toBeInTheDocument()
-    expect(screen.getByText(/Level 1/)).toBeInTheDocument()
-    expect(screen.getByText(/Dog/)).toHaveTextContent(/level 3/)
+    expect(screen.getByText(/^Level 1 /)).toBeInTheDocument()
+    expect(screen.getByText(/Dog next at/)).toHaveTextContent(/level 3/)
     for (const d of ['Easy', 'Medium', 'Hard', 'Expert']) {
       expect(screen.getByRole('button', { name: new RegExp(`^${d}`) })).toBeInTheDocument()
     }
@@ -53,7 +53,7 @@ describe('Hub', () => {
     })
     renderHub()
     expect(screen.getByRole('button', { name: /^Expert/ })).toBeEnabled()
-    expect(screen.getByText(/Level 3/)).toBeInTheDocument()
+    expect(screen.getByText(/^Level 3 /)).toBeInTheDocument()
   })
 
   it('plays the chosen difficulty', async () => {
