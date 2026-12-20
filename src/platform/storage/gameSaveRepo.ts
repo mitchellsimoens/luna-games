@@ -1,4 +1,5 @@
 import type { ZodType } from 'zod'
+import { InvalidDataError } from './schemas'
 import { gameSaveKey, readVersioned, removeKey, writeVersioned, type Migrations } from './kv'
 
 export interface GameSaveRepo<T> {
@@ -17,8 +18,10 @@ export function createGameSaveRepo<T>(
     load: (profileId) =>
       readVersioned(gameSaveKey(gameId, profileId), schema, version, migrations),
     save(profileId, data) {
+      const result = schema.safeParse(data)
+      if (!result.success) throw new InvalidDataError('game save')
       // Failure is reported through storageStatus; the save stays in memory.
-      writeVersioned(gameSaveKey(gameId, profileId), version, data)
+      writeVersioned(gameSaveKey(gameId, profileId), version, result.data)
     },
     clear: (profileId) => removeKey(gameSaveKey(gameId, profileId)),
   }

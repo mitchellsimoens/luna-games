@@ -23,6 +23,7 @@ function setHealthy(next: boolean): void {
 }
 
 export const storageStatus = {
+  isHealthy: (): boolean => healthy,
   subscribe(fn: StatusListener): () => void {
     listeners.add(fn)
     return () => {
@@ -33,10 +34,13 @@ export const storageStatus = {
 
 // Raw values whose write failed: play continues in memory for this session.
 const memory = new Map<string, string>()
+// Keys holding data from a newer app version: never overwritten this session.
+const readOnly = new Set<string>()
 
 /** Test helper: forget in-memory fallback values and reset health. */
 export function resetStorageStateForTests(): void {
   memory.clear()
+  readOnly.clear()
   healthy = true
 }
 
@@ -60,10 +64,15 @@ function failureReason(err: unknown): KvFailure {
 }
 
 function rawSet(key: string, text: string): KvResult<void> {
+  if (readOnly.has(key)) {
+    memory.set(key, text)
+    setHealthy(false)
+    return { ok: false, reason: 'unavailable' }
+  }
   try {
     localStorage.setItem(key, text)
     memory.delete(key)
-    setHealthy(true)
+    if (memory.size === 0) setHealthy(true)
     return { ok: true, value: undefined }
   } catch (err) {
     memory.set(key, text)
@@ -74,11 +83,14 @@ function rawSet(key: string, text: string): KvResult<void> {
 
 export function removeKey(key: string): void {
   memory.delete(key)
-  try {
-    localStorage.removeItem(key)
-  } catch {
-    // storage unavailable: nothing persisted to remove
+  if (!readOnly.has(key)) {
+    try {
+      localStorage.removeItem(key)
+    } catch {
+      // storage unavailable: nothing persisted to remove
+    }
   }
+  if (memory.size === 0) setHealthy(true)
 }
 
 export function listKeys(): string[] {
@@ -96,9 +108,14 @@ export function listKeys(): string[] {
 
 // ---- versioned envelope ---------------------------------------------------
 
+/** Back up first; only drop the original once the backup is safely stored. */
 function backupCorrupt(key: string, text: string): void {
+  try {
+    localStorage.setItem(`${key}.corrupt-${Date.now()}`, text)
+  } catch {
+    return // keep the original untouched
+  }
   removeKey(key)
-  rawSet(`${key}.corrupt-${Date.now()}`, text)
 }
 
 function parseEnvelope(text: string): { version: number; data: unknown } | null {
@@ -138,8 +155,12 @@ export function readVersioned<T>(
   if (text === null) return null
 
   const envelope = parseEnvelope(text)
-  if (!envelope || envelope.version > version) {
+  if (!envelope) {
     backupCorrupt(key, text)
+    return null
+  }
+  if (envelope.version > version) {
+    readOnly.add(key) // newer app wrote this; leave it alone
     return null
   }
 
@@ -159,5 +180,11 @@ export function readVersioned<T>(
 }
 
 export function writeVersioned<T>(key: string, version: number, data: T): KvResult<void> {
-  return rawSet(key, JSON.stringify({ schemaVersion: version, data }))
+  let text: string
+  try {
+    text = JSON.stringify({ schemaVersion: version, data })
+  } catch {
+    return { ok: false, reason: 'unavailable' }
+  }
+  return rawSet(key, text)
 }
