@@ -12,7 +12,8 @@
     "test:e2e": "playwright test",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "bench": "tsx scripts/bench-generate.ts"
+    "bench": "tsx scripts/bench-generate.ts",
+    "gen:fallback": "tsx scripts/generate-fallback.ts"
   },
   "dependencies": {
     "@fontsource/fredoka": "^5.3.1",
