@@ -11,7 +11,8 @@
     "test:watch": "vitest",
     "test:e2e": "playwright test",
     "lint": "eslint .",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "bench": "tsx scripts/bench-generate.ts"
   },
   "dependencies": {
     "@fontsource/fredoka": "^5.3.1",

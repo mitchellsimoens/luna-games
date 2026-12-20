@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createRng } from './rng';
 import { placeSolution } from './placement';
 import { growRegions } from './regions';
-import { countSolutions } from './uniqueness';
+import { countSolutions, findSolutions } from './uniqueness';
 import { FIXTURE_6 } from './testFixtures';
 
 function permutations(n: number): number[][] {
@@ -68,5 +68,34 @@ describe('countSolutions', () => {
       times.push(performance.now() - t0);
     }
     expect(Math.max(...times)).toBeLessThan(50);
+  });
+});
+
+describe('findSolutions', () => {
+  it('agrees with countSolutions and returns valid distinct placements', () => {
+    const { n, regions } = FIXTURE_6;
+    const sols = findSolutions(n, regions, 1000);
+    expect(sols).toHaveLength(countSolutions(n, regions, 1000));
+    expect(new Set(sols.map((s) => s.join(','))).size).toBe(sols.length);
+    for (const s of sols) {
+      expect(new Set(s).size).toBe(n);
+      expect(new Set(s.map((c, r) => regions[r * n + c])).size).toBe(n);
+      s.forEach((c, r) => r > 0 && expect(Math.abs(c - s[r - 1])).toBeGreaterThan(1));
+    }
+  });
+
+  it('respects the limit and returns [] for limit 0 or unsolvable boards', () => {
+    const { n, regions } = FIXTURE_6;
+    expect(findSolutions(n, regions, 3)).toHaveLength(3);
+    expect(findSolutions(n, regions, 0)).toEqual([]);
+    expect(findSolutions(4, Array(16).fill(0), 10)).toEqual([]);
+  });
+
+  it('matches countSolutions on random 8x8 boards', () => {
+    for (let seed = 1; seed <= 20; seed++) {
+      const rng = createRng(seed);
+      const regions = growRegions(8, placeSolution(8, rng), rng);
+      expect(findSolutions(8, regions, 5)).toHaveLength(countSolutions(8, regions, 5));
+    }
   });
 });

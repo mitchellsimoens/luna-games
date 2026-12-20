@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createRng } from './rng';
 import { placeSolution } from './placement';
 import { solutionCells } from './grid';
-import { growRegions, isRegionConnected, perturbRegions } from './regions';
+import { growRegions, isRegionConnected, perturbRegions, reassignCell } from './regions';
 
 const SIZES = [6, 8, 10];
 const SEEDS = Array.from({ length: 30 }, (_, i) => i + 1);
@@ -73,4 +73,40 @@ describe('perturbRegions', () => {
       expect(moved).toBeGreaterThan(0);
     });
   }
+});
+
+describe('reassignCell', () => {
+  it('moves a non-solution boundary cell, keeping validity', () => {
+    const rng = createRng(3);
+    const solution = placeSolution(8, rng);
+    const regions = growRegions(8, solution, rng);
+    const solutionSet = new Set(solutionCells(8, solution));
+    let moved = 0;
+    regions.forEach((id, cell) => {
+      for (let to = 0; to < 8; to++) {
+        if (to === id) continue;
+        const next = reassignCell(8, regions, solution, cell, to);
+        if (next === null) continue;
+        moved++;
+        expect(solutionSet.has(cell)).toBe(false);
+        expect(next[cell]).toBe(to);
+        expect(next.filter((v, i) => v !== regions[i])).toHaveLength(1);
+        expectValid(8, next, solution);
+      }
+    });
+    expect(moved).toBeGreaterThan(0);
+  });
+
+  it('refuses solution cells, same-region, non-adjacent targets and disconnecting moves', () => {
+    const rng = createRng(3);
+    const solution = placeSolution(6, rng);
+    const regions = growRegions(6, solution, rng);
+    const sol0 = solutionCells(6, solution)[0];
+    expect(reassignCell(6, regions, solution, sol0, (regions[sol0] + 1) % 6)).toBeNull();
+    expect(reassignCell(6, regions, solution, 0, regions[0])).toBeNull();
+    // 1x3 strip: moving the middle cell of region 0 to region 1 would split it
+    const strip = [0, 0, 0, 1, 1, 1, 1, 1, 1];
+    expect(reassignCell(3, strip, [0, 2, 0], 1, 1)).toBeNull();
+    expect(reassignCell(3, [0, 0, 0, 1, 1, 1, 2, 2, 2], [0, 2, 0], 0, 2)).toBeNull();
+  });
 });

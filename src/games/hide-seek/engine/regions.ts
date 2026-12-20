@@ -99,3 +99,22 @@ export function perturbRegions(
   }
   return null;
 }
+
+/**
+ * Move one cell to an orthogonally adjacent region. Null unless the cell is not
+ * a solution cell, the target touches it, and the donor region stays connected.
+ */
+export function reassignCell(
+  n: number,
+  regions: number[],
+  solution: number[],
+  cell: number,
+  toRegion: number,
+): number[] | null {
+  const donor = regions[cell];
+  if (donor === toRegion) return null;
+  if (solutionCells(n, solution).includes(cell)) return null;
+  if (!neighbors4(n, cell).some((nb) => regions[nb] === toRegion)) return null;
+  const next = regions.map((id, i) => (i === cell ? toRegion : id));
+  return isRegionConnected(n, next, donor) ? next : null;
+}
