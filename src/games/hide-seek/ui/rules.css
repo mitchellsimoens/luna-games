@@ -1,0 +1,129 @@
+/* ---- quick rules strip, with the mascot perched on its corner ---- */
+.rules-slot {
+  position: relative;
+  width: min(100%, 36rem);
+}
+.rules-strip {
+  margin: 0;
+  padding: 0.35rem;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.35rem;
+  border-radius: calc(var(--radius-btn) + 0.35rem);
+  background: var(--chip);
+  border: var(--chip-border);
+  box-shadow: var(--chip-shadow);
+}
+.rule-card {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.4rem 0.5rem;
+  border-radius: var(--radius-btn);
+  background: var(--surface-solid, var(--surface));
+  color: var(--ink);
+}
+.rule-text {
+  font-family: var(--font-display);
+  font-size: 0.8rem;
+  line-height: 1.15;
+}
+.rule-mini {
+  --mini: 0.95rem;
+  flex: none;
+  display: grid;
+  grid-template-columns: repeat(3, var(--mini));
+  gap: 1px;
+}
+.rule-mini-cell {
+  width: var(--mini);
+  height: var(--mini);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 2px;
+  font-size: calc(var(--mini) * 0.7);
+  line-height: 1;
+  color: var(--ink);
+  background: color-mix(in srgb, var(--ink) 12%, transparent);
+}
+.rule-mini-cell[data-tint] {
+  color: #2a1a12; /* X on a bright color tile, in every theme */
+  background: var(--region-2, #76c6ef);
+}
+/* The mascot peeks from the header, just left of the ? button. */
+.mascot {
+  position: absolute;
+  right: calc(var(--touch) + 0.4rem);
+  bottom: -0.4rem;
+  width: 3.6rem;
+  height: auto;
+  pointer-events: none;
+  filter: drop-shadow(0 2px 2px rgba(60, 35, 25, 0.2));
+  transform-origin: 50% 100%;
+  animation: mascot-wiggle 5s ease-in-out infinite;
+}
+@keyframes mascot-wiggle {
+  0%, 84%, 100% { transform: rotate(0deg); }
+  88% { transform: rotate(-6deg); }
+  92% { transform: rotate(5deg); }
+  96% { transform: rotate(-2deg); }
+}
+
+/* ---- How to play ---- */
+.howto {
+  max-height: calc(100dvh - 2 * var(--space-2));
+  overflow-y: auto;
+  text-align: left;
+  align-items: stretch;
+}
+.howto h2,
+.howto > p,
+.howto .dialog-emoji { text-align: center; }
+.howto h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+}
+.howto-rules,
+.howto-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 0.55rem;
+}
+.howto-rules li,
+.howto-list li {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  line-height: 1.3;
+}
+.howto-icon {
+  flex: none;
+  width: 2.8rem;
+  text-align: center;
+  font-size: 1.2rem;
+  white-space: nowrap;
+  letter-spacing: -0.2em;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mascot { animation: none; }
+}
+
+/* Phones: picture above the words, so each card stays two lines tall. */
+@media (max-width: 520px) {
+  .rule-card {
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.3rem;
+    padding: 0.4rem 0.3rem;
+    text-align: center;
+  }
+  .rule-mini { --mini: 0.8rem; }
+  .rule-text { font-size: 0.74rem; }
+  .mascot { width: 3rem; right: calc(var(--touch) + 0.2rem); }
+}

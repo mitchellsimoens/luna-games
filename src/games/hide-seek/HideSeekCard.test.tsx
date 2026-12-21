@@ -72,3 +72,14 @@ describe('continuing a puzzle', () => {
     expect(screen.getByRole('button', { name: 'Play Easy' })).toBeInTheDocument()
   })
 })
+
+describe('How to play from the hub', () => {
+  it('opens with the rules for the animal that is hiding, and closes', async () => {
+    withSave({ unlockedAnimals: ['cat', 'dog'], activeAnimal: 'dog' })
+    render(<HideSeekCard profile={luna} onPlay={vi.fn()} />)
+    await userEvent.click(screen.getByRole('button', { name: 'How to play' }))
+    expect(screen.getByRole('dialog', { name: 'How to play' })).toHaveTextContent('Every color hides exactly one dog.')
+    await userEvent.click(screen.getByRole('button', { name: 'Got it!' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+})

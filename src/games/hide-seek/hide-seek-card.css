@@ -2,6 +2,7 @@
 .game-card-head { display: flex; gap: var(--space-2); align-items: center; }
 .game-card-head h2 { font-size: 1.6rem; }
 .game-card-sub { margin: 0.25rem 0 0; color: var(--ink-soft); }
+.card-help { margin-left: auto; flex: none; font-family: var(--font-display); font-size: 1.4rem; }
 .game-art {
   display: flex; align-items: center; justify-content: center;
   width: 4.5rem; height: 4.5rem; border-radius: 16px; font-size: 2.4rem; flex: none;

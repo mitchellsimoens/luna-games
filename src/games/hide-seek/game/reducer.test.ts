@@ -32,32 +32,30 @@ describe('newGame', () => {
   });
 });
 
-describe('X marking', () => {
-  it('marks X, and tapping the X again leaves it (only undo/erase clear marks)', () => {
-    const on = run(fresh(), { type: 'markX', cell: 0 });
+describe('X marking (a tap)', () => {
+  it('a tap toggles a black X on and off', () => {
+    const on = run(fresh(), { type: 'toggleX', cell: 0 });
     expect(on.marks[0]).toBe('x');
-    const again = run(on, { type: 'markX', cell: 0 });
-    expect(again.marks[0]).toBe('x');
-    expect(again.undo).toHaveLength(1);
+    expect(run(on, { type: 'toggleX', cell: 0 }).marks[0]).toBe('empty');
   });
 
-  it('a double-tap on a black X does nothing (the X is already known to be right)', () => {
-    const s = run(fresh(), { type: 'markX', cell: 0 }, { type: 'guess', cell: 0 });
-    expect(s.marks[0]).toBe('x');
+  it('a tap on an animal\'s tile is still just a black X: no life lost, nothing revealed', () => {
+    const s = run(fresh(), { type: 'toggleX', cell: SOL[0] });
+    expect(s.marks[SOL[0]]).toBe('x');
     expect(s.lives).toBe(5);
   });
 
-  it('markX is a no-op on found and red cells', () => {
+  it('toggleX is a no-op on found and red cells (they are permanent)', () => {
     const s = run(fresh(), { type: 'guess', cell: SOL[0] }, { type: 'guess', cell: 0 });
     expect(s.marks[SOL[0]]).toBe('found');
     expect(s.marks[0]).toBe('red');
-    const after = run(s, { type: 'markX', cell: SOL[0] }, { type: 'markX', cell: 0 });
+    const after = run(s, { type: 'toggleX', cell: SOL[0] }, { type: 'toggleX', cell: 0 });
     expect(after.marks).toEqual(s.marks);
   });
 
   it('paintX skips found/red and undo reverts the whole paint in one step', () => {
     const s = run(fresh(), { type: 'guess', cell: SOL[0] }, { type: 'guess', cell: 0 });
-    const painted = run(s, { type: 'paintX', cells: [SOL[0], 0, 2, 3, 4] });
+    const painted = run(s, { type: 'paintX', cells: [SOL[0], 0, 2, 3, 4], mode: 'add' });
     expect(painted.marks[SOL[0]]).toBe('found');
     expect(painted.marks[0]).toBe('red');
     expect([2, 3, 4].map((i) => painted.marks[i])).toEqual(['x', 'x', 'x']);
@@ -65,14 +63,33 @@ describe('X marking', () => {
     expect([2, 3, 4].map((i) => undone.marks[i])).toEqual(['empty', 'empty', 'empty']);
   });
 
-  it('a drag over existing X\'s keeps them and marks the rest', () => {
-    const s = run(fresh(), { type: 'paintX', cells: [2] }, { type: 'paintX', cells: [2, 3] });
-    expect([s.marks[2], s.marks[3]]).toEqual(['x', 'x']);
+  it('a drag over an animal\'s tile puts an X there like anywhere else', () => {
+    const s = run(fresh(), { type: 'paintX', cells: [0, SOL[0], 2], mode: 'add' });
+    expect(s.marks.slice(0, 3)).toEqual(['x', 'x', 'x']);
+    expect(s.lives).toBe(5);
+  });
+
+  it('paintX remove clears X cells only', () => {
+    const s = run(fresh(), { type: 'guess', cell: 0 }, { type: 'paintX', cells: [2, 3], mode: 'add' }, { type: 'paintX', cells: [0, 2], mode: 'remove' });
+    expect([s.marks[0], s.marks[2], s.marks[3]]).toEqual(['red', 'empty', 'x']);
   });
 
   it('paintX that changes nothing does not push undo', () => {
-    const s = run(fresh(), { type: 'paintX', cells: [2] });
-    expect(run(s, { type: 'paintX', cells: [2] }).undo).toHaveLength(1);
+    expect(run(fresh(), { type: 'paintX', cells: [2], mode: 'remove' }).undo).toHaveLength(0);
+  });
+});
+
+describe('a double-tap on a black X is a guess', () => {
+  it('finds the animal when one is there', () => {
+    const s = run(fresh(), { type: 'toggleX', cell: SOL[0] }, { type: 'guess', cell: SOL[0] });
+    expect(s.marks[SOL[0]]).toBe('found');
+    expect(s.lives).toBe(5);
+  });
+
+  it('shows a red X and costs a life when none is', () => {
+    const s = run(fresh(), { type: 'toggleX', cell: 0 }, { type: 'guess', cell: 0 });
+    expect(s.marks[0]).toBe('red');
+    expect(s.lives).toBe(4);
   });
 });
 
@@ -87,7 +104,7 @@ describe('guess', () => {
 
   it('scores worked points after X-ing the rest of the row', () => {
     const others = [0, 2, 3, 4, 5];
-    const s = run(fresh(), { type: 'paintX', cells: others }, { type: 'guess', cell: SOL[0] });
+    const s = run(fresh(), { type: 'paintX', cells: others, mode: 'add' }, { type: 'guess', cell: SOL[0] });
     expect(s.score).toBe(100);
     expect(s.lastPoints).toBe(100);
   });
@@ -117,8 +134,8 @@ describe('guess', () => {
   it('every action after won/lost is a no-op', () => {
     const lost = run(fresh({ ...base, difficulty: 'expert' }), { type: 'guess', cell: 0 }, { type: 'guess', cell: 2 });
     const actions: GameAction[] = [
-      { type: 'markX', cell: 5 },
-      { type: 'paintX', cells: [5] },
+      { type: 'toggleX', cell: 5 },
+      { type: 'paintX', cells: [5], mode: 'add' },
       { type: 'guess', cell: SOL[0] },
       { type: 'undo' },
       { type: 'eraseAll' },
@@ -145,7 +162,7 @@ describe('guess', () => {
 
 describe('undo / eraseAll / hints', () => {
   it('undo never reverts a guess', () => {
-    const s = run(fresh(), { type: 'markX', cell: 2 }, { type: 'guess', cell: SOL[0] }, { type: 'guess', cell: 0 });
+    const s = run(fresh(), { type: 'toggleX', cell: 2 }, { type: 'guess', cell: SOL[0] }, { type: 'guess', cell: 0 });
     const u = run(s, { type: 'undo' });
     expect(u.marks[2]).toBe('empty');
     expect(u.marks[SOL[0]]).toBe('found');
@@ -160,7 +177,7 @@ describe('undo / eraseAll / hints', () => {
   });
 
   it('eraseAll clears only X marks and is undoable', () => {
-    const s = run(fresh(), { type: 'paintX', cells: [2, 3] }, { type: 'guess', cell: SOL[0] }, { type: 'guess', cell: 0 });
+    const s = run(fresh(), { type: 'paintX', cells: [2, 3], mode: 'add' }, { type: 'guess', cell: SOL[0] }, { type: 'guess', cell: 0 });
     const erased = run(s, { type: 'eraseAll' });
     expect([erased.marks[2], erased.marks[3]]).toEqual(['empty', 'empty']);
     expect(erased.marks[SOL[0]]).toBe('found');
@@ -171,7 +188,7 @@ describe('undo / eraseAll / hints', () => {
 
   it('caps the undo stack at 100', () => {
     let s = fresh();
-    for (let i = 0; i < 75; i++) s = run(s, { type: 'markX', cell: 0 }, { type: 'eraseAll' });
+    for (let i = 0; i < 150; i++) s = run(s, { type: 'toggleX', cell: 0 });
     expect(s.undo).toHaveLength(100);
   });
 
@@ -183,64 +200,20 @@ describe('undo / eraseAll / hints', () => {
   });
 
   it('lastPoints clears after a non-scoring action', () => {
-    const s = run(fresh(), { type: 'guess', cell: SOL[0] }, { type: 'markX', cell: 2 });
+    const s = run(fresh(), { type: 'guess', cell: SOL[0] }, { type: 'toggleX', cell: 2 });
     expect(s.lastPoints).toBeNull();
   });
 });
 
-describe('a single tap (X) on an animal is a wrong "no animal here" guess', () => {
-  it('costs a life, then the animal shows under a see-through red X ("revealed") for 0 points', () => {
-    const s = run(fresh(), { type: 'markX', cell: SOL[0] });
-    expect(s.marks[SOL[0]]).toBe('revealed');
-    expect(s.lives).toBe(4);
-    expect(s.score).toBe(0);
-    expect(s.lastPoints).toBe(0);
-    expect(s.status).toBe('playing');
-  });
-
-  it('a revealed animal is settled: taps, double-taps, undo and erase leave it', () => {
-    const s = run(
-      fresh(),
-      { type: 'markX', cell: 0 },
-      { type: 'markX', cell: SOL[0] },
-      { type: 'guess', cell: SOL[0] },
-      { type: 'markX', cell: SOL[0] },
-      { type: 'undo' },
-      { type: 'eraseAll' },
-    );
-    expect(s.marks[SOL[0]]).toBe('revealed');
-    expect(s.lives).toBe(4);
-  });
-
-  it('revealing the last animal this way still wins', () => {
-    const s = run(fresh(), ...SOL.slice(0, 5).map((cell) => ({ type: 'guess' as const, cell })), { type: 'markX', cell: SOL[5] });
-    expect(s.status).toBe('won');
-  });
-
-  it('isAnimalMark counts found and revealed animals', () => {
+describe('isAnimalMark', () => {
+  it('counts found animals (and revealed ones kept in older saves)', () => {
     expect((['empty', 'x', 'red', 'found', 'revealed'] as const).map(isAnimalMark)).toEqual([false, false, false, true, true]);
   });
 
-  it('tapping an X again never costs a life', () => {
-    const s = run(fresh(), { type: 'markX', cell: 0 }, { type: 'markX', cell: 0 });
-    expect(s.lives).toBe(5);
-  });
-
-  it('a drag stops at the first animal: earlier cells get X, the animal is revealed, later ones nothing', () => {
-    const s = run(fresh(), { type: 'paintX', cells: [0, SOL[0], 2, 3] });
-    expect(s.marks.slice(0, 4)).toEqual(['x', 'revealed', 'empty', 'empty']);
-    expect(s.lives).toBe(4);
-  });
-
-  it('a drag over two animals still costs only one life', () => {
-    const s = run(fresh(), { type: 'paintX', cells: [SOL[0], SOL[1]] });
-    expect(s.lives).toBe(4);
-    expect(s.marks[SOL[1]]).toBe('empty');
-  });
-
-  it('the last life lost this way loses the puzzle', () => {
-    const p: Puzzle = { ...base, difficulty: 'expert' }; // 2 lives
-    const s = run(fresh(p), { type: 'markX', cell: SOL[0] }, { type: 'markX', cell: SOL[1] });
-    expect(s.status).toBe('lost');
+  it('a revealed animal from an older save is permanent', () => {
+    const blank = fresh();
+    const s0 = { ...blank, marks: blank.marks.map((m, i) => (i === SOL[0] ? ('revealed' as const) : m)) };
+    const s = run(s0, { type: 'toggleX', cell: SOL[0] }, { type: 'guess', cell: SOL[0] }, { type: 'eraseAll' });
+    expect(s.marks[SOL[0]]).toBe('revealed');
   });
 });

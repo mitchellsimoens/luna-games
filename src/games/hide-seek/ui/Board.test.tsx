@@ -19,7 +19,7 @@ describe('Board', () => {
 
   it('describes every mark in aria', () => {
     let s = newGame(puzzle, 0);
-    s = gameReducer(s, { type: 'markX', cell: 0 });
+    s = gameReducer(s, { type: 'toggleX', cell: 0 });
     s = gameReducer(s, { type: 'guess', cell: 1 }); // correct
     s = gameReducer(s, { type: 'guess', cell: 2 }); // wrong
     render(<Board state={s} dispatch={vi.fn()} animal="🐱" />);
@@ -97,7 +97,7 @@ describe('Board input integration', () => {
     expect([6, 7, 8].map(mark)).toEqual(['x', 'x', 'x']);
   });
 
-  it('dragging over x cells keeps them (marks only come off with undo or erase)', () => {
+  it('a drag that starts on an X clears the X\'s it crosses, live', () => {
     render(<Live />);
     down(6);
     now += 400;
@@ -109,9 +109,9 @@ describe('Board input integration', () => {
     now += 1000;
     down(6);
     move(7);
-    expect([6, 7].map(mark)).toEqual(['x', 'x']);
+    expect([6, 7].map(mark)).toEqual(['empty', 'empty']);
     up(7);
-    expect([6, 7].map(mark)).toEqual(['x', 'x']);
+    expect([6, 7].map(mark)).toEqual(['empty', 'empty']);
   });
 
   it('live drag preview skips found and red cells', () => {

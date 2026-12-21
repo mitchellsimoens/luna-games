@@ -5,6 +5,27 @@
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
+/* Opening ripple: each tile pops in on a wave from the middle (delay set per tile).
+   Only while the board is entering, so later animations never replay it. */
+.board[data-entering] .cell {
+  animation: ripple-in 450ms var(--ease-pop) var(--enter-delay, 0ms) backwards;
+}
+@keyframes ripple-in {
+  0% {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+  55% {
+    opacity: 1;
+    transform: scale(1.08);
+    filter: brightness(1.25);
+  }
+  100% {
+    transform: scale(1);
+    filter: brightness(1);
+  }
+}
+
 /* Black X: two quick pencil strokes (140ms, second +80ms), then a small settle. */
 .cell svg line {
   stroke-linecap: round;

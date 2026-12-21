@@ -1,0 +1,44 @@
+/* Shared dialog card (game screen, end of game, How to play from the hub). */
+.dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-2);
+  background: rgba(20, 12, 30, 0.45);
+  animation: fade-in 200ms ease-out;
+}
+.dialog {
+  width: min(100%, 26rem);
+  padding: var(--space-3);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  text-align: center;
+  color: var(--ink);
+  background: var(--surface-solid, var(--surface));
+  animation: dialog-pop 400ms var(--ease-pop, cubic-bezier(0.34, 1.56, 0.64, 1));
+}
+.dialog p { margin: 0; }
+.dialog-emoji { font-size: 3rem; line-height: 1; }
+.dialog-score { font-size: 1.2rem; }
+.dialog-score strong { font-size: 2.2rem; font-family: var(--font-display); display: block; }
+.dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-1);
+}
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes dialog-pop {
+  from { opacity: 0; transform: scale(0.85); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+
+@media (prefers-reduced-motion: reduce) {
+  .dialog, .dialog-backdrop { animation-duration: 0.01ms !important; }
+}

@@ -32,14 +32,23 @@ test('full flow: profile, drag-mark, wrong guess, win, score banked', async ({ p
   await dragAcross(page, contiguous)
   for (const i of contiguous) expect(await markOf(page, i)).toBe('x')
 
-  // A single tap sets a black X; tapping it again leaves it (only Undo or Erase clear marks).
+  // A single tap toggles a black X on and off; Undo brings it back.
   const tapped = wrongCellInRow(puzzle, 2)
   await tapCell(page, tapped)
   expect(await markOf(page, tapped)).toBe('x')
   await tapCell(page, tapped)
+  expect(await markOf(page, tapped)).toBe('empty')
+  await page.getByRole('button', { name: /undo/i }).click()
   expect(await markOf(page, tapped)).toBe('x')
   await page.getByRole('button', { name: /undo/i }).click()
-  expect(await markOf(page, tapped)).toBe('empty')
+
+  // A single tap on an animal's tile is just an X (no heart lost); double-tapping that X finds the animal.
+  const hidden = solutionCells(puzzle)[3]
+  await tapCell(page, hidden)
+  expect(await markOf(page, hidden)).toBe('x')
+  await expect(heartsLabel(page)).toHaveAttribute('aria-label', '5 of 5 hearts left')
+  await doubleTapCell(page, hidden)
+  await expect(cellAt(page, hidden)).toHaveAttribute('data-mark', 'found')
 
   // Double-tap a wrong cell: red X, one heart gone.
   await expect(heartsLabel(page)).toHaveAttribute('aria-label', '5 of 5 hearts left')

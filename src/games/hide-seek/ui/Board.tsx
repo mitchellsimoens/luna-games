@@ -42,6 +42,28 @@ function highlightedSet(n: number, regions: number[], h: BoardProps['highlight']
   return out;
 }
 
+/** Opening ripple: tiles pop in as a wave spreading out from the middle of the board. */
+const RIPPLE_STEP_MS = 55;
+const RIPPLE_POP_MS = 450;
+
+export function rippleDelay(n: number, cell: CellIndex): number {
+  const mid = (n - 1) / 2;
+  const dr = Math.floor(cell / n) - mid;
+  const dc = (cell % n) - mid;
+  return Math.round(Math.hypot(dr, dc) * RIPPLE_STEP_MS);
+}
+
+/** True until the last tile of the opening ripple has landed. */
+function useEntering(n: number): boolean {
+  const [entering, setEntering] = useState(true);
+  useEffect(() => {
+    const total = rippleDelay(n, 0) + RIPPLE_POP_MS + 50; // a corner is the farthest tile
+    const timer = setTimeout(() => setEntering(false), total);
+    return () => clearTimeout(timer);
+  }, [n]);
+  return entering;
+}
+
 const compose =
   (a: PointerHandlers, b: PointerHandlers): PointerHandlers => ({
     onPointerDown: (e) => (a.onPointerDown(e), b.onPointerDown(e)),
@@ -65,6 +87,7 @@ export function Board({ state, dispatch, animal, highlight, regionName = default
 
   const input = useBoardInput({
     getCellAt,
+    getMark: (c) => state.marks[c] ?? 'empty',
     dispatch,
   });
   const { preview, onLostPointerCapture, ...inputHandlers } = input;
@@ -72,11 +95,14 @@ export function Board({ state, dispatch, animal, highlight, regionName = default
 
   const shownMark = (i: number): CellMark => {
     const m = state.marks[i] ?? 'empty';
-    return preview?.cells.has(i) && m === 'empty' ? 'x' : m;
+    if (!preview?.cells.has(i)) return m;
+    if (preview.mode === 'add') return m === 'empty' ? 'x' : m;
+    return m === 'x' ? 'empty' : m;
   };
 
   const lit = useMemo(() => highlightedSet(n, regions, highlight), [n, regions, highlight]);
   const zoomed = zoom.scale !== 1;
+  const entering = useEntering(n);
 
   return (
     <div className="board-viewport" data-zoom-enabled={zoomEnabled} {...handlers}>
@@ -86,6 +112,7 @@ export function Board({ state, dispatch, animal, highlight, regionName = default
         role="group"
         aria-label="Puzzle board"
         data-zoomed={zoomed || undefined}
+        data-entering={entering || undefined}
         style={
           {
             '--n': n,
@@ -104,6 +131,7 @@ export function Board({ state, dispatch, animal, highlight, regionName = default
             regionName={regionName(regions[i] ?? 0)}
             animal={animal}
             highlighted={lit.has(i)}
+            enterDelay={rippleDelay(n, i)}
           />
         ))}
       </div>

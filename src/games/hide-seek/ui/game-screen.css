@@ -1,11 +1,12 @@
 /* Game screen. Tokens (--chip*, --accent*, --ink*, --surface*, --region-N) come from the theme. */
 .game-shell {
-  --chrome-h: 17rem; /* header + hearts + strip + tip + toolbar, for capping the board by height */
+  --chrome-h: 21rem; /* header + hearts + strip + rules + tip + toolbar, for capping the board by height */
   gap: 0.5rem;
   padding-top: max(0.75rem, env(safe-area-inset-top));
 }
 
 .game-top {
+  position: relative;
   display: grid;
   grid-template-columns: var(--touch) 1fr var(--touch);
   align-items: center;
@@ -24,18 +25,10 @@
   text-transform: uppercase;
   color: var(--ink-soft);
 }
-.game-animal {
+.game-help {
   justify-self: end;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: var(--touch);
-  height: var(--touch);
-  font-size: 1.6rem;
-  border-radius: 50%;
-  background: var(--chip);
-  border: var(--chip-border);
-  box-shadow: var(--chip-shadow);
+  font-family: var(--font-display);
+  font-size: 1.4rem;
 }
 
 /* ---- score: slot-machine roll ---- */
@@ -278,40 +271,6 @@
   to { transform: translateY(-10px); }
 }
 
-/* ---- dialogs ---- */
-.dialog-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 20;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: var(--space-2);
-  background: rgba(20, 12, 30, 0.45);
-  animation: fade-in 200ms ease-out;
-}
-.dialog {
-  width: min(100%, 26rem);
-  padding: var(--space-3);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-2);
-  text-align: center;
-  color: var(--ink);
-  background: var(--surface-solid, var(--surface));
-  animation: dialog-pop 400ms var(--ease-pop);
-}
-.dialog p { margin: 0; }
-.dialog-emoji { font-size: 3rem; line-height: 1; }
-.dialog-score { font-size: 1.2rem; }
-.dialog-score strong { font-size: 2.2rem; font-family: var(--font-display); display: block; }
-.dialog-actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: var(--space-1);
-}
 .unlock-list { margin: 0; padding: 0; list-style: none; }
 .unlock-line {
   padding: 0.5rem 1rem;
@@ -321,16 +280,15 @@
   font-family: var(--font-display);
   font-size: 1.1rem;
 }
-@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
-@keyframes dialog-pop {
-  from { opacity: 0; transform: scale(0.85); }
-  to { opacity: 1; transform: scale(1); }
-}
 
 /* ---- short phones: tighten so the board, hint and tools still fit one screen ---- */
 @media (max-height: 760px) {
   .game-top { grid-template-columns: 2.75rem 1fr 2.75rem; }
-  .game-top .btn-round, .game-animal { width: 2.75rem; height: 2.75rem; min-height: 0; }
+  .game-top .btn-round { width: 2.75rem; height: 2.75rem; min-height: 0; }
+  .rule-card { padding: 0.3rem 0.4rem; gap: 0.35rem; }
+  .rule-mini { --mini: 0.8rem; }
+  .rule-text { font-size: 0.72rem; }
+  .mascot { width: 2.9rem; right: 3.1rem; }
   .game-score small { font-size: 0.75rem; }
   .score-roll { font-size: 1.35rem; }
   .lives { font-size: 1.15rem; line-height: 1.3; }
@@ -346,15 +304,17 @@
   .game-body {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 19rem;
-    grid-template-rows: auto 1fr 1fr;
+    grid-template-rows: auto auto 1fr 1fr;
     grid-template-areas:
       'status status'
+      'board  rules'
       'board  hint'
       'board  tools';
     align-items: center;
     column-gap: var(--space-3);
   }
   .game-status { grid-area: status; }
+  .rules-slot { grid-area: rules; }
   .board-slot { grid-area: board; justify-self: center; }
   .hint-slot { grid-area: hint; align-self: end; width: 100%; }
   .toolbar { grid-area: tools; align-self: start; padding-top: var(--space-2); padding-bottom: 0; }
@@ -362,7 +322,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .score-roll-column { transition-duration: 0.01ms; }
-  .score-plus, .heart, .region-dot, .hint-panel, .dialog, .dialog-backdrop, .game-message-emoji {
+  .score-plus, .heart, .region-dot, .hint-panel, .game-message-emoji {
     animation-duration: 0.01ms !important;
   }
 }

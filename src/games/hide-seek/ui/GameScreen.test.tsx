@@ -169,14 +169,14 @@ describe('HUD', () => {
     expect(mark(solutionCell(2))).toBe('found');
   });
 
-  it('a single tap on an animal costs a life and shows the animal under a red X', async () => {
+  it('a single tap on an animal\'s tile is just an X; double-tapping that X finds the animal', async () => {
     renderScreen();
     await board();
     tap(solutionCell(2));
-    expect(mark(solutionCell(2))).toBe('revealed');
-    expect(cellEl(solutionCell(2)).querySelector('.pet')).toHaveTextContent('🐱');
-    expect(cellEl(solutionCell(2)).querySelector('svg')).toBeInTheDocument();
-    expect(screen.getByRole('img', { name: '4 of 5 hearts left' })).toBeInTheDocument();
+    expect(mark(solutionCell(2))).toBe('x');
+    expect(screen.getByRole('img', { name: '5 of 5 hearts left' })).toBeInTheDocument();
+    doubleTap(solutionCell(2));
+    expect(mark(solutionCell(2))).toBe('found');
   });
 
   it('undo and eraser act on X marks', async () => {
@@ -196,7 +196,7 @@ describe('HUD', () => {
     const repo = fakeRepo(saveWith(null, { activeAnimal: 'dog', unlockedAnimals: ['cat', 'dog'] })).repo;
     renderScreen({ repo });
     await board();
-    expect(screen.getByText(/double-tap for a dog/i)).toBeInTheDocument();
+    expect(screen.getByText(/double-tap to find a dog/i)).toBeInTheDocument();
     doubleTap(solutionCell(0));
     expect(screen.getAllByText('🐶').length).toBeGreaterThan(0);
   });
@@ -614,7 +614,7 @@ describe('choosing the hiding animal', () => {
     expect(lastSaved(f.repo).unlockedAnimals).toContain('dog');
     fireEvent.click(screen.getByRole('button', { name: /next puzzle/i }));
     await board();
-    expect(screen.getByText(/double-tap for a dog/i)).toBeInTheDocument();
+    expect(screen.getByText(/double-tap to find a dog/i)).toBeInTheDocument();
   });
 
   it('offers no "Use it now" when nothing unlocked', async () => {
@@ -638,5 +638,17 @@ describe('choosing the hiding animal', () => {
       <GameScreen profile={luna} options={{ difficulty: 'easy' }} onExit={vi.fn()} onScore={vi.fn()} deps={{ source: failing, repo: fox, endDelayMs: 0 }} />,
     );
     expect(await screen.findByText('Couldn’t hide the foxes')).toBeInTheDocument();
+  });
+});
+
+describe('help', () => {
+  it('the ? button opens How to play, and the rules strip is always on screen', async () => {
+    renderScreen();
+    await board();
+    expect(screen.getByRole('list', { name: 'Rules' })).toHaveTextContent('Cats never touch');
+    fireEvent.click(screen.getByRole('button', { name: 'How to play' }));
+    expect(screen.getByRole('dialog', { name: 'How to play' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Got it!' }));
+    expect(screen.queryByRole('dialog', { name: 'How to play' })).not.toBeInTheDocument();
   });
 });

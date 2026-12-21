@@ -5,6 +5,7 @@ import type { Difficulty } from './engine/types'
 import { ANIMALS, type AnimalId } from './game/animals'
 import { isDifficultyUnlocked, levelForXp, EXPERT_UNLOCK_HARD_WINS } from './game/progression'
 import { emptySave, hideSeekSaveSchema, HIDE_SEEK_SAVE_VERSION } from './game/save'
+import { HowToPlay } from './ui/HowToPlay'
 import { usableInProgress } from './ui/resume'
 import './hide-seek-card.css'
 
@@ -30,6 +31,7 @@ export function HideSeekCard({ profile, onPlay }: HideSeekCardProps) {
   const [save, setSave] = useState(() => saves.load(profile.id) ?? emptySave())
   const resuming = usableInProgress(save.inProgress)?.puzzle.difficulty
   const [chosen, setChosen] = useState<Difficulty>(resuming ?? 'easy')
+  const [helpOpen, setHelpOpen] = useState(false)
 
   // Load right before writing so nothing saved since this card appeared (a puzzle in progress) is lost.
   const chooseAnimal = (activeAnimal: AnimalId) => {
@@ -40,6 +42,7 @@ export function HideSeekCard({ profile, onPlay }: HideSeekCardProps) {
 
   const level = levelForXp(save.xp)
   const next = ANIMALS.find((a) => a.unlockLevel > level)
+  const hiding = ANIMALS.find((a) => a.id === save.activeAnimal) ?? ANIMALS[0]
   const expertOpen = isDifficultyUnlocked(save, 'expert')
   const selected = DIFFICULTIES.find((d) => d.id === chosen) ?? DIFFICULTIES[0]
   const hardWinsLeft = Math.max(0, EXPERT_UNLOCK_HARD_WINS - save.stats.hard.won)
@@ -62,6 +65,9 @@ export function HideSeekCard({ profile, onPlay }: HideSeekCardProps) {
             )}
           </p>
         </div>
+        <button type="button" className="btn btn-round card-help" aria-label="How to play" onClick={() => setHelpOpen(true)}>
+          <span aria-hidden="true">?</span>
+        </button>
       </header>
 
       <div className="animal-row" role="group" aria-label="Who's hiding?">
@@ -122,6 +128,9 @@ export function HideSeekCard({ profile, onPlay }: HideSeekCardProps) {
         <span aria-hidden="true">▶ </span>
         {resuming === selected.id ? 'Continue' : 'Play'} {selected.label}
       </button>
+      {helpOpen && (
+        <HowToPlay animal={hiding.name.toLowerCase()} emoji={hiding.emoji} onClose={() => setHelpOpen(false)} />
+      )}
     </article>
   )
 }

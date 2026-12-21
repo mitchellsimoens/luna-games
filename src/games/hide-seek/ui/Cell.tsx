@@ -32,6 +32,8 @@ export interface CellProps {
   regionName: string;
   animal: string;
   highlighted: boolean;
+  /** When this tile joins the opening ripple (ms after the board appears). */
+  enterDelay?: number;
 }
 
 function XGlyph() {
@@ -43,7 +45,7 @@ function XGlyph() {
   );
 }
 
-function CellView({ index, row, col, region, mark, regionName, animal, highlighted }: CellProps) {
+function CellView({ index, row, col, region, mark, regionName, animal, highlighted, enterDelay = 0 }: CellProps) {
   return (
     <div
       className="cell"
@@ -52,6 +54,7 @@ function CellView({ index, row, col, region, mark, regionName, animal, highlight
       data-region={region}
       data-mark={mark}
       data-highlight={highlighted || undefined}
+      style={{ '--enter-delay': `${enterDelay}ms` } as React.CSSProperties}
       aria-label={`Row ${row + 1}, column ${col + 1}, ${regionName}, ${MARK_LABEL[mark]}`}
     >
       {(mark === 'x' || mark === 'red') && <XGlyph />}

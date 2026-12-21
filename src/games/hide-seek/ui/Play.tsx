@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useMemo, useReducer, useRef, useState } from 'react';
+import { useCallback, useEffect, useEffectEvent, useMemo, useReducer, useRef, useState } from 'react';
 import { notifyWin } from '../../../platform/pwa/winSignal';
 import type { Animal, AnimalId } from '../game/animals';
 import { DIFFICULTY } from '../game/config';
@@ -8,9 +8,12 @@ import { Board } from './Board';
 import { EndOverlay, type EndOverlayProps } from './EndOverlay';
 import { computeHint, type Hint } from './hint';
 import { HintPanel } from './HintPanel';
+import { HowToPlay } from './HowToPlay';
 import { Lives } from './Lives';
+import { Mascot } from './Mascot';
 import { DIFFICULTY_LABEL } from './request';
 import { RegionStrip } from './RegionStrip';
+import { RulesStrip } from './RuleCards';
 import type { SaveSession } from './saveSession';
 import { ScoreRoll } from './ScoreRoll';
 import { Toolbar } from './Toolbar';
@@ -52,6 +55,8 @@ export function Play({
   const [hint, setHint] = useState<Hint | null>(null);
   // "Got it" only hides the hint; asking again for the same board re-shows it for free.
   const [hintOpen, setHintOpen] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
+  const closeHelp = useCallback(() => setHelpOpen(false), []);
   const [end, setEnd] = useState<{ unlocked: AnimalId[] } | null>(null);
   const newlyUnlocked = useRef<AnimalId[]>([]);
   // A ref, not state: StrictMode runs effects twice before a re-render could update state.
@@ -107,7 +112,7 @@ export function Play({
     setHintOpen(true);
   };
   const onApply = () => {
-    if (activeHint) dispatch({ type: 'paintX', cells: activeHint.eliminate });
+    if (activeHint) dispatch({ type: 'paintX', cells: activeHint.eliminate, mode: 'add' });
     setHint(null);
   };
 
@@ -122,15 +127,20 @@ export function Play({
           <small>{DIFFICULTY_LABEL[difficulty]}</small>
           <ScoreRoll value={state.score} lastPoints={state.lastPoints} />
         </div>
-        <span className="game-animal" aria-hidden="true">
-          {animal.emoji}
-        </span>
+        <Mascot />
+        <button type="button" className="btn btn-round game-help" aria-label="How to play" onClick={() => setHelpOpen(true)}>
+          <span aria-hidden="true">?</span>
+        </button>
       </header>
 
       <div className="game-body" data-size={n}>
         <div className="game-status">
           <Lives lives={state.lives} max={cfg.lives} />
           <RegionStrip n={n} regions={state.puzzle.regions} marks={state.marks} animal={animal.emoji} regionName={regionName} />
+        </div>
+
+        <div className="rules-slot">
+          <RulesStrip animal={animalName} emoji={animal.emoji} />
         </div>
 
         <div className="board-slot">
@@ -141,7 +151,7 @@ export function Play({
           {activeHint ? (
             <HintPanel hint={activeHint} onApply={onApply} onDismiss={() => setHintOpen(false)} />
           ) : (
-            <p className="game-tip">{`Drag to mark ✕ · Double-tap for a ${animalName}`}</p>
+            <p className="game-tip">{`Tap to mark ✕ · Double-tap to find a ${animalName}`}</p>
           )}
         </div>
 
@@ -155,6 +165,8 @@ export function Play({
           onErase={() => dispatch({ type: 'eraseAll' })}
         />
       </div>
+
+      {helpOpen && <HowToPlay animal={animalName} emoji={animal.emoji} onClose={closeHelp} />}
 
       {end && !playing && (
         <EndOverlay

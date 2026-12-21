@@ -1,7 +1,7 @@
 import type { PointerEvent as ReactPointerEvent } from 'react';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { CellIndex } from '../engine/types';
-import type { GameAction } from '../game/reducer';
+import type { CellMark, GameAction } from '../game/reducer';
 
 export interface PointerHandlers {
   onPointerDown(e: ReactPointerEvent<HTMLElement>): void;
@@ -13,6 +13,8 @@ export interface PointerHandlers {
 /** In-progress drag stroke, shown live before the single paintX is dispatched. */
 export interface StrokePreview {
   cells: ReadonlySet<CellIndex>;
+  /** A drag that starts on an X erases; otherwise it marks. */
+  mode: 'add' | 'remove';
 }
 
 export type BoardInput = PointerHandlers & {
@@ -22,6 +24,7 @@ export type BoardInput = PointerHandlers & {
 
 export interface BoardInputOptions {
   getCellAt(x: number, y: number): CellIndex | null;
+  getMark(c: CellIndex): CellMark;
   dispatch(a: GameAction): void;
   /** Max gap between taps on the same cell to count as a double-tap. */
   doubleTapMs?: number;
@@ -30,6 +33,7 @@ export interface BoardInputOptions {
 interface Stroke {
   pointerId: number;
   cells: CellIndex[];
+  mode: 'add' | 'remove';
   /** When the finger went down; a double-tap window is measured from here. */
   at: number;
 }
@@ -46,10 +50,9 @@ const DEFAULT_DOUBLE_TAP_MS = 320;
 /**
  * Pointer input for the board.
  *
- * - Tap: an X appears once the double-tap window has passed, so a double-tap never flashes an X first.
- *   Marks never come off by tapping; only undo and erase clear them.
- * - Double-tap: a guess.
- * - Drag across cells: one paint stroke (one undo step), previewed live.
+ * - Tap: toggles a black X once the double-tap window has passed, so a double-tap never flashes an X first.
+ * - Double-tap (on an empty tile or a black X): a guess.
+ * - Drag across cells: one paint stroke (one undo step), previewed live; starting on an X erases instead.
  * - Two fingers: zoom, so no marks at all.
  */
 export function useBoardInput(opts: BoardInputOptions): BoardInput {
@@ -73,7 +76,7 @@ export function useBoardInput(opts: BoardInputOptions): BoardInput {
   /** Commit a waiting tap's X right now (another cell was touched, or the window ran out). */
   const flushPending = () => {
     const p = dropPending();
-    if (p) optsRef.current.dispatch({ type: 'markX', cell: p.cell });
+    if (p) optsRef.current.dispatch({ type: 'toggleX', cell: p.cell });
   };
 
   useEffect(() => {
@@ -85,7 +88,7 @@ export function useBoardInput(opts: BoardInputOptions): BoardInput {
   }, []);
 
   const onPointerDown: PointerHandlers['onPointerDown'] = (e) => {
-    const { getCellAt, dispatch, doubleTapMs = DEFAULT_DOUBLE_TAP_MS } = optsRef.current;
+    const { getCellAt, getMark, dispatch, doubleTapMs = DEFAULT_DOUBLE_TAP_MS } = optsRef.current;
     if (e.pointerType === 'mouse' && e.button !== 0) return; // right/middle click never marks
     pointers.current.add(e.pointerId);
 
@@ -115,7 +118,7 @@ export function useBoardInput(opts: BoardInputOptions): BoardInput {
     } catch {
       // Capture only keeps a drag alive off-board; it can fail for synthetic pointers.
     }
-    stroke.current = { pointerId: e.pointerId, cells: [cell], at: now };
+    stroke.current = { pointerId: e.pointerId, cells: [cell], mode: getMark(cell) === 'x' ? 'remove' : 'add', at: now };
   };
 
   const onPointerMove: PointerHandlers['onPointerMove'] = (e) => {
@@ -125,7 +128,7 @@ export function useBoardInput(opts: BoardInputOptions): BoardInput {
     if (cell === null || s.cells.includes(cell)) return;
     const next = { ...s, cells: [...s.cells, cell] };
     stroke.current = next;
-    setPreview({ cells: new Set(next.cells) });
+    setPreview({ cells: new Set(next.cells), mode: next.mode });
   };
 
   const finish = (e: ReactPointerEvent<HTMLElement>, commit: boolean) => {
@@ -137,13 +140,13 @@ export function useBoardInput(opts: BoardInputOptions): BoardInput {
     if (!commit) return;
     const { dispatch, doubleTapMs = DEFAULT_DOUBLE_TAP_MS } = optsRef.current;
     if (s.cells.length > 1) {
-      dispatch({ type: 'paintX', cells: s.cells });
+      dispatch({ type: 'paintX', cells: s.cells, mode: s.mode });
       return;
     }
     // A single tap: wait out the rest of the double-tap window before the X appears.
     const wait = s.at + doubleTapMs - performance.now();
     if (wait <= 0) {
-      dispatch({ type: 'markX', cell: s.cells[0] });
+      dispatch({ type: 'toggleX', cell: s.cells[0] });
       return;
     }
     const tap: PendingTap = { cell: s.cells[0], at: s.at, timer: null };

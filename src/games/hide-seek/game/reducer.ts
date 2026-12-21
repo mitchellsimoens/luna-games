@@ -20,8 +20,8 @@ export interface GameState {
 }
 
 export type GameAction =
-  | { type: 'markX'; cell: CellIndex }
-  | { type: 'paintX'; cells: CellIndex[] }
+  | { type: 'toggleX'; cell: CellIndex }
+  | { type: 'paintX'; cells: CellIndex[]; mode: 'add' | 'remove' }
   | { type: 'guess'; cell: CellIndex }
   | { type: 'undo' }
   | { type: 'eraseAll' }
@@ -58,43 +58,27 @@ function isSolutionCell(puzzle: Puzzle, cell: CellIndex): boolean {
 }
 
 /**
- * A tap (X) on an animal is a wrong "no animal here": it costs a life, and the animal
- * pops out under a see-through red X so the board never hides what the player now knows.
- * Worth 0 points; it can still finish (win) the puzzle.
+ * A tap is the player's own note ("no animal here"), so it never costs a life, even on an animal's tile.
+ * It toggles: tapping a black X clears it. Red X's and animals are permanent.
  */
-function xOnAnimal(s: GameState, cell: CellIndex): GameState {
-  const marks = s.marks.map((m, i) => (i === cell ? ('revealed' as const) : m));
-  const lives = s.lives - 1;
-  const won = countAnimals(marks) === s.puzzle.n;
-  const bonus = won && lives > 0 ? completionBonus(s.puzzle.difficulty, lives) : 0;
-  return {
-    ...s,
-    marks,
-    lives,
-    score: s.score + bonus,
-    status: lives <= 0 ? 'lost' : won ? 'won' : 'playing',
-    lastPoints: 0,
-  };
+function toggleX(s: GameState, cell: CellIndex): GameState {
+  const cur = s.marks[cell];
+  if (cur !== 'empty' && cur !== 'x') return s;
+  return withMarks(s, s.marks.map((m, i) => (i === cell ? (cur === 'x' ? 'empty' : 'x') : m)));
 }
 
-/** A tap says "no animal here". It only ever marks an empty cell: once set, a cell stays set (undo/erase aside). */
-function markX(s: GameState, cell: CellIndex): GameState {
-  if (s.marks[cell] !== 'empty') return s;
-  if (isSolutionCell(s.puzzle, cell)) return xOnAnimal(s, cell);
-  return withMarks(s, s.marks.map((m, i) => (i === cell ? 'x' : m)));
-}
-
-/** A drag marks every empty cell it crosses, until it first runs onto an animal: that animal is revealed and the stroke stops. */
-function paintX(s: GameState, cells: CellIndex[]): GameState {
-  const hit = cells.findIndex((c) => s.marks[c] === 'empty' && isSolutionCell(s.puzzle, c));
-  const painted = new Set(hit === -1 ? cells : cells.slice(0, hit));
-  const next = withMarks(s, s.marks.map((m, i) => (painted.has(i) && m === 'empty' ? 'x' : m)));
-  return hit === -1 ? next : xOnAnimal(next, cells[hit]);
+/** A drag adds X's to the empty tiles it crosses, or (starting on an X) clears the X's it crosses. */
+function paintX(s: GameState, cells: CellIndex[], mode: 'add' | 'remove'): GameState {
+  const targets = new Set(cells);
+  const from = mode === 'add' ? 'empty' : 'x';
+  const to = mode === 'add' ? 'x' : 'empty';
+  return withMarks(s, s.marks.map((m, i) => (targets.has(i) && m === from ? to : m)));
 }
 
 function guess(s: GameState, cell: CellIndex): GameState {
-  // Once a cell is set (X, red X or animal), it stays set.
-  if (s.marks[cell] !== 'empty') return s;
+  // A guess works on an empty tile or a black X; red X's and animals are permanent.
+  const cur = s.marks[cell];
+  if (cur !== 'empty' && cur !== 'x') return s;
 
   if (!isSolutionCell(s.puzzle, cell)) {
     const lives = s.lives - 1;
@@ -140,10 +124,10 @@ function spendHint(s: GameState): GameState {
 export function gameReducer(s: GameState, a: GameAction): GameState {
   if (s.status !== 'playing') return s;
   switch (a.type) {
-    case 'markX':
-      return markX(s, a.cell);
+    case 'toggleX':
+      return toggleX(s, a.cell);
     case 'paintX':
-      return paintX(s, a.cells);
+      return paintX(s, a.cells, a.mode);
     case 'guess':
       return guess(s, a.cell);
     case 'undo':
