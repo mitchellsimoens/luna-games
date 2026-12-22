@@ -54,6 +54,7 @@ export function testPackInput(): PackInput {
         id: 'rack', label: 'Rack', icon: 'R', prop: 'box', tags: ['rack'], at: { x: 1, y: 1 }, work: { x: 2, y: 1 },
         stock: [{ item: 'widget', capacity: 2 }],
       },
+      { id: 'bin', label: 'Bin', icon: 'I', prop: 'box', at: { x: 1, y: 4 }, work: { x: 2, y: 4 }, takesBack: ['cloth'] },
     ],
     queues: [{ id: 'line', label: 'Line', slots: [{ x: 3, y: 4 }, { x: 3, y: 5 }, { x: 3, y: 6 }] }],
     tasks: [

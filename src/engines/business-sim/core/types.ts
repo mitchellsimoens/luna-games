@@ -139,5 +139,6 @@ export type SimEvent =
   | { type: 'bought'; upgradeId: string; level: number }
   | { type: 'goalDone'; goalId: string }
   | { type: 'wasted'; item: string; qty: number }
+  | { type: 'putBack'; item: string; qty: number }
 
 export type BlockReason = 'noStock' | 'outputFull' | 'noPath'

@@ -57,7 +57,8 @@ export function walk(ctx: Ctx, a: Actor): boolean {
   return true
 }
 
-function fits(grid: Grid, p: Point): boolean {
+/** Whether a steered actor standing here touches nothing solid. */
+export function fits(grid: Grid, p: Point): boolean {
   for (const ox of [-BODY, BODY])
     for (const oy of [-BODY, BODY])
       if (!isWalkable(grid, Math.floor((p.x + ox) / TILE), Math.floor((p.y + oy) / TILE))) return false

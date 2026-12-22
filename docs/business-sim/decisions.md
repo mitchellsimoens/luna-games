@@ -27,6 +27,7 @@ Built unattended on 2026-12-22 from the [PRD](../PRDs/luna-business-sim-engine-p
 - **Developer panel** at `?debug`, in development builds only.
 
 - **A save the game cannot use is set aside, not overwritten**, and the player is told. It is kept under `luna.v1.game.<game>-unreadable.<profile>`.
+- **A set-aside save comes back by itself** when this version can read it and it was played longer. The other game takes its place, so both are kept. After "Start over" or opening a file, the set-aside save is kept but never comes back by itself.
 - **When the device drops the 3D picture**, a message explains it and offers a way back to the hub.
 
 ## Found by the final review and fixed

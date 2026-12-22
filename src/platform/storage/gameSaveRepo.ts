@@ -4,7 +4,8 @@ import { gameSaveKey, readVersioned, removeKey, writeVersioned, type Migrations 
 
 export interface GameSaveRepo<T> {
   load(profileId: string): T | null
-  save(profileId: string, data: T): void
+  /** False when the save did not reach storage and only lives in memory for now. */
+  save(profileId: string, data: T): boolean
   clear(profileId: string): void
 }
 
@@ -20,8 +21,8 @@ export function createGameSaveRepo<T>(
     save(profileId, data) {
       const result = schema.safeParse(data)
       if (!result.success) throw new InvalidDataError('game save')
-      // Failure is reported through storageStatus; the save stays in memory.
-      writeVersioned(gameSaveKey(gameId, profileId), version, result.data)
+      // Failure is also reported through storageStatus; the save stays in memory.
+      return writeVersioned(gameSaveKey(gameId, profileId), version, result.data).ok
     },
     clear: (profileId) => removeKey(gameSaveKey(gameId, profileId)),
   }

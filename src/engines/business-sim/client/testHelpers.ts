@@ -13,14 +13,19 @@ export const worldAt = (ticks: number, seed = 1): World => {
   return sim.snapshot()
 }
 
-export function memoryStore(main: unknown = null, backup: unknown = null) {
-  const data = { main, backup, aside: null as unknown }
+export function memoryStore(main: unknown = null, backup: unknown = null, aside: unknown = null) {
+  const data = { main, backup, aside }
+  const put = (slot: keyof typeof data) => (value: unknown) => {
+    data[slot] = structuredClone(value)
+    return true
+  }
   const store: SaveStore = {
     load: () => data.main,
-    save: (w) => void (data.main = structuredClone(w)),
+    save: put('main'),
     loadBackup: () => data.backup,
-    saveBackup: (w) => void (data.backup = structuredClone(w)),
-    setAside: (raw) => void (data.aside = raw),
+    saveBackup: put('backup'),
+    loadAside: () => data.aside,
+    setAside: put('aside'),
   }
   return { data, store }
 }

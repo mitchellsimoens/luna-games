@@ -178,6 +178,21 @@ describe('GameController', () => {
     controller.replaceWorld(null)
     expect(controller.current()).toMatchObject({ tick: 0, wallet: 100, goalsDone: [] })
   })
+  it.each([
+    ['starting over', () => null],
+    ['opening a file', () => worldAt(10, 5)],
+  ])('%s sticks, even with an older save set aside', async (_name, next) => {
+    const memory = memoryStore(worldAt(100), null, worldAt(60, 7))
+    const { controller } = make({ store: memory.store })
+    await controller.start(canvas)
+    controller.replaceWorld(next())
+    const seed = controller.current().seed
+    controller.stop()
+    const again = make({ store: memory.store }).controller
+    await again.start(document.createElement('canvas'))
+    expect(again.current().seed).toBe(seed)
+    expect(again.current().tick).toBeLessThan(60)
+  })
   it('leaves keys alone while a panel is open, and picks up a held key when it closes', async () => {
     const { controller } = make()
     await controller.start(canvas)

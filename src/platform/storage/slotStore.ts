@@ -2,13 +2,15 @@ import { z, type ZodType } from 'zod'
 import { createGameSaveRepo } from './gameSaveRepo'
 import { storageStatus } from './kv'
 
+/** Every write returns false when it did not reach storage and only lives in memory for now. */
 export interface SlotStore<T> {
   load(): T | null
-  save(data: T): void
+  save(data: T): boolean
   loadBackup(): T | null
-  saveBackup(data: T): void
+  saveBackup(data: T): boolean
+  loadAside(): unknown
   /** Keeps a save the game could not use. Only the newest one is kept. */
-  setAside(data: unknown): void
+  setAside(data: unknown): boolean
 }
 
 /** One player's save for one game, plus a backup copy. Both go when the profile is deleted. */
@@ -26,6 +28,7 @@ export function createSlotStore<T>(gameId: string, profileId: string, schema: Zo
       return data
     },
     saveBackup: (data) => backup.save(profileId, data),
+    loadAside: () => aside.load(profileId),
     setAside: (data) => aside.save(profileId, data),
   }
 }

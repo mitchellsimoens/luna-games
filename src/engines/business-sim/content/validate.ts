@@ -12,7 +12,7 @@ export class PackError extends Error {
   }
 }
 
-const COUNTERS = ['visits.done', 'visits.happy', 'visits.lost', 'earned', 'hired', 'bought', 'moved']
+const COUNTERS = ['visits.done', 'visits.happy', 'visits.lost', 'earned', 'hired', 'bought', 'moved', 'putBack']
 
 /** Parses and checks a pack. Throws PackError listing every problem found. */
 export function loadPack(raw: unknown): Pack {
@@ -57,6 +57,8 @@ function badReferences(pack: Pack): string[] {
   const need = (ok: boolean, message: string) => void (ok || out.push(message))
   const stocks = (item: string) => pack.facilities.some((f) => f.stock.some((s) => s.item === item))
 
+  const endless = (item: string) => pack.facilities.some((f) => f.stock.some((s) => s.item === item && s.infinite))
+
   for (const f of pack.facilities) {
     for (const s of f.stock) {
       need(has(pack.items, s.item), `facility "${f.id}" stocks unknown item "${s.item}"`)
@@ -71,6 +73,10 @@ function badReferences(pack: Pack): string[] {
       need(has(pack.tasks, task), `facility "${f.id}" restocks with unknown task "${task}"`)
     }
     need(!f.prefill || f.stock.some((s) => s.item === f.prefill), `facility "${f.id}" prefills an item it does not stock`)
+    for (const item of f.takesBack) {
+      if (!has(pack.items, item)) out.push(`facility "${f.id}" takes back unknown item "${item}"`)
+      else need(endless(item), `facility "${f.id}" takes back "${item}", which has no endless supply`)
+    }
   }
   for (const t of pack.tasks) {
     need(pack.player.skills.includes(t.skill), `the player cannot do task "${t.id}" (skill "${t.skill}")`)

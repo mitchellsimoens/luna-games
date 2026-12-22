@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { loadPack } from '../content/validate'
 import type { PackInput } from '../content/schema'
-import type { Command } from '../core/types'
+import type { Actor, Command } from '../core/types'
+import { tileCentre } from '../core/grid'
 import { checkInvariants } from './invariants'
 import { nextCommands } from './policy'
 import { createSim, parseWorld, SaveError } from './sim'
@@ -74,7 +75,6 @@ describe('loading saves', () => {
     ['negative money', (w) => void (w.wallet = -1)],
     ['another pack', (w) => void (w.packId = 'other')],
     ['an unknown item', (w) => void (w.actors[0].carry = { gold: 1 })],
-    ['a player in a wall', (w) => void (w.actors[0].pos = { x: 10, y: 10 })],
     ['too much carried', (w) => void (w.actors[0].carry = { cloth: 50 })],
     ['a task with no owner', (w) => void (w.actors[0].taskId = 't999')],
     ['extra fields', (w) => void ((w as unknown as Record<string, unknown>).script = 'alert(1)')],
@@ -94,5 +94,53 @@ describe('loading saves', () => {
     const world = good()
     world.facilities = world.facilities.filter((f) => f.id !== 'rack')
     expect(parseWorld(world, pack).facilities.map((f) => f.id)).toContain('rack')
+  })
+
+  describe('with someone where the pack now has something solid', () => {
+    /** Loads the save after changing the player. The bench covers 8,1; the rack covers 1,1. */
+    const load = (change: Partial<Actor>) => {
+      const world = good()
+      Object.assign(world.actors[0], { dest: null, step: null }, change)
+      return { before: world, after: parseWorld(world, pack) }
+    }
+
+    it('moves them to the nearest free tile and forgets where they were walking', () => {
+      const { after } = load({ pos: tileCentre({ x: 8, y: 1 }), step: { x: 8, y: 1 }, dest: { x: 8, y: 4 } })
+      // 7,1 and 8,2 are equally near: the lower tile index wins.
+      expect(after.actors[0]).toMatchObject({ pos: tileCentre({ x: 7, y: 1 }), step: null, dest: null })
+    })
+    it('never moves them somewhere cut off from the entrance', () => {
+      const input = testPackInput()
+      const post = (x: number, y: number) => ({ prop: 'post', at: { x, y } })
+      const walled = loadPack({ ...input, map: { ...input.map, decor: [post(1, 3), post(2, 2)] } })
+      // 1,2 is now a pocket. It is as near to the post at 1,3 as 2,3 is, and has a lower index.
+      const cases = [
+        [{ x: 1, y: 3 }, { x: 2, y: 3 }],
+        [{ x: 1, y: 2 }, { x: 2, y: 1 }],
+      ]
+      for (const [inside, outside] of cases) {
+        const world = good()
+        world.actors = world.actors.map((a) => (a.kind === 'player' ? { ...a, pos: tileCentre(inside), dest: null, step: null } : a))
+        expect(parseWorld(world, walled).actors[0].pos).toEqual(tileCentre(outside))
+      }
+    })
+    it('rescues someone from inside a wall', () => {
+      expect(load({ pos: { x: 10, y: 10 } }).after.actors[0].pos).toEqual(tileCentre({ x: 2, y: 1 }))
+    })
+    it('frees a player whose edge overlaps it, who could not steer away', () => {
+      const { after } = load({ pos: { x: 7900, y: 1500 } })
+      expect(after.actors[0].pos).toEqual(tileCentre({ x: 7, y: 1 }))
+    })
+    it('only forgets the walk when just the way ahead is taken', () => {
+      const { before, after } = load({ pos: tileCentre({ x: 7, y: 1 }), step: { x: 8, y: 1 }, dest: { x: 8, y: 1 } })
+      expect(after.actors[0]).toEqual({ ...before.actors[0], step: null, dest: null })
+    })
+    it('leaves everyone else exactly as they were', () => {
+      const { before, after } = load({ pos: tileCentre({ x: 8, y: 1 }) })
+      expect(after.actors.length).toBeGreaterThan(1)
+      expect(after.actors.slice(1)).toEqual(before.actors.slice(1))
+      const fine = good()
+      expect(parseWorld(fine, pack)).toEqual(fine)
+    })
   })
 })

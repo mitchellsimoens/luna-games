@@ -51,8 +51,10 @@ const facilitySchema = z.strictObject({
   slots: z.array(tile).default([]),
   pose: z.enum(['stand', 'sit', 'lie']).default('stand'),
   stock: z.array(stockSchema).default([]),
-  /** Item the player fills up on here even before a job needs it. */
+  /** Item the player fills up on by stopping here, even before a job needs it. */
   prefill: id.optional(),
+  /** Items the player puts back by stopping here. Only endless ones, so nothing is ever lost. */
+  takesBack: z.array(id).default([]),
 })
 
 const taskSchema = z.strictObject({

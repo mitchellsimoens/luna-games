@@ -143,17 +143,12 @@ export class GameController {
     // A save made while walking would otherwise carry on walking by itself.
     this.sim.enqueue({ type: 'steer', x: 0, y: 0 })
     this.previous = this.sim.snapshot()
-    this.saveNow()
+    this.write((next) => this.session.replace(next))
     this.set({ world: this.previous })
     this.view?.reset()
   }
 
-  saveNow = (): void => {
-    if (this.state.phase !== 'playing') return
-    const world = this.sim.snapshot()
-    this.savedTick = world.tick
-    if (!this.session.save(world)) this.loseTab()
-  }
+  saveNow = (): void => this.write((world) => this.session.save(world))
 
   toast(icon: string, text: string): void {
     const toast = { id: ++this.toastId, icon, text }
@@ -172,6 +167,13 @@ export class GameController {
   private set(patch: Partial<GameState>): void {
     this.state = { ...this.state, ...patch }
     this.listeners.forEach((fn) => fn())
+  }
+
+  private write(save: (world: World) => boolean): void {
+    if (this.state.phase !== 'playing') return
+    const world = this.sim.snapshot()
+    this.savedTick = world.tick
+    if (!save(world)) this.loseTab()
   }
 
   private steer(x: number, y: number): void {

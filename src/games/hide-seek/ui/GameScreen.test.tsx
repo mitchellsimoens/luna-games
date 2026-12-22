@@ -38,6 +38,7 @@ function fakeRepo(initial: HideSeekSave | null = null) {
     save: vi.fn((_id: string, data: HideSeekSave) => {
       order.push('save');
       stored = data;
+      return true;
     }),
     clear: vi.fn(),
   };

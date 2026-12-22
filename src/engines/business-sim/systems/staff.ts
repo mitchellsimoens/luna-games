@@ -1,6 +1,6 @@
 import { distanceSquared, tileCentre, tileIndex, tileOf } from '../core/grid'
 import type { Actor, Task } from '../core/types'
-import { facilityDef, findTask, player, taskDef, type Ctx } from './context'
+import { count, facility, facilityDef, findTask, player, taskDef, type Ctx } from './context'
 import { canReachFrom, steer, walk } from './movement'
 import { addTo, available, carried, carriedTotal, freeSpace, isEndless, pickupAllowance } from './stock'
 import { carryLimit, skillsOf } from './stats'
@@ -77,8 +77,8 @@ export function updateWorkers(ctx: Ctx): void {
   }
 }
 
-/** At a shelf: pick up what open jobs need, best job first, then any item this shelf hands out freely. */
-function grab(ctx: Ctx, a: Actor): void {
+/** At a shelf: pick up what open jobs need, best job first. Stopping there also fills up on its free item. */
+function grab(ctx: Ctx, a: Actor, stopped: boolean): void {
   const { world, pack } = ctx
   const here = pack.facilities.find((f) => f.stock.length > 0 && canReachFrom(a, f.work))
   if (!here || !world.facilities.some((f) => f.id === here.id && f.unlocked)) return
@@ -102,7 +102,7 @@ function grab(ctx: Ctx, a: Actor): void {
     for (const n of handNeeds(pack, t))
       plan(n.item, t.item ? freeSpace(world, pack, t.facilityId, t.item) : n.qty, !supply || supply === here.id)
   }
-  if (here.prefill) plan(here.prefill, limit, true)
+  if (stopped && here.prefill) plan(here.prefill, limit, true)
 
   for (const { item, infinite } of here.stock) {
     let take = Math.min(
@@ -120,6 +120,21 @@ function grab(ctx: Ctx, a: Actor): void {
     if (take <= 0) continue
     if (!infinite) addTo(world.facilities.find((f) => f.id === here.id)!.stock, item, -take)
     addTo(a.carry, item, take)
+  }
+}
+
+/** Empties the hands of every item a place here takes back. */
+function putBack(ctx: Ctx, a: Actor): void {
+  const { world, pack, events } = ctx
+  for (const f of pack.facilities) {
+    if (f.takesBack.length === 0 || !facility(world, f.id).unlocked || !canReachFrom(a, f.work)) continue
+    for (const item of f.takesBack) {
+      const qty = carried(a, item)
+      if (qty === 0) continue
+      addTo(a.carry, item, -qty)
+      count(world, 'putBack', qty)
+      events.push({ type: 'putBack', item, qty })
+    }
   }
 }
 
@@ -150,12 +165,13 @@ export function updatePlayer(ctx: Ctx): void {
   }
   const current = findTask(ctx.world, a.taskId)
   if (current?.active && !canReachFrom(a, workSpot(ctx.pack, current))) release(ctx, a)
-  if (!findTask(ctx.world, a.taskId)?.sourceId) grab(ctx, a)
+  if (!findTask(ctx.world, a.taskId)?.sourceId) grab(ctx, a, !steering && !a.taskId)
   if (!a.taskId) {
     const task = taskInReach(ctx, a)
     if (task) claim(ctx, task, a)
   }
   const task = findTask(ctx.world, a.taskId)
   if (task) pursue(ctx, a, task)
+  else if (!steering) putBack(ctx, a)
 }
 

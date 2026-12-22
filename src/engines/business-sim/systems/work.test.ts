@@ -8,10 +8,26 @@ const BENCH = { x: 8, y: 2 }
 const RACK = { x: 2, y: 1 }
 const BAY = { x: 5, y: 2 }
 const STORE = { x: 7, y: 6 }
+const BIN = { x: 2, y: 4 }
 const AWAY = { x: 6, y: 4 }
 const me = (w: World) => w.actors.find((a) => a.id === 'player')!
 const helper = (w: World) => w.actors.find((a) => a.kind === 'worker')!
 const place = (w: World, id: string) => w.facilities.find((f) => f.id === id)!
+
+/** Leaves this bay needing a reset, as a customer would. */
+function dirty(w: World, facilityId: string): void {
+  place(w, facilityId).slots = ['blocked']
+  w.tasks.push({
+    id: 'tx', key: `slot:${facilityId}:0`, defId: 'reset', facilityId, slotIndex: 0, visitId: null, item: null,
+    createdTick: 0, ownerId: null, active: false, leaseUntil: 0, progress: 0, sourceId: null, intoId: null, retryTick: 0,
+  })
+}
+
+/** Nobody arrives, so the only jobs are the ones a test sets up. */
+const quiet = () => {
+  const base = testPackInput()
+  return kit({ ...base, arrivals: { ...base.arrivals, firstTick: 100_000 } })
+}
 
 /** Greets the first customer and waits for a job of this kind. */
 function untilTask(k: Kit, defId: string): void {
@@ -72,6 +88,73 @@ describe('player work', () => {
   })
 })
 
+describe('putting things back', () => {
+  const holding = (k: Kit, carry: Record<string, number>) => {
+    k.edit((w) => void (me(w).carry = carry))
+    k.put('player', BIN)
+  }
+
+  it('stopping at a place that takes an item back empties it from the hands, once', () => {
+    const k = quiet()
+    holding(k, { cloth: 2 })
+    k.run(5)
+    expect(me(k.world()).carry).toEqual({})
+    expect(k.events.filter((e) => e.type === 'putBack')).toEqual([{ type: 'putBack', item: 'cloth', qty: 2 }])
+    expect(k.world().counters.putBack).toBe(2)
+  })
+  it('walking past keeps everything', () => {
+    const k = quiet()
+    holding(k, { cloth: 2 })
+    k.sim.enqueue({ type: 'steer', x: 0, y: 1000 })
+    k.run(20)
+    expect(me(k.world()).carry).toEqual({ cloth: 2 })
+  })
+  it('passing by on the way to a job keeps everything', () => {
+    const k = quiet()
+    k.edit((w) => dirty(w, 'bay1'))
+    holding(k, { cloth: 2 })
+    k.sim.enqueue({ type: 'goToTask', taskId: 'tx' })
+    k.run(3)
+    expect(me(k.world())).toMatchObject({ taskId: 'tx', carry: { cloth: 2 } })
+  })
+  it('other items stay in hand', () => {
+    const k = quiet()
+    holding(k, { cloth: 1, part: 1 })
+    k.run(1)
+    expect(me(k.world()).carry).toEqual({ part: 1 })
+  })
+  it('a place that is not open yet takes nothing', () => {
+    const k = quiet()
+    k.edit((w) => void (place(w, 'bin').unlocked = false))
+    holding(k, { cloth: 2 })
+    k.run(1)
+    expect(me(k.world()).carry).toEqual({ cloth: 2 })
+  })
+})
+
+describe('a shelf that fills the hands', () => {
+  const walkPast = (k: Kit) => {
+    k.put('player', STORE)
+    k.sim.enqueue({ type: 'steer', x: 0, y: -1000 })
+    k.run(1)
+  }
+
+  it('gives nothing to someone walking past when no job needs it', () => {
+    const k = quiet()
+    walkPast(k)
+    expect(me(k.world()).carry).toEqual({})
+  })
+  it('gives someone walking past what open jobs need, and fills up when they stop', () => {
+    const k = quiet()
+    k.edit((w) => dirty(w, 'bay1'))
+    walkPast(k)
+    expect(me(k.world()).carry).toEqual({ cloth: 1 })
+    k.sim.enqueue({ type: 'steer', x: 0, y: 0 })
+    k.run(1)
+    expect(me(k.world()).carry).toEqual({ cloth: 2 })
+  })
+})
+
 describe('worker automation', () => {
   it('T10 a worker left alone does the matching jobs', () => {
     const k = kit(testPackInput())
@@ -111,12 +194,8 @@ describe('worker automation', () => {
     const k = kit(input)
     hire(k)
     k.edit((w) => {
-      w.facilities.find((f) => f.id === 'bay2')!.slots = ['blocked']
-      w.facilities.find((f) => f.id === 'bay2')!.unlocked = true
-      w.tasks.push({
-        id: 'tx', key: 'slot:bay2:0', defId: 'reset', facilityId: 'bay2', slotIndex: 0, visitId: null, item: null,
-        createdTick: 0, ownerId: null, active: false, leaseUntil: 0, progress: 0, sourceId: null, intoId: null, retryTick: 0,
-      })
+      dirty(w, 'bay2')
+      place(w, 'bay2').unlocked = true
     })
     k.run(200)
     expect(k.world().tasks.find((t) => t.id === 'tx')).toMatchObject({ ownerId: null })

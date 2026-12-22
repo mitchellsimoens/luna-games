@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 import { bankOnce } from '../games/bankOnce'
 import { gameSaveKey, resetStorageStateForTests, storageStatus } from './kv'
@@ -11,6 +11,8 @@ beforeEach(() => {
   localStorage.clear()
   resetStorageStateForTests()
 })
+
+afterEach(() => vi.restoreAllMocks())
 
 describe('createSlotStore', () => {
   it('keeps the save and its backup apart', () => {
@@ -27,6 +29,20 @@ describe('createSlotStore', () => {
     expect(storageStatus.hasRecoveredCorrupt()).toBe(true)
     expect(store.loadBackup()).toEqual({ n: 1 })
     expect(storageStatus.hasRecoveredCorrupt()).toBe(false)
+  })
+  it('gives back what was set aside, whatever its shape', () => {
+    const store = createSlotStore('g', 'p', schema, 1)
+    expect(store.loadAside()).toBeNull()
+    expect(store.setAside({ old: true })).toBe(true)
+    expect(store.loadAside()).toEqual({ old: true })
+  })
+  it('says when a save did not reach storage', () => {
+    const store = createSlotStore('g', 'p', schema, 1)
+    expect([store.save({ n: 1 }), store.saveBackup({ n: 1 })]).toEqual([true, true])
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('full', 'QuotaExceededError')
+    })
+    expect([store.save({ n: 2 }), store.saveBackup({ n: 2 }), store.setAside({ n: 2 })]).toEqual([false, false, false])
   })
   it('is deleted with the profile', () => {
     const profiles = createProfileRepo()
