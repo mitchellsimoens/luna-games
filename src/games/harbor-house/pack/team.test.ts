@@ -1,0 +1,36 @@
+// @vitest-environment node
+import { readFileSync } from 'node:fs'
+import { describe, expect, it } from 'vitest'
+import { count, run, wealthy } from '../../../../tests/packs/run'
+import { standAside } from '../../../../tests/packs/standAside'
+import { saveFile, type SavedGame } from '../../../../tests/saves/files'
+import { parseWorld, soak, TICKS_PER_SECOND, type World } from '../../../engines/business-sim/headless'
+import { harborHouseInput, loadHarborHouse, samplePlan } from './pack'
+
+const pack = loadHarborHouse()
+const MINUTE = 60 * TICKS_PER_SECOND
+
+describe('enough helpers', () => {
+  it('a second room helper can be hired, also in a save that already has one', () => {
+    const { world } = JSON.parse(readFileSync(saveFile(pack.id, 't7200'), 'utf8')) as SavedGame
+    expect(world.levels.attendant).toBe(1)
+    const helpers = (w: World) => w.actors.filter((a) => a.role === 'attendant').length
+    const from = parseWorld({ ...world, wallet: 5000 }, pack)
+    expect(helpers(from)).toBe(1)
+    expect(helpers(run({ p: pack, from, ticks: 5, buy: ['attendant'] }))).toBe(2)
+  })
+
+  it('with everything open and everyone hired, fewer than 5% of guests are lost while the player stands still', () => {
+    const p = wealthy(harborHouseInput)
+    let [lost, done] = [0, 0]
+    for (const seed of [1, 2, 3, 4, 5, 6, 7, 8]) {
+      const start = soak(p, { seed, ticks: 10 * MINUTE, policy: { shoppingList: samplePlan, works: true } })
+      expect(start.counters.bought).toBe(samplePlan.length)
+      const end = run({ p, from: standAside(p, start), seed, ticks: 10 * MINUTE, works: false })
+      lost += count(end, 'visits.lost') - count(start, 'visits.lost')
+      done += count(end, 'visits.done') - count(start, 'visits.done')
+    }
+    expect(done).toBeGreaterThan(300)
+    expect(lost / (lost + done)).toBeLessThan(0.05)
+  }, 60_000)
+})

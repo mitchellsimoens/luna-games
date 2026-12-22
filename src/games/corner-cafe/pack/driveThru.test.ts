@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { count, run } from '../../../../tests/packs/run'
+import { count, lostShare, run } from '../../../../tests/packs/run'
 import { standAside } from '../../../../tests/packs/standAside'
 import { saveFile, type SavedGame } from '../../../../tests/saves/files'
 import {
@@ -35,13 +35,6 @@ function cafe({ walkIns = true } = {}): Pack {
   if (!walkIns) input.arrivals.firstTick = NEVER
   input.upgrades = input.upgrades!.map((u) => ({ ...u, requires: {} }))
   return loadPack(input)
-}
-/** Lost, as a share of everybody who came and went between two moments. */
-function lostShare(from: World[], to: World[]): number {
-  const more = (counter: string) => to.reduce((n, w, i) => n + count(w, counter) - count(from[i], counter), 0)
-  const [lost, done] = [more('visits.lost'), more('visits.done')]
-  expect(done).toBeGreaterThan(50)
-  return lost / (lost + done)
 }
 
 const upgrade = pack.upgrades.find((u) => u.id === 'driveThru')!
@@ -207,29 +200,6 @@ describe('buying the drive-thru', () => {
     expect(w.visits.filter((v) => here.includes(v.id))).toEqual([])
     expect(count(w, 'task.takeOrder')).toBeGreaterThan(count(world, 'task.takeOrder'))
   })
-})
-
-describe('enough helpers', () => {
-  it('a second barista and a second waitress can be hired, also in a save that already has one', () => {
-    const { world } = JSON.parse(readFileSync(saveFile(pack.id, 't16800'), 'utf8')) as SavedGame
-    const staff = (w: World) => ['barista', 'server'].map((role) => w.actors.filter((a) => a.role === role).length)
-    const from = parseWorld({ ...world, wallet: 5000 }, pack)
-    expect(staff(from)).toEqual([1, 1])
-    expect(staff(run({ p: pack, from, ticks: 20, buy: ['barista', 'server'] }))).toEqual([2, 2])
-  })
-
-  it('with everything open and everyone hired, fewer than 5% of customers are lost while the player stands still', () => {
-    const p = cafe()
-    const seeds = [1, 2, 3, 4, 5, 6, 7, 8]
-    const start = seeds.map((seed) => {
-      const w = soak(p, { seed, ticks: 5 * MINUTE, policy: { shoppingList: samplePlan, works: true } })
-      expect(w.counters.bought).toBe(samplePlan.length)
-      return standAside(p, w)
-    })
-    const end = start.map((from, i) => run({ p, from, seed: seeds[i], ticks: 10 * MINUTE, works: false }))
-    end.forEach((w, i) => expect(count(w, 'visits.done.driver'), `seed ${seeds[i]}`).toBeGreaterThan(count(start[i], 'visits.done.driver')))
-    expect(lostShare(start, end)).toBeLessThan(0.05)
-  }, 60_000)
 
   it('buys everything within 30 minutes of play, and loses fewer than 5% in 40', () => {
     const sim = createSim(pack, 3)

@@ -1,0 +1,156 @@
+import { readFileSync } from 'node:fs'
+import { expect, test, type Page } from '@playwright/test'
+import type { World } from '../../src/engines/business-sim/headless'
+import { count } from '../packs/run'
+import { placePlayer } from '../packs/standAside'
+import { saveFile, type SavedGame } from '../saves/files'
+import {
+  buy, cafe, goWhenReady, hotel, look, lookUntil, openSaved, playerOf, playerTile, readSave, saveKey, savedUntil, storageFor, stride, walkTo, type Game,
+} from './business'
+import { busyCafe, cafeReadyForCars, hotelReadyToGrow, hotelWithHungryGuest, hotelWithSpareSheets, isEating } from './businessSaves'
+import { onlyChromium } from './helpers'
+
+/** Buildings that grow, on every project: a phone and a tablet in WebKit, and a desktop in Chromium. */
+
+const open = (page: Page, game: Game, world: World) => openSaved(page, game, storageFor(game, world))
+const paidBy = (w: World, visitId: string, reason: string) =>
+  w.ledger.filter((e) => e.id.startsWith(`pay:${visitId}:`) && e.reason === reason)
+
+test.beforeEach(() => test.setTimeout(120_000))
+
+test('stopping at the hamper puts the extra sheets back', async ({ page }) => {
+  await open(page, hotel, hotelWithSpareSheets())
+  expect(playerOf(await look(page, hotel)).carry, 'before walking to the hamper').toEqual({ linen: 2 })
+  const told = expect(page.getByText('You put back: clean sheets')).toBeAttached({ timeout: 30_000 })
+  await walkTo(page, hotel, hotel.pack.facilities.find((f) => f.id === 'hamper')!.work)
+  await told
+  const after = await look(page, hotel)
+  expect(playerOf(after).carry).toEqual({})
+  expect(count(after, 'putBack')).toBe(2)
+})
+
+test('the garden wing is a wall until it is bought, and then the player walks in', async ({ page }) => {
+  await open(page, hotel, placePlayer(hotelReadyToGrow(), { x: 9, y: 6 }))
+  await walkTo(page, hotel, { x: 11, y: 6 })
+  await stride(page, 'x', 1, 1200)
+  expect(playerTile(await look(page, hotel)), 'pushing against the wall').toEqual({ x: 12, y: 6 })
+  await buy(page, 'Garden wing')
+  const inside = await walkTo(page, hotel, { x: 14, y: 6 })
+  expect(inside.zones).toEqual(['wing'])
+  expect(playerTile(inside)).toEqual({ x: 14, y: 6 })
+})
+
+test('buys the garden wing, then does a job inside it', async ({ page }) => {
+  const start = hotelReadyToGrow()
+  await open(page, hotel, start)
+  await page.getByRole('button', { name: /^Upgrades/ }).click()
+  const build = page.getByRole('list', { name: 'Build' })
+  await build.getByRole('button', { name: /^Buy Garden wing/ }).click()
+  await expect(build.getByText('✓ Yours')).toBeVisible()
+  await page.getByRole('button', { name: 'Close' }).click()
+  await goWhenReady(page, 'Go: Clean the room (Room 4)', 20_000)
+  // The game saves itself every ten seconds. Pausing to look would only hold the player up.
+  await expect(async () => {
+    const save = await readSave(page, saveKey(hotel))
+    expect(save.zones).toEqual(['wing'])
+    expect(save.tasks.some((t) => t.facilityId === 'room4')).toBe(false)
+    expect(save.counters['task.cleanRoom']).toBeGreaterThan(start.counters['task.cleanRoom'])
+  }).toPass({ timeout: 40_000, intervals: [500] })
+})
+
+test('a hotel guest is served a meal in the restaurant', async ({ page }, testInfo) => {
+  const { world, visitId, dish, table } = hotelWithHungryGuest()
+  await open(page, hotel, world)
+  await goWhenReady(page, `Go: Cook ${dish} (Stove)`, 10_000)
+  await goWhenReady(page, `Go: Bring ${dish} (${table})`, 30_000)
+  await lookUntil(page, hotel, 'the guest is eating', (w) => isEating(w, visitId), 30_000)
+  await page.screenshot({ path: testInfo.outputPath('meal.png') })
+  const paid = await savedUntil(page, hotel, 'the meal is paid for', (w) => paidBy(w, visitId, 'Meal').length > 0, 40_000)
+  expect(paidBy(paid, visitId, 'Meal')).toHaveLength(1)
+  expect(count(paid, 'visits.leftEarly')).toBe(count(world, 'visits.leftEarly'))
+  // The player is still at the table, so they clear it without being told.
+  await savedUntil(page, hotel, 'the table is cleared', (w) => count(w, 'task.clearTable') > count(world, 'task.clearTable'), 20_000)
+  await savedUntil(page, hotel, 'the guest has gone home', (w) => !w.visits.some((v) => v.id === visitId), 40_000)
+})
+
+test('the drive-thru is bought, and a car is served at the window and drives off', async ({ page }, testInfo) => {
+  await open(page, cafe, cafeReadyForCars())
+  await buy(page, 'Drive-thru')
+  await walkTo(page, cafe, { x: 17, y: 3 })
+  const car = (w: World) => w.visits.find((v) => v.archetype === 'driver' && v.slot?.facilityId === 'window')
+  const served = car(await lookUntil(page, cafe, 'a car is at the window', (w) => car(w) !== undefined, 40_000))!
+  await page.screenshot({ path: testInfo.outputPath('car.png') })
+  const paid = await savedUntil(page, cafe, 'the driver has paid', (w) => paidBy(w, served.id, 'Drive-thru drink').length > 0, 60_000)
+  expect(paidBy(paid, served.id, 'Drive-thru drink')).toHaveLength(1)
+  const gone = await savedUntil(page, cafe, 'the car has driven off', (w) => !w.visits.some((v) => v.id === served.id), 30_000)
+  expect(count(gone, 'visits.done.driver')).toBeGreaterThanOrEqual(1)
+})
+
+/** What each recorded save can buy next, and a tile inside it. */
+const GROWN = [
+  { game: hotel, label: 'Restaurant', section: 'restaurant', inside: { x: 10, y: 9 } },
+  { game: cafe, label: 'Bigger dining room', section: 'dining', inside: { x: 14, y: 8 } },
+] as const
+
+for (const { game, label, section, inside } of GROWN)
+  test(`${game.title}: a save from the live game opens with everything in it, and can grow`, async ({ page }) => {
+    const { world: saved } = JSON.parse(readFileSync(saveFile(game.id, 't16800'), 'utf8')) as SavedGame
+    await open(page, game, saved)
+    const opened = await look(page, game)
+    // Everything earned since is in the ledger, so what is left must be the coins that were saved.
+    const since = opened.ledger.filter((e) => !saved.ledger.some((old) => old.id === e.id))
+    expect(opened.wallet - since.reduce((n, e) => n + e.amount, 0)).toBe(saved.wallet)
+    await expect(page.locator('.biz-coins')).toContainText(`${opened.wallet} coins`)
+    expect(opened.levels).toEqual(saved.levels)
+    expect(opened.zones).toEqual(saved.zones)
+    expect(opened.goalsDone).toEqual(expect.arrayContaining(saved.goalsDone))
+    for (const [counter, n] of Object.entries(saved.counters)) expect(count(opened, counter), counter).toBeGreaterThanOrEqual(n)
+    for (const a of saved.actors.filter((x) => x.kind === 'worker')) expect(opened.actors).toContainEqual(expect.objectContaining({ id: a.id, role: a.role }))
+
+    const price = game.pack.upgrades.find((u) => u.label === label)!.costs[0]
+    // Nobody else takes orders in the café's save. The player goes on by themselves once at the counter.
+    if (opened.wallet < price) await walkTo(page, game, game.pack.facilities.find((f) => f.id === 'counter')!.work)
+    await savedUntil(page, game, `${price} coins`, (w) => w.wallet >= price, 80_000)
+    await buy(page, label)
+    const now = await walkTo(page, game, inside)
+    expect(now.zones).toEqual([...saved.zones, section])
+    expect(playerTile(now)).toEqual(inside)
+  })
+
+/** Counts what the page really draws, shadows included, in every animation frame. */
+async function countDrawCalls(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    const seen = Object.assign(window, { drawCalls: 0 })
+    const gl = WebGL2RenderingContext.prototype
+    for (const name of ['drawArrays', 'drawElements', 'drawArraysInstanced', 'drawElementsInstanced', 'drawRangeElements'] as const) {
+      const real = gl[name] as (...args: unknown[]) => void
+      Object.assign(gl, { [name](this: unknown, ...args: unknown[]) { seen.drawCalls++; real.apply(this, args) } })
+    }
+  })
+}
+const mostDrawCalls = (page: Page, frames: number) =>
+  page.evaluate(async (n) => {
+    const seen = window as unknown as { drawCalls: number }
+    const nextFrame = () => new Promise((done) => requestAnimationFrame(done))
+    await nextFrame()
+    let most = 0
+    for (let i = 0; i < n; i++) {
+      seen.drawCalls = 0
+      await nextFrame()
+      most = Math.max(most, seen.drawCalls)
+    }
+    return most
+  }, frames)
+
+for (const [place, tile] of [['counter', { x: 6, y: 3 }], ['dining room', { x: 16, y: 8 }], ['drive-thru', { x: 17, y: 3 }]] as const)
+  test(`the full café with everything open draws in under 200 calls, seen from the ${place}`, async ({ page }, testInfo) => {
+    test.skip(!onlyChromium(testInfo), 'The number of draw calls does not depend on the browser; the widest view has the most.')
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await countDrawCalls(page)
+    await open(page, cafe, busyCafe(tile))
+    const most = await mostDrawCalls(page, 150)
+    testInfo.annotations.push({ type: 'draw calls', description: String(most) })
+    await page.screenshot({ path: testInfo.outputPath('busy.png') })
+    expect(most, 'the counting works').toBeGreaterThan(30)
+    expect(most).toBeLessThan(200)
+  })

@@ -1,4 +1,4 @@
-import { checkInvariants, createSim, nextCommands, type Pack, type SimEvent, type World } from '../../src/engines/business-sim/headless'
+import { checkInvariants, createSim, loadPack, nextCommands, type Pack, type PackInput, type SimEvent, type World } from '../../src/engines/business-sim/headless'
 
 export const count = (w: World, counter: string): number => w.counters[counter] ?? 0
 
@@ -27,4 +27,18 @@ export function run({ p, from, seed = 1, ticks, buy = [], works = true, onTick, 
     onTick?.(sim.snapshot(), before, events)
   }
   return sim.snapshot()
+}
+
+/** The game with money to spend from the start, and no wait for happy customers before anything is sold. */
+export function wealthy(input: PackInput): Pack {
+  const upgrades = input.upgrades!.map((u) => ({ ...u, requires: { ...u.requires, counters: {} } }))
+  return loadPack({ ...input, currency: { ...input.currency, initial: 9000 }, upgrades })
+}
+
+/** Lost, as a share of everybody who came and went between two moments. */
+export function lostShare(from: World[], to: World[]): number {
+  const more = (counter: string) => to.reduce((n, w, i) => n + count(w, counter) - count(from[i], counter), 0)
+  const [lost, done] = [more('visits.lost'), more('visits.done')]
+  if (done <= 50) throw new Error(`only ${done} visits, too few to say anything`)
+  return lost / (lost + done)
 }
