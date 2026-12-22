@@ -36,7 +36,18 @@ A business game is a pack (map, jobs, prices, goals: `pack/`), some 3D props (`s
 ```bash
 npm run sim -- harbor-house --seeds 8 --minutes 14   # how fast a tidy player progresses
 npm run sim -- corner-cafe --idle                    # what happens if nobody works
+npm run sim -- corner-cafe --order sectionsFirst     # the same shop in another buying order
 ```
+
+### Make a business bigger
+
+A building is a main floor plan plus **sections** joined at doorways. To add one:
+
+1. Draw it in `map.sections` in the game's `pack/map.ts`, with a door on the same tiles as a door of its neighbour.
+2. Add what stands in it to `facilities`, and an upgrade that opens it (`openZone`).
+3. Run the tests. A pack with a mistake is refused, and the message names the tiles.
+
+The engine draws it, sells it, saves it and checks that everybody can always get everywhere. The full steps, and how to add an optional stop (like a meal) or a lane for cars, are in [`docs/business-sim/decisions.md`](docs/business-sim/decisions.md#how-to-add-a-section). Never rename an id or add a field to a save: that file says why.
 
 `npm run dev` and then `?debug` in the address adds a panel with 10× speed, tasks, stock and draw calls. Choices made during the build are in [`docs/business-sim/decisions.md`](docs/business-sim/decisions.md).
 
@@ -59,10 +70,12 @@ E2E projects: `iphone` and `ipad` (WebKit) and `chromium-desktop`. Specs live in
 | `resume.spec.ts` | reload mid-puzzle restores marks, found animals, red X, lives and score; a drag in progress is dropped |
 | `themes.spec.ts` | theme switching changes `data-theme` and the region colours |
 | `offline.spec.ts` | offline reload plays a full puzzle; a new deploy waits and applies on the next launch (Chromium only) |
-| `business.spec.ts` | Harbor House and Corner Café: first customer, purchase and hire, reload mid-visit, two tabs, offline, full storage, controls, fit at small and wide sizes (Chromium); every browser either plays or explains why it cannot |
+| `business.spec.ts` | Harbor House and Corner Café: first customer, hiring, reload mid-visit, a real 3D picture (Chromium); every browser either plays or explains why it cannot |
+| `business-controls.spec.ts` | walking, panels, two tabs, offline, full storage, fit at small and wide sizes (Chromium) |
+| `business-sections.spec.ts` | the hamper, buying a section and walking in, a meal, a car at the window, saves from the live game (every project); draw calls in a full café (Chromium) |
 | `visual.spec.ts` | screenshots at 320 / 375 / 768 / 1024 / 1440 for all three themes, no horizontal overflow, content ≤ 1024px and centred; win celebration paints WebGL (Chromium only) |
 
-Service workers and WebGL are unreliable in Playwright WebKit, so those checks run on `chromium-desktop` only. Visual baselines are Chromium screenshots in `tests/e2e/__screenshots__/` and are macOS-rendered: regenerate them if you run on another OS.
+Service workers and WebGL are unreliable in Playwright WebKit, so most of those checks run on `chromium-desktop` only. `business-sections.spec.ts` does play the 3D games in WebKit. Visual baselines are Chromium screenshots in `tests/e2e/__screenshots__/` and are macOS-rendered: regenerate them if you run on another OS.
 
 ## Deploy (Cloudflare Workers static assets)
 

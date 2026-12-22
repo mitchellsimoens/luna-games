@@ -16,7 +16,7 @@ Built unattended on 2026-12-22 from the [PRD](../PRDs/luna-business-sim-engine-p
 
 ## Added or chosen
 
-- **Second hires.** A receptionist and a server are included, because the engine needed no new code for them.
+- **Second hires.** A receptionist and a server are included, because the engine needed no new code for them. (The server is now called the waitress. Her saved id is still `server`.)
 - **50 points per goal** on the player's total score, once ever. The receipt is written before the points, so a crash can lose a bonus but never pay it twice.
 - **Restocking is free.** Nobody can run out of money and supplies together and be stuck.
 - **A purchase names the level it was made from.** A double tap therefore buys once.
@@ -41,7 +41,7 @@ Two independent reviewers read the branch and reported 18 problems. All were fix
 - Tapping outside a panel, over the Back button, left the game.
 - The hub card said "Play" instead of "Continue" right after a new game.
 
-## Measured
+## Measured before the building sections
 
 Scripted tidy player, 8 seeds, 14 minutes of game time, medians:
 
@@ -55,7 +55,111 @@ A person is slower than the script. The PRD aims for a first hire in 3 to 6 minu
 
 Most draw calls seen in a busy scene: 91 in the hotel, 119 in the café (software rendering on a Mac).
 
-## Not checked
+# Building sections and feedback from play
 
-- Speed, heat and touch feel on a real iPhone or iPad.
-- Whether it is fun.
+Built on 2026-12-22 from the [sections design](../superpowers/specs/2026-12-22-building-sections-design.md). Prices, times and layouts are in each game's `pack/`.
+
+## Decisions
+
+| Choice | Why |
+| --- | --- |
+| A building is a main plan plus sections joined at doorways | Adding to a business means drawing one more section, not redrawing the map. The player does not choose where a section goes, so every layout can be checked |
+| Sections go to the right of or below the main plan | Saved positions stay correct |
+| A section only ever adds floor, never takes it away | The reachability check relies on it: a spot reached with few sections is reached with more. A test guards it for both real maps |
+| Every combination of sections a player could own is checked when a pack loads | A purchase must never leave somebody stuck |
+| Signs are only pictures. Buying stays in Upgrades, under "Build" | It works by touch and keyboard already |
+| The camera visits a new section for about 1.5 seconds | On a phone it is off screen when it is bought. Steering ends the visit, and it is skipped with reduced motion |
+| The hamper takes back only endless items | Nothing of value can be lost by stopping there |
+| A stay is scored at check-out, before the meal | A slow kitchen can cost the price of the meal, never a happy guest |
+| Drivers do not lose patience in line, only at the window | Cars cannot pass each other, so a car in the middle has no way out |
+| Cars come on their own clock, on top of people who walk in | Buying the drive-thru must not make the café emptier |
+| The drive-thru needs a barista, a cashier and a waitress | In a busy café a scripted player lost 8.4% of customers with only a barista and a waitress, and 0.2% with a cashier as well |
+| A second room helper, barista and waitress can be hired | With everything open, one of each could not keep up while the player did something else |
+| What is on a table while people eat is worked out from their current stage | It needed no new field in the save |
+| Fixed furniture, and each person, is one mesh | Every separate mesh costs two draw calls, one for its shadow |
+
+## The save format is frozen
+
+`World`, `Visit`, `Actor`, `Task` and `FacilityState` get no new fields, and no id in a save is renamed or removed. The site works offline, so a device may still open a new save with an older copy of the game. That copy refuses fields it does not know and puts the save away under a name the newer version does not look for, so the player would lose their place. Records are free lists, so new facts go there:
+
+- open sections are ids in `zones`;
+- new counts, "this visit has been scored" and the clock for cars are entries in `counters`.
+
+A visit stores its stage as a number. New stages therefore go at the **end** of a customer's list and are reached with a `goto`.
+
+`tests/fixtures/saves` holds saves recorded from the live game before this work. Never edit them. Each must load, keep its stages in order and play on for ten minutes (`tests/saves/describeSaves.ts`). `systems/savedShape.test.ts` guards the shape.
+
+## How to add a section
+
+1. In the game's `pack/map.ts`, add to `map.sections`: `id`, `label`, `icon`, `at` (the tile of its top-left corner on the whole map) and `rows`. `#` is wall, `.` and `:` are floor in two colours, `~` is road, and a space is not part of the section. A pack may have 8 sections.
+2. Choose `at` so that its edge wall lies on its neighbour's. Only wall may overlap wall. Stay to the right of or below the main plan.
+3. Give both sides a door on the same tiles, one or two side by side, in the wall and with floor directly behind. The main plan's doors are in `map.doors`. A door that meets nothing is allowed and stays a wall.
+4. Inside `map.sections`, positions count from the section's own corner. Everything outside it (facilities, queues, hire spots, start and end of a lane) uses the whole map.
+5. Add the facilities with `unlocked: false`, and an upgrade with `{ kind: 'openZone', zone: '<section id>' }` and an `unlockFacility` for each one that comes with it.
+6. If the section is reached through another bought section, name that one's upgrade in `requires.upgrades`. Requirements on counters do not count for this. Anything sold later inside the section must require its upgrade too.
+7. Add its props to `scene/`, a goal that counts `buy.<upgrade id>`, and the upgrade to `samplePlan`.
+8. Load the pack by running the tests. A mistake is refused with the ids and tiles in the message.
+9. Check the pace: `npm run sim -- <game> --seeds 20 --minutes 30`, also with `--order sectionsFirst`.
+
+Then the section is drawn, signposted, sold under "Build", saved and included in the soak without further code.
+
+## How to add an optional stop
+
+Something a customer may do before going home, such as a meal.
+
+1. Put the new stages at the end of the customer's list, after the last one there is.
+2. Point the old ending at them with a `goto`: first `score`, then a `choose`. Each option for the stop has a `weight`, a `goto` and `whileFree: '<tag of the place>'`. Add one plain option that goes to the final `leave`.
+3. For each option: `reserve` the tag, `walk`, the tasks, `settle`, `release`, then on to `leave`. Release one place before reserving another.
+4. The upgrade that unlocks the places, or one it requires, must also unlock everything else the tasks happen at, and the shelf that finished things are put on. The checks cover the first of these, not the shelf.
+5. Goals and tips can count `visits.leftEarly`: people who gave up on the extra.
+
+Example: `pack/meals.ts` in Harbor House.
+
+## How to add a lane
+
+For customers who drive.
+
+1. Draw `~` one tile wide, in one section only, with a wall between it and any floor and no door touching it.
+2. In this order along it: start, places in line from back to front, the place where they are served, end. Leave at least 2 tiles from each stop to the next, up to the place they are served.
+3. In `queues`, `slots` lists the **front** place first.
+4. The window is a facility on the wall between: `work` on the floor inside, one place in `slots` on the lane outside.
+5. The customer has `section`, `lane: { start, end }` and `arrivals: { everyTicks, max }`. Their stages are `queue` with `patient: true`, `reserve`, `walk`, tasks, `settle`, `release`, `leave`.
+6. Set the colours with `lane` and `vehicles` in the scene kit. `visits.done.<customer id>` counts them.
+
+Example: `pack/driveThru.ts` in Corner Café.
+
+### Limits of the lane checks
+
+- Movement has no direction. The checks make a lane one-way by refusing any where the shortest route goes over a tile twice, passes another place where somebody is served, or joins the line from the front. In practice that means one window per lane.
+- A lane has exactly one line, and it must be patient. A line or a place is for walkers or for drivers, never both.
+- After `release` a driver must leave at once; stopping again is refused.
+- A new car waits until the start of the lane is clear. Spacing is not otherwise checked while the game runs, and the checks assume cars about 1.5 tiles long.
+- Cars move at walking speed.
+
+## Measured
+
+Scripted player, real prices, 30 minutes of game time, 100 seeds for each buying order, every rule checked on every tick. No rule was ever broken. Times are medians in minutes.
+
+| Harbor House | Garden wing | Restaurant | East rooms | Everything bought | Guests lost, median and 90th percentile |
+| --- | --- | --- | --- | --- | --- |
+| Sample order | 5.3 | 11.7 | 15.2 | 20.6 | 0% and 0% |
+| Sections first | 2.9 | 5.0 | 7.8 | 20.9 | 3.9% and 5.4% |
+| Sections first, last one first | 2.9 | 7.5 | 5.4 | 20.3 | 2.4% and 3.4% |
+| Sections last | 12.7 | 15.0 | 17.1 | 23.5 | 0% and 0% |
+
+| Corner Café | Bigger dining room | Drive-thru | Everything bought | Customers lost, median and 90th percentile |
+| --- | --- | --- | --- | --- |
+| Sample order | 13.6 | 15.3 | 17.8 | 0% and 0.5% |
+| Sections first | 8.8 | 14.5 | 19.3 | 3.3% and 5.6% |
+| Sections first, last one first | 14.5 | 9.3 | 19.6 | 0% and 0.3% |
+| Sections last | 18.2 | 20.0 | 20.0 | 0% and 0.5% |
+
+In the café with sections first, one game in 100 had not opened the dining room after 30 minutes. That script works alone and saves for two more tables, which need 10 happy customers, and buys nothing else while it waits. The coins for sneakers or a helper were there, so nobody is stuck, but a lone player in the café does make few people happy.
+
+Most draw calls in one frame, café full with everything open, 1440 x 900, production build: 127. The limit is 200, and a browser test checks it.
+
+## Not tested
+
+- A real phone or tablet: speed, heat, battery and how touch feels. The browser tests use iPhone and iPad sizes in WebKit on a Mac.
+- Whether it is fun, and how long a child takes to get anywhere. All pacing numbers come from a scripted player that never hesitates.
+- A game with more than three added sections. Eight were tried only with made-up packs in engine tests.
