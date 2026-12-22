@@ -9,7 +9,25 @@ const chair = (x: number, out: 1 | -1) => [
   box(TIMBER_DARK, [0.08, 0.78, 0.54], [x + out * 0.28, 0, 0]),
 ]
 
-/** A white tablecloth over a cherry one. Flowers when it is free, a place laid for a guest, or dirty dishes. */
+/** Parts of each plate below. A dish is shown or hidden whole. */
+const PLATE_PARTS = 4
+const spaghettiPlate = (x: number, y: number, z: number) => [
+  cylinder('#ffffff', 0.19, 0.03, [x, y, z]),
+  ball(PASTA, 0.14, [x, y + 0.04, z], 0.6),
+  ball('#d9553f', 0.08, [x, y + 0.11, z], 0.6),
+  ball(GREENS, 0.03, [x + 0.02, y + 0.16, z + 0.02]),
+]
+const pancakePlate = (x: number, y: number, z: number) => [
+  cylinder('#ffffff', 0.19, 0.03, [x, y, z]),
+  cylinder(PANCAKE, 0.14, 0.06, [x, y + 0.03, z]),
+  cylinder('#eab566', 0.13, 0.05, [x + 0.01, y + 0.1, z]),
+  box('#fff3b0', [0.08, 0.04, 0.08], [x, y + 0.15, z]),
+]
+
+/**
+ * A white tablecloth over a cherry one. Flowers when it is free, a place laid for a guest, their dish once
+ * it has come, or dirty dishes.
+ */
 const diningTable =
   (guest: 1 | -1): PropBuilder =>
   () => {
@@ -30,11 +48,16 @@ const diningTable =
     ]
     const laid = [
       cylinder(CHERRY, 0.27, 0.012, [guest * 0.16, top, 0]),
-      cylinder('#ffffff', 0.22, 0.03, [guest * 0.16, top + 0.012, 0]),
       cylinder('#9ed3e6', 0.07, 0.17, [-guest * 0.1, top, -0.3]),
       ball(PANCAKE, 0.11, [-guest * 0.28, top + 0.06, 0.14], 0.7),
       ball(PANCAKE, 0.1, [-guest * 0.3, top + 0.06, -0.06], 0.7),
     ]
+    const plateAt = [guest * 0.16, top + 0.012, 0] as const
+    const dishes = {
+      emptyPlate: [cylinder('#ffffff', 0.22, 0.03, [...plateAt])],
+      spaghetti: spaghettiPlate(...plateAt),
+      pancakes: pancakePlate(...plateAt),
+    }
     const napkin = box(CHERRY, [0.2, 0.05, 0.2], [-guest * 0.26, top, 0.22])
     napkin.rotation.y = 0.6
     const cup = cylinder('#9ed3e6', 0.07, 0.17, [-0.12, top + 0.07, -0.3])
@@ -48,12 +71,17 @@ const diningTable =
       napkin,
       cup,
     ]
-    const { object, show } = fuseParts(still, { free, laid, dirty })
+    const { object, show } = fuseParts(still, { free, laid, dirty, ...dishes })
     return {
       object,
-      update({ slots }) {
+      update({ slots }, served) {
         const [status] = slots
-        show({ free: status === 'free' || status === 'reserved', laid: status === 'inUse', dirty: status === 'blocked' })
+        const laid = status === 'inUse'
+        const [spaghetti, pancakes] = ['spaghetti', 'pancakes'].map((dish) => served.includes(dish))
+        show({
+          free: status === 'free' || status === 'reserved', laid, dirty: status === 'blocked',
+          emptyPlate: laid && !spaghetti && !pancakes, spaghetti, pancakes,
+        })
       },
     }
   }
@@ -116,21 +144,6 @@ const shifted = (parts: Mesh[], by: number): Mesh[] => {
 const stove: PropBuilder = () => ({
   object: solid(...shifted(fridge(), -2), ...shifted(range(), -0.5), ...shifted(sink(), 1.5)),
 })
-
-/** Parts of each plate below. A dish is shown or hidden whole. */
-const PLATE_PARTS = 4
-const spaghettiPlate = (x: number, y: number, z: number) => [
-  cylinder('#ffffff', 0.19, 0.03, [x, y, z]),
-  ball(PASTA, 0.14, [x, y + 0.04, z], 0.6),
-  ball('#d9553f', 0.08, [x, y + 0.11, z], 0.6),
-  ball(GREENS, 0.03, [x + 0.02, y + 0.16, z + 0.02]),
-]
-const pancakePlate = (x: number, y: number, z: number) => [
-  cylinder('#ffffff', 0.19, 0.03, [x, y, z]),
-  cylinder(PANCAKE, 0.14, 0.06, [x, y + 0.03, z]),
-  cylinder('#eab566', 0.13, 0.05, [x + 0.01, y + 0.1, z]),
-  box('#fff3b0', [0.08, 0.04, 0.08], [x, y + 0.15, z]),
-]
 
 /** Where cooked food waits, spaghetti at the back and pancakes in front. Beyond it stand fruit and spoons. */
 const pass: PropBuilder = ({ w }) => {

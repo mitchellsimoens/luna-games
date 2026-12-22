@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
+import { standAside } from '../../../../tests/packs/standAside'
 import { saveFile, type SavedGame } from '../../../../tests/saves/files'
 import {
   checkInvariants,
@@ -66,12 +67,6 @@ function run({ p, from, seed = 1, ticks, buy = [], works = true, onTick, until }
   }
   return sim.snapshot()
 }
-
-/** Stands the player somewhere out of the way, with nothing to do. */
-const idle = (w: World): World => ({
-  ...w,
-  actors: w.actors.map((a) => (a.kind === 'player' ? { ...a, steer: { x: 0, y: 0 } } : a)),
-})
 
 describe('the restaurant', () => {
   const upgrade = (id: string) => pack.upgrades.find((u) => u.id === id)!
@@ -148,11 +143,31 @@ describe('a meal', () => {
     const p = hotel({ everyoneEats: true })
     const start = run({ p, ticks: 3 * MINUTE, buy: ['attendant', 'restaurant', 'cook', 'waiter'] })
     expect(count(start, 'hired')).toBe(3)
-    // Nobody is at the desk, so this counts the meals of guests who are already here.
+    // No desk helper was hired and the player has stepped away, so nobody new checks in. This counts the
+    // meals of guests who were already here.
     const before = count(start, 'task.clearTable')
-    const w = run({ p, from: idle(start), ticks: 3 * MINUTE, works: false })
+    const w = run({ p, from: standAside(p, start), ticks: 3 * MINUTE, works: false })
     expect(count(w, 'task.clearTable')).toBeGreaterThan(before)
     expect(count(w, 'visits.leftEarly')).toBe(count(start, 'visits.leftEarly'))
+  })
+
+  it('that is cooked but never brought is thrown away when the guest gives up', () => {
+    const p = hotel({ everyoneEats: true, gap: 1_000_000 })
+    const seated = run({ p, ticks: 4 * MINUTE, buy: ['restaurant', 'cook'], until: (w) => w.visits.some((v) => isEating(p, v)) })
+    const waiting = (w: World) => DISHES.reduce((n, d) => n + (w.facilities.find((f) => f.id === 'pass')!.stock[d] ?? 0), 0)
+    let most = 0
+    const wasted: string[] = []
+    const w = run({
+      p, from: standAside(p, seated), ticks: 3 * MINUTE, works: false, until: (now) => now.visits.length === 0,
+      onTick(now, _before, events) {
+        most = Math.max(most, waiting(now))
+        wasted.push(...events.flatMap((e) => (e.type === 'wasted' ? [e.item] : [])))
+      },
+    })
+    expect(most).toBe(1)
+    expect(wasted).toHaveLength(1)
+    expect(waiting(w)).toBe(0)
+    expect(count(w, 'visits.leftEarly')).toBe(1)
   })
 
   it('that never comes costs only the meal: the stay stays paid and happy, and nobody is lost', () => {
@@ -160,7 +175,7 @@ describe('a meal', () => {
     const seated = run({ p, ticks: 4 * MINUTE, buy: ['restaurant'], until: (w) => w.visits.some((v) => isEating(p, v)) })
     const paid = count(seated, 'earned')
     expect(paid).toBeGreaterThan(0)
-    const w = run({ p, from: idle(seated), ticks: 3 * MINUTE, works: false, until: (now) => now.visits.length === 0 })
+    const w = run({ p, from: standAside(p, seated), ticks: 3 * MINUTE, works: false, until: (now) => now.visits.length === 0 })
     expect(w.visits).toEqual([])
     expect(count(w, 'earned')).toBe(paid)
     expect(['done', 'happy', 'lost', 'leftEarly'].map((c) => count(w, `visits.${c}`))).toEqual([1, 1, 0, 1])
@@ -222,7 +237,7 @@ describe('enough helpers', () => {
     for (const seed of [1, 2, 3, 4, 5, 6, 7, 8]) {
       const start = soak(p, { seed, ticks: 10 * MINUTE, policy: { shoppingList: samplePlan, works: true } })
       expect(start.counters.bought).toBe(samplePlan.length)
-      const end = run({ p, from: idle(start), seed, ticks: 10 * MINUTE, works: false })
+      const end = run({ p, from: standAside(p, start), seed, ticks: 10 * MINUTE, works: false })
       lost += count(end, 'visits.lost') - count(start, 'visits.lost')
       done += count(end, 'visits.done') - count(start, 'visits.done')
     }

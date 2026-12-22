@@ -6,10 +6,12 @@ import type { Tile, World } from '../core/types'
 import type { Growth } from './growth'
 import type { IconSet } from './icons'
 import type { PropModel, SceneKit } from './kit'
+import { servedAt } from './served'
 import { box } from './shapes'
 
 /** Tall enough to hide any furniture under the floor before it rises. */
 const DEPTH = 2
+const NOTHING: readonly string[] = []
 
 interface Spot {
   model: PropModel
@@ -86,6 +88,7 @@ export class FacilityLayer {
     this.decor.forEach(({ object, home }) => this.raise(object, home, growth))
     this.time += seconds
     const bounce = Math.sin(this.time * 5) * 0.07
+    const served = servedAt(this.pack, world)
     for (const state of world.facilities) {
       const spot = this.spots.get(state.id)
       if (!spot) continue
@@ -93,7 +96,7 @@ export class FacilityLayer {
       const rise = this.raise(model.object, spot.home, growth)
       model.object.visible &&= state.unlocked
       lock.visible = !state.unlocked && rise === 1
-      model.update?.(state)
+      model.update?.(state, served.get(state.id) ?? NOTHING)
       const open = world.tasks.filter((t) => t.facilityId === state.id && !t.active)
       // The most important job at this spot decides the sign.
       const defs = open.map((t) => this.pack.tasks.find((d) => d.id === t.defId)!)

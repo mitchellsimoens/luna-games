@@ -3,8 +3,8 @@ import type { FacilityState } from '../core/types'
 
 export interface PropModel {
   object: Object3D
-  /** Shows the facility's state, such as mess or low stock. */
-  update?(state: FacilityState): void
+  /** Shows the facility's state, such as mess or low stock, and the items customers here are using now. */
+  update?(state: FacilityState, served: readonly string[]): void
 }
 /** Builds a prop centred on its tiles, standing on y = 0. One tile is one unit. */
 export type PropBuilder = (size: { w: number; h: number }) => PropModel

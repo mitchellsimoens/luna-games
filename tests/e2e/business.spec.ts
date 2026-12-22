@@ -36,8 +36,10 @@ function savedGame(game: Game): Record<string, string> {
 
 /** A hotel that can afford the wing. Room 4 already needs cleaning, so there is work the moment it opens. */
 function hotelReadyToGrow(game: Game): World {
-  // Long enough to have made more happy guests than the wing asks for, with some to spare.
-  const world = soak(game.pack, { seed: 3, ticks: 3600, policy: { shoppingList: ['room3'], works: true } })
+  const world = soak(game.pack, { seed: 3, ticks: 4800, policy: { shoppingList: ['room3'], works: true } })
+  // Any change to the game shifts this number a little. Say so here, not as a missing Buy button.
+  const needed = game.pack.upgrades.find((u) => u.id === 'wing')!.requires.counters['visits.happy']
+  expect(world.counters['visits.happy'], 'happy guests in the prepared save, for the wing').toBeGreaterThanOrEqual(needed + 2)
   return {
     ...world,
     wallet: 500,

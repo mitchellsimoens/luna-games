@@ -72,7 +72,15 @@ const shelf: PropBuilder = ({ w }) => {
   return { object, update: ({ stock }) => show({ coffee: stock.coffee ?? 0, cocoa: stock.cocoa ?? 0 }) }
 }
 
-/** A tidy table with flowers, or one with crumbs and a cup left behind. */
+/** A big cup on a saucer with a biscuit, in the middle: whoever drinks it may sit on either side. */
+const served = (cup: string, drink: string) => [
+  cylinder('#fffdf8', 0.25, 0.03, [0, 0.57, 0.06]),
+  cylinder(cup, 0.13, 0.2, [0, 0.6, 0.06], 0.17),
+  cylinder(drink, 0.145, 0.012, [0, 0.795, 0.06]),
+  ball('#e0a04f', 0.07, [0.2, 0.63, 0.14], 0.6),
+]
+
+/** A table with flowers, with the drink somebody is having, or with crumbs and a cup left behind. */
 const table: PropBuilder = () => {
   const flowers = [cylinder('#9fd8c5', 0.06, 0.14, [0, 0.58, 0]), ball('#f2788f', 0.09, [0, 0.8, 0])]
   const mess = [
@@ -83,12 +91,13 @@ const table: PropBuilder = () => {
   ]
   const stool = (x: number) => [cylinder(COCOA, 0.05, 0.26, [x, 0, 0]), cylinder(TERRACOTTA, 0.24, 0.07, [x, 0.26, 0])]
   const seats = [cylinder(COCOA, 0.07, 0.5), cylinder(CREAM, 0.42, 0.07, [0, 0.5, 0]), ...stool(-0.98), ...stool(0.98)]
-  const { object, show } = fuseParts(seats, { flowers, mess })
+  const { object, show } = fuseParts(seats, { flowers, mess, coffee: served('#fffdf8', '#6b4631'), cocoa: served('#e08f6a', '#fff4e0') })
   return {
     object,
-    update({ slots }) {
+    update({ slots }, items) {
       const used = slots.includes('blocked')
-      show({ flowers: !used, mess: used })
+      const [coffee, cocoa] = ['coffee', 'cocoa'].map((drink) => items.includes(drink))
+      show({ flowers: !used && !coffee && !cocoa, mess: used, coffee, cocoa })
     },
   }
 }
