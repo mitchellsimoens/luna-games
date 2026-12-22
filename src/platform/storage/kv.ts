@@ -34,6 +34,8 @@ function setRecoveredCorrupt(next: boolean): void {
 
 export const storageStatus = {
   isHealthy: (): boolean => healthy,
+  /** For progress held back on purpose, with no failed write to show for it. The next good write clears it. */
+  reportNotSaved: (): void => setHealthy(false),
   /** True once a key was found unreadable and backed up, until the player has been told. */
   hasRecoveredCorrupt: (): boolean => recoveredCorrupt,
   acknowledgeRecoveredCorrupt: (): void => setRecoveredCorrupt(false),

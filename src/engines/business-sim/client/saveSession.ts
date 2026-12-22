@@ -21,6 +21,8 @@ export interface SaveStore {
   /** A second place like it, for when the first holds a game worth keeping. */
   loadSpare(): unknown
   setSpare(raw: unknown): boolean
+  /** Tells the player that the game is not being saved. The next write that works takes it back. */
+  reportNotSaved(): void
 }
 
 export interface SaveSession {
@@ -117,8 +119,11 @@ class StoredSession implements SaveSession {
 
   save(world: World): boolean {
     if (this.overtaken()) return false
-    // Played in memory for now. The failed write has already told the player that saving is not working.
-    if (!this.mainIsFree()) return true
+    if (!this.mainIsFree()) {
+      // Played in memory for now. There may have been no failed write to tell the player so.
+      this.store.reportNotSaved()
+      return true
+    }
     const { last } = this
     if (this.mainIsOurs && last && last !== world && this.backupIsFree(last)) this.store.saveBackup(last)
     this.write(world)

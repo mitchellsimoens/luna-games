@@ -16,6 +16,8 @@ export interface SlotStore<T> {
   /** A second place, just like the first. */
   loadSpare(): unknown
   setSpare(data: unknown): boolean
+  /** Shows the "can't save" note until a write works again. */
+  reportNotSaved(): void
 }
 
 function createPlace(gameId: string, profileId: string, version: number) {
@@ -53,5 +55,6 @@ export function createSlotStore<T>(gameId: string, profileId: string, schema: Zo
     setAside: aside.set,
     loadSpare: spare.load,
     setSpare: spare.set,
+    reportNotSaved: storageStatus.reportNotSaved,
   }
 }

@@ -205,6 +205,20 @@ describe('full storage', () => {
     expect(storageStatus.isHealthy()).toBe(true)
     expect(openPage().world).toEqual(worldAt(510, 7))
   })
+  it('a new game with no place for the unusable save says it cannot save, even with plenty of space', () => {
+    const { saved } = setUp(MAINS.unusable, { ...ASIDES.longer, packId: '' }, null)
+    saved.set(SPARE, JSON.stringify({ schemaVersion: 1, data: { ...worldAt(200, 5), packId: '' } }))
+    const before = new Map(saved)
+    const { session, world, kept } = openPage()
+    expect([world, kept]).toEqual([null, false])
+    session.save(worldAt(10, 3))
+    expect(storageStatus.isHealthy()).toBe(false)
+    expect(saved).toEqual(before)
+    session.replace(worldAt(0, 9))
+    session.save(worldAt(10, 9))
+    expect(storageStatus.isHealthy()).toBe(true)
+    expect(openPage().world).toEqual(worldAt(10, 9))
+  })
   it.each([
     ['a backup', null, BACKUPS.present],
     ['a set-aside game', ASIDES.longer, null],

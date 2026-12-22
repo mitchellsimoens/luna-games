@@ -30,6 +30,7 @@ export function memoryStore(main: unknown = null, backup: unknown = null, aside:
     setAside: put('aside'),
     loadSpare: () => data.spare,
     setSpare: put('spare'),
+    reportNotSaved: () => {},
   }
   return { data, store }
 }
