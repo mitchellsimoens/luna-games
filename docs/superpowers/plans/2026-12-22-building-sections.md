@@ -16,6 +16,7 @@
 - Nothing under `src/engines` may name a particular business; `neutral.test.ts` and `eslint.config.js` enforce this. `src/games/X` never imports `src/games/Y`.
 - `core`, `content` and `systems` use no DOM, `Date`, `Math.random` or three.js. Positions and money are integers.
 - Never rename or remove a saved id: facility, task, item, archetype, role, upgrade, queue, zone, goal or stage. New stages go at the **end** of an archetype's list.
+- **`worldSchema` does not change.** No new field on `World`, `Visit`, `Actor`, `Task` or `FacilityState`: an old cached copy of the site would hide such a save where it cannot be brought back. New state goes in the existing `counters`, under a documented key, removed when no longer needed.
 - Save files in `tests/fixtures/saves/` are never regenerated or edited after Task 1.
 - Player-facing text: short plain sentences a 10-year-old can read. Icons have a text label or accessible name.
 - Files stay under 400 lines, functions under 50. Coverage at least 90% for `core`, `content`, `systems`; 80% overall.
@@ -154,7 +155,7 @@ export function mapSize(pack: Pack): { width: number; height: number }
 ### Task 7: Optional stops and customers on a lane (engine)
 
 **Files:**
-- Modify: `content/{schema,validate,packGrid}.ts`, `core/types.ts`, `systems/{visits,movement,context,setup,worldSchema,invariants}.ts`, `systems/testPack.ts`, `render/{actors,kit,stage}.ts`
+- Modify: `content/{schema,validate,packGrid}.ts`, `core/types.ts`, `systems/{visits,movement,context,setup,invariants}.ts`, `systems/testPack.ts`, `render/{actors,kit,stage}.ts`
 - Test: `systems/visits.test.ts`, `systems/sim.test.ts`, `content/content.test.ts`
 
 **Interfaces:**
@@ -162,12 +163,12 @@ export function mapSize(pack: Pack): { width: number; height: number }
   - choice option field `whileFree?: string` (a facility tag): offered only while an open facility with it has a free slot. A `choose` stage must keep one ungated option.
   - map character `~`: lane. Vehicles use only lane; everyone else uses only floor.
   - archetype fields `section?: string` (appears only while open), `lane?: { start: Tile; end: Tile }`, `arrivals?: { everyTicks: number; max: number }` (own clock and limit, outside `arrivals.maxCustomers`).
-  - stage kind `score`: counts `visits.done`, and `visits.happy` when due, now, and refills patience. `Visit.scored: boolean` (default `false` when a save lacks it) stops the end of the visit counting again. Giving up after it counts `visits.leftEarly`, not `visits.lost`.
+  - stage kind `score`: counts `visits.done`, and `visits.happy` when due, now, and refills patience. The counter `scored.<visitId>`, removed when the visit is gone, stops the end of the visit counting again. Giving up after it counts `visits.leftEarly`, not `visits.lost`.
   - queue stage field `patient?: boolean` (default `false`): patience does not run down in that line.
-  - `World.spawnTicks: Counts`, defaulting to `{}` when a save lacks it.
+  - the counter `nextSpawn.<archetypeId>` holds the tick of the next own-clock arrival; missing means the section has only just opened.
   - `SceneKit.vehicles?: VehicleLook[]` with `{ body: string; trim: string }`; lane customers are drawn as vehicles facing their direction.
 
-- [ ] **Step 1:** Failing tests: `whileFree` is never picked when all slots are taken or the section is closed; lane customers never leave lane tiles and walkers never enter them, checked every tick for 5 minutes; none appear while the section is closed; normal arrivals are the same with and without a closed-section archetype for the same seed; a lane customer who gives up drives to `end` and the next one moves up; made-to-order items owed to them are discarded; old saves without `spawnTicks` or `scored` load; a visit scored happy that later gives up leaves `visits.happy` and `visits.done` at one each and `visits.lost` at zero; nobody in a `patient` line gives up; unreachable `start`, `end`, queue or slot on the lane is refused.
+- [ ] **Step 1:** Failing tests: `whileFree` is never picked when all slots are taken or the section is closed; lane customers never leave lane tiles and walkers never enter them, checked every tick for 5 minutes; none appear while the section is closed; normal arrivals are the same with and without a closed-section archetype for the same seed; a lane customer who gives up drives to `end` and the next one moves up; made-to-order items owed to them are discarded; a world using every new feature still parses with an exact copy of today's `worldSchema`; a visit scored happy that later gives up leaves `visits.happy` and `visits.done` at one each and `visits.lost` at zero; nobody in a `patient` line gives up; unreachable `start`, `end`, queue or slot on the lane is refused.
 - [ ] **Step 2:** Implement and pass. Commit `feat(engine): optional stops and customers on a lane`.
 
 ### Task 8: Walk-in restaurant
