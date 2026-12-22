@@ -161,6 +161,7 @@ export const sceneKit: SceneKit = {
   staff: [
     look('#f2c9a5', '#6b3f2a', TERRACOTTA, COCOA, 'cap', CREAM),
     look('#5f3b28', '#17110f', '#e9b949', COCOA, 'long', CREAM),
+    look('#d79a6c', '#3a2418', '#3f6ea8', '#2f3b52', 'short', '#9fd8c5'),
   ],
   customers: [
     look('#f2c9a5', '#8a5a34', '#5b7db1', '#39424e', 'short'),

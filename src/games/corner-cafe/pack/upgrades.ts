@@ -8,8 +8,16 @@ export const upgrades: PackInput['upgrades'] = [
     costs: [60, 140], requires: afterFirst, effects: [{ kind: 'stat', stat: 'playerSpeed', add: 15 }],
   },
   {
-    id: 'barista', label: 'Hire a barista', description: 'Makes drinks and refills the machines.', icon: '☕',
+    id: 'barista', label: 'Hire a barista', description: 'Makes the drinks for you and keeps the machines full.', icon: '☕',
     costs: [150], requires: afterFirst, effects: [{ kind: 'hire', role: 'barista', at: { x: 6, y: 3 } }],
+  },
+  {
+    id: 'cashier', label: 'Hire a cashier', description: 'Takes orders at the counter for you.', icon: '🧾',
+    costs: [140], requires: afterFirst, effects: [{ kind: 'hire', role: 'cashier', at: { x: 3, y: 3 } }],
+  },
+  {
+    id: 'server', label: 'Hire a waitress', description: 'Brings drinks to customers, hands over takeaway and clears tables for you.', icon: '🍽️',
+    costs: [200], requires: afterFirst, effects: [{ kind: 'hire', role: 'server', at: { x: 10, y: 3 } }],
   },
   {
     id: 'sign', label: 'Street sign', description: 'More people stop by.', icon: '🪧',
@@ -18,10 +26,6 @@ export const upgrades: PackInput['upgrades'] = [
   {
     id: 'machine2', label: 'Second machine', description: 'Two drinks at the same time.', icon: '⚙️',
     costs: [160], requires: { upgrades: ['barista'] }, effects: [{ kind: 'unlockFacility', facility: 'machine2' }],
-  },
-  {
-    id: 'server', label: 'Hire a server', description: 'Hands out orders and clears tables.', icon: '🍽️',
-    costs: [200], requires: { upgrades: ['barista'] }, effects: [{ kind: 'hire', role: 'server', at: { x: 10, y: 3 } }],
   },
   {
     id: 'tables', label: 'Two more tables', description: 'Room for more people to sit down.', icon: '🪑',

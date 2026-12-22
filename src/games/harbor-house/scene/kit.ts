@@ -7,6 +7,8 @@ const TEAL = '#1f8a83'
 const NAVY = '#27406b'
 const BRASS = '#d9a441'
 const LINEN = '#fdf8ee'
+const WICKER = '#dcb06a'
+const WICKER_DARK = '#b07f3f'
 
 /** Parts that never change, drawn as one. */
 const solid = (...parts: Mesh[]) => fuse(parts)
@@ -62,6 +64,27 @@ const closet: PropBuilder = ({ h }) => {
   return { object: solid(box(TIMBER, [0.12, 1.25, h * 0.96], [-0.4, 0, 0]), ...shelves) }
 }
 
+/** A wicker laundry basket, lid propped open, with sheets piled in and hanging over the front. */
+const hamper: PropBuilder = () => {
+  const lid = box(WICKER, [0.86, 0.46, 0.06], [0, 0.56, -0.32])
+  lid.rotation.x = -0.25
+  const drape = box(LINEN, [0.36, 0.36, 0.05], [-0.14, 0.28, 0.33])
+  drape.rotation.z = 0.08
+  return {
+    object: solid(
+      box(WICKER, [0.8, 0.56, 0.6]),
+      ...[0.08, 0.24, 0.4].map((y) => box(WICKER_DARK, [0.83, 0.05, 0.63], [0, y, 0])),
+      box(WICKER_DARK, [0.88, 0.07, 0.68], [0, 0.54, 0]),
+      lid,
+      ball(LINEN, 0.24, [-0.15, 0.62, 0.04], 0.6),
+      ball('#bfe3df', 0.2, [0.18, 0.63, -0.04], 0.65),
+      ball(LINEN, 0.15, [0.16, 0.66, 0.16], 0.6),
+      box(LINEN, [0.36, 0.05, 0.26], [-0.14, 0.61, 0.22]),
+      drape,
+    ),
+  }
+}
+
 const plant: PropBuilder = () => ({
   object: solid(
     cylinder('#e2725b', 0.18, 0.32, [0, 0, 0], 0.24),
@@ -112,7 +135,7 @@ export const sceneKit: SceneKit = {
   zoneFloor: ['#d9e8c4', '#cde0b5'],
   wall: '#8fbdb9',
   wallTop: '#fbf4e6',
-  props: { bed, desk, closet, plant, bench, rug },
+  props: { bed, desk, closet, hamper, plant, bench, rug },
   player: look('#e8b48c', '#5a3422', '#e2725b', NAVY, 'bun', LINEN),
   staff: [
     look('#8d5a3b', '#2b1c16', TEAL, '#33475f', 'short', LINEN),

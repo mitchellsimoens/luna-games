@@ -37,6 +37,10 @@ export const harborHouseInput: PackInput = {
       id: 'closet', label: 'Sheet closet', icon: '🧺', prop: 'closet', at: { x: 1, y: 7 }, size: { w: 1, h: 2 },
       work: { x: 2, y: 7 }, stock: [{ item: 'linen', capacity: 1, infinite: true }], prefill: 'linen',
     },
+    {
+      // Between two bedroom doors, against the wall, so the hall stays open.
+      id: 'hamper', label: 'Hamper', icon: '🧺', prop: 'hamper', at: { x: 8, y: 5 }, work: { x: 8, y: 6 }, takesBack: ['linen'],
+    },
     room(1, 1, 1, true),
     room(2, 5, 1, true),
     room(3, 9, 1, false),
@@ -77,12 +81,14 @@ export const harborHouseInput: PackInput = {
     { id: 'happy20', label: 'Send home 20 happy guests', counter: 'visits.happy', target: 20, reward: 60 },
     { id: 'room5', label: 'Open Room 5', counter: 'buy.room5', target: 1, reward: 60 },
     { id: 'happy50', label: 'Send home 50 happy guests', counter: 'visits.happy', target: 50, reward: 100 },
+    { id: 'happy100', label: 'Send home 100 happy guests', counter: 'visits.happy', target: 100, reward: 150 },
   ],
   tips: [
     { id: 'move', text: 'Drag anywhere to walk. On a keyboard, use the arrow keys.', counter: 'moved', until: 3 },
     { id: 'checkIn', text: 'A guest is coming! Stand behind the front desk to check them in.', counter: 'task.checkIn', until: 1, facility: 'desk' },
     { id: 'clean', text: 'When a guest leaves, pick up clean sheets here, then stand by the bed.', counter: 'task.cleanRoom', until: 1, facility: 'closet' },
     { id: 'buy', text: 'You have coins to spend! Open Upgrades.', counter: 'bought', until: 1 },
+    { id: 'putBack', text: 'Too many sheets? Stop at the hamper to put them back.', counter: 'putBack', until: 1, facility: 'hamper' },
   ],
 }
 

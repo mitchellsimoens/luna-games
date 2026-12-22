@@ -75,16 +75,22 @@ export const cornerCafeInput: PackInput = {
   ],
   roles: [
     { id: 'barista', label: 'Barista', icon: '☕', skills: ['make', 'stock'], tilesPerMinute: 130, carry: 3, look: 0 },
-    { id: 'server', label: 'Server', icon: '🍽️', skills: ['serve'], tilesPerMinute: 140, carry: 2, look: 1 },
+    { id: 'server', label: 'Waitress', icon: '🍽️', skills: ['serve'], tilesPerMinute: 140, carry: 2, look: 1 },
+    { id: 'cashier', label: 'Cashier', icon: '🧾', skills: ['counter'], tilesPerMinute: 130, carry: 1, look: 2 },
   ],
   upgrades,
   goals: [
     { id: 'firstOrder', label: 'Serve your first customer', counter: 'visits.done', target: 1, reward: 10 },
     { id: 'happy5', label: 'Make 5 customers happy', counter: 'visits.happy', target: 5, reward: 20 },
     { id: 'hire', label: 'Hire a barista', counter: 'buy.barista', target: 1, reward: 20 },
+    { id: 'hireCashier', label: 'Hire a cashier', counter: 'buy.cashier', target: 1, reward: 20 },
+    { id: 'hireWaitress', label: 'Hire a waitress', counter: 'buy.server', target: 1, reward: 20 },
     { id: 'happy20', label: 'Make 20 customers happy', counter: 'visits.happy', target: 20, reward: 50 },
     { id: 'tables', label: 'Add two more tables', counter: 'buy.tables', target: 1, reward: 40 },
     { id: 'happy50', label: 'Make 50 customers happy', counter: 'visits.happy', target: 50, reward: 80 },
+    { id: 'team', label: 'Hire the whole team', counter: 'hired', target: 3, reward: 60 },
+    { id: 'happy100', label: 'Make 100 customers happy', counter: 'visits.happy', target: 100, reward: 120 },
+    { id: 'happy200', label: 'Make 200 customers happy', counter: 'visits.happy', target: 200, reward: 200 },
   ],
   tips: [
     { id: 'order', text: 'Stand behind the counter to take an order.', counter: 'task.takeOrder', until: 1, facility: 'counter' },
@@ -96,4 +102,4 @@ export const cornerCafeInput: PackInput = {
 export const loadCornerCafe = () => loadPack(cornerCafeInput)
 
 /** A sensible buying order, used to check pacing without a person playing. */
-export const samplePlan = ['shoes', 'barista', 'sign', 'machine2', 'server', 'tables', 'sign', 'shoes']
+export const samplePlan = ['shoes', 'barista', 'sign', 'cashier', 'machine2', 'server', 'tables', 'sign', 'shoes']

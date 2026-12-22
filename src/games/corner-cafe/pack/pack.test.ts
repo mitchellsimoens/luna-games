@@ -1,5 +1,7 @@
 // @vitest-environment node
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
+import { saveFile, type SavedGame } from '../../../../tests/saves/files'
 import {
   checkInvariants,
   createSim,
@@ -7,6 +9,7 @@ import {
   nextCommands,
   parseWorld,
   soak,
+  TICKS_PER_SECOND,
   type PackInput,
   type SimEvent,
   type World,
@@ -14,6 +17,7 @@ import {
 import { cornerCafeInput, loadCornerCafe, samplePlan } from './pack'
 
 const pack = loadCornerCafe()
+const MINUTE = 60 * TICKS_PER_SECOND
 const policy = { shoppingList: [], works: true }
 const slotsOf = (w: World, prefix: string) => w.facilities.filter((f) => f.id.startsWith(prefix)).flatMap((f) => f.slots)
 
@@ -130,8 +134,55 @@ describe('Corner Café (PRD §10 scenarios)', () => {
     again.step(200)
     expect(again.snapshot().ledger.filter((e) => e.id === id)).toHaveLength(1)
   })
-  it('every goal can be finished', () => {
-    const w = soak(pack, { seed: 2, ticks: 20 * 60 * 20, policy: { ...policy, shoppingList: samplePlan } })
-    expect(w.goalsDone).toHaveLength(pack.goals.length)
+  it('every goal can be finished within 40 minutes', () => {
+    const w = soak(pack, { seed: 2, ticks: 40 * MINUTE, policy: { ...policy, shoppingList: samplePlan } })
+    expect(pack.goals.filter((g) => !w.goalsDone.includes(g.id)).map((g) => g.id)).toEqual([])
+  }, 30_000)
+})
+
+describe('the café team', () => {
+  const upgrade = (id: string) => pack.upgrades.find((u) => u.id === id)!
+  const HIRES = ['barista', 'cashier', 'server']
+
+  it('the cashier only takes orders', () => {
+    expect(pack.roles.find((r) => r.id === 'cashier')?.skills).toEqual(['counter'])
+  })
+  it.each(HIRES)('%s can be hired straight after the first customer', (id) => {
+    expect(upgrade(id).requires).toEqual({ upgrades: [], counters: { 'visits.done': 1 } })
+  })
+  it('the player only ever reads "waitress", never "server"', () => {
+    expect(pack.roles.find((r) => r.id === 'server')!.label).toBe('Waitress')
+    expect(upgrade('server').label).toMatch(/waitress/i)
+    const { label, description } = upgrade('server')
+    expect([label, description, ...pack.goals.map((g) => g.label)].join()).not.toMatch(/server/i)
+  })
+  it('with all three hired, customers are served while the player stands still', () => {
+    const input = structuredClone(cornerCafeInput) as PackInput
+    input.currency.initial = 5000
+    const rich = loadPack(input)
+    const start = play(rich, served(1)).world
+    const sim = createSim(rich, 1, start)
+    sim.enqueue({ type: 'steer', x: 0, y: 0 })
+    for (const upgradeId of HIRES) sim.enqueue({ type: 'buy', upgradeId, level: 0 })
+    sim.step()
+    expect(sim.snapshot().counters.hired).toBe(3)
+    const before = sim.snapshot().counters['visits.done']
+    sim.step(5 * MINUTE)
+    expect(sim.snapshot().counters['visits.done'] - before).toBeGreaterThanOrEqual(10)
+  })
+  it('keeps every goal id that saves may already hold', () => {
+    const ids = pack.goals.map((g) => g.id)
+    expect(ids).toEqual(expect.arrayContaining(['firstOrder', 'happy5', 'hire', 'happy20', 'tables', 'happy50']))
+    expect(ids).toEqual(expect.arrayContaining(['hireCashier', 'hireWaitress', 'team', 'happy100', 'happy200']))
+  })
+  it('an old save that already met new goals finishes them at once and is paid once', () => {
+    const { world } = JSON.parse(readFileSync(saveFile(pack.id, 't16800'), 'utf8')) as SavedGame
+    const counters = { ...world.counters, 'visits.happy': 250 }
+    const sim = createSim(pack, world.seed, parseWorld({ ...world, counters }, pack))
+    const done = sim.step().flatMap((e) => (e.type === 'goalDone' ? [e.goalId] : []))
+    expect(done.sort()).toEqual(['happy100', 'happy200', 'hireWaitress'])
+    const rewards = pack.goals.filter((g) => done.includes(g.id)).reduce((n, g) => n + (g.reward ?? 0), 0)
+    expect(sim.snapshot().wallet).toBe(world.wallet + rewards)
+    expect(sim.step(20).filter((e) => e.type === 'goalDone')).toEqual([])
   })
 })

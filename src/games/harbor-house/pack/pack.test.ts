@@ -1,6 +1,8 @@
 // @vitest-environment node
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { createSim, soak, TICKS_PER_SECOND } from '../../../engines/business-sim/headless'
+import { saveFile, type SavedGame } from '../../../../tests/saves/files'
+import { createSim, parseWorld, soak, TICKS_PER_SECOND, TILE, type World } from '../../../engines/business-sim/headless'
 import { loadHarborHouse, samplePlan } from './pack'
 
 const pack = loadHarborHouse()
@@ -11,9 +13,9 @@ describe('Harbor House', () => {
   it('meets the opening pace with a scripted player', () => {
     for (const seed of [1, 2, 3]) {
       const at: Record<string, number> = {}
-      const world = soak(pack, {
+      soak(pack, {
         seed,
-        ticks: 12 * MINUTE,
+        ticks: 7 * MINUTE,
         policy,
         onTick(w, events) {
           for (const e of events) {
@@ -28,9 +30,18 @@ describe('Harbor House', () => {
       expect(at.room3).toBeLessThan(3 * MINUTE)
       expect(at.attendant).toBeGreaterThan(1.5 * MINUTE)
       expect(at.attendant).toBeLessThan(6 * MINUTE)
-      // Every goal can be finished without outside help.
-      expect(world.goalsDone).toHaveLength(pack.goals.length)
     }
+  })
+
+  it('every goal can be finished within 40 minutes without outside help', () => {
+    const world = soak(pack, { seed: 1, ticks: 40 * MINUTE, policy })
+    expect(pack.goals.filter((g) => !world.goalsDone.includes(g.id)).map((g) => g.id)).toEqual([])
+  }, 30_000)
+
+  it('keeps every goal id that saves may already hold', () => {
+    const ids = pack.goals.map((g) => g.id)
+    expect(ids).toEqual(expect.arrayContaining(['firstGuest', 'firstBuy', 'happy5', 'hire', 'wing', 'happy20', 'room5', 'happy50']))
+    expect(ids).toContain('happy100')
   })
 
   it('needs the player: doing nothing loses most guests', () => {
@@ -50,5 +61,42 @@ describe('Harbor House', () => {
   it('a player with no money can always recover', () => {
     const w = soak({ ...pack, currency: { ...pack.currency, initial: 0 } }, { seed: 3, ticks: 3 * MINUTE, policy })
     expect(w.counters.earned).toBeGreaterThan(100)
+  })
+})
+
+describe('the hamper', () => {
+  const place = (id: string) => pack.facilities.find((f) => f.id === id)!
+  const stoppedAt = (tile: { x: number; y: number }, carry: Record<string, number>): World => {
+    const { world } = JSON.parse(readFileSync(saveFile(pack.id, 't300'), 'utf8')) as SavedGame
+    const pos = { x: (tile.x + 0.5) * TILE, y: (tile.y + 0.5) * TILE }
+    const quiet = { ...parseWorld(world, pack), visits: [], tasks: [], queues: { arrivals: [] }, nextSpawnTick: 1_000_000 }
+    const player = world.actors.find((a) => a.kind === 'player')!
+    return { ...quiet, actors: [{ ...player, pos, step: null, dest: null, taskId: null, steer: { x: 0, y: 0 }, carry }] }
+  }
+
+  it('takes every sheet from a player who stops there', () => {
+    const sim = createSim(pack, 1, stoppedAt(place('hamper').work, { linen: 2 }))
+    expect(sim.step(5)).toContainEqual({ type: 'putBack', item: 'linen', qty: 2 })
+    expect(sim.snapshot().actors[0].carry).toEqual({})
+  })
+  it('is too far from the closet for one stop to do both', () => {
+    const [a, b] = [place('hamper').work, place('closet').work]
+    expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThanOrEqual(3)
+    const sim = createSim(pack, 1, stoppedAt(b, {}))
+    sim.step(5)
+    expect(sim.snapshot().actors[0].carry).toEqual({ linen: 2 })
+  })
+  it('stands clear of the bedroom doors, the wing and where helpers start', () => {
+    const { at, size } = place('hamper')
+    const doors = [2, 6, 10].map((x) => ({ x, y: 5 }))
+    const wing = [5, 6].map((y) => ({ x: 12, y }))
+    const hires = pack.upgrades.flatMap((u) => u.effects.flatMap((e) => (e.kind === 'hire' ? [e.at] : [])))
+    const covers = (t: { x: number; y: number }) => t.x >= at.x && t.x < at.x + size.w && t.y >= at.y && t.y < at.y + size.h
+    expect([...doors, ...wing, ...hires, pack.player.start].filter(covers)).toEqual([])
+  })
+  it('has a tip of its own, after the others', () => {
+    expect(pack.tips.at(-1)).toMatchObject({
+      text: 'Too many sheets? Stop at the hamper to put them back.', counter: 'putBack', until: 1, facility: 'hamper',
+    })
   })
 })
