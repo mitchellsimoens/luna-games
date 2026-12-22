@@ -48,4 +48,23 @@ export const upgrades: PackInput['upgrades'] = [
     costs: [320], requires: { upgrades: ['wing'] },
     effects: [{ kind: 'unlockFacility', facility: 'room5' }, { kind: 'stat', stat: 'arrivals', add: 25 }],
   },
+  {
+    id: 'east', label: 'East rooms', description: 'A new hall past the garden wing, with Room 6 ready to use.', icon: '🌅',
+    costs: [420], requires: { upgrades: ['wing'] },
+    effects: [
+      { kind: 'openZone', zone: 'east' },
+      { kind: 'unlockFacility', facility: 'room6' },
+      { kind: 'stat', stat: 'arrivals', add: 25 },
+    ],
+  },
+  {
+    id: 'room7', label: 'Room 7', description: 'Another room in the east hall.', icon: '🛏️',
+    costs: [380], requires: { upgrades: ['east'] },
+    effects: [{ kind: 'unlockFacility', facility: 'room7' }, { kind: 'stat', stat: 'arrivals', add: 25 }],
+  },
+  {
+    id: 'room8', label: 'Room 8', description: 'A quiet room at the end of the east hall.', icon: '🌙',
+    costs: [440], requires: { upgrades: ['east'] },
+    effects: [{ kind: 'unlockFacility', facility: 'room8' }, { kind: 'stat', stat: 'arrivals', add: 25 }],
+  },
 ]

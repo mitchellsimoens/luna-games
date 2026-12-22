@@ -26,7 +26,7 @@ export const cornerCafeInput: PackInput = {
   currency: { label: 'coins', icon: '💰', initial: 10 },
   map,
   player: { start: { x: 6, y: 5 }, tilesPerMinute: 180, carry: 3, skills: ['counter', 'make', 'serve', 'stock'] },
-  arrivals: { everyTicks: 10 * SECOND, firstTick: 1 * SECOND, maxCustomers: 14 },
+  arrivals: { everyTicks: 10 * SECOND, firstTick: 1 * SECOND, maxCustomers: 20 },
   items: [
     { id: 'coffeeMix', label: 'Coffee beans', icon: '🫘' },
     { id: 'cocoaMix', label: 'Cocoa powder', icon: '🍫' },
@@ -54,6 +54,10 @@ export const cornerCafeInput: PackInput = {
     table(2, 10, 7, -1, true),
     table(3, 6, 9, 1, false),
     table(4, 10, 9, -1, false),
+    table(5, 14, 7, 1, false),
+    table(6, 18, 7, -1, false),
+    table(7, 14, 9, 1, false),
+    table(8, 18, 9, -1, false),
   ],
   queues: [
     { id: 'counter', label: 'Order line', slots: [{ x: 3, y: 5 }, { x: 3, y: 6 }, { x: 3, y: 7 }, { x: 3, y: 8 }, { x: 2, y: 8 }] },
@@ -89,6 +93,7 @@ export const cornerCafeInput: PackInput = {
     { id: 'tables', label: 'Add two more tables', counter: 'buy.tables', target: 1, reward: 40 },
     { id: 'happy50', label: 'Make 50 customers happy', counter: 'visits.happy', target: 50, reward: 80 },
     { id: 'team', label: 'Hire the whole team', counter: 'hired', target: 3, reward: 60 },
+    { id: 'dining', label: 'Open the bigger dining room', counter: 'buy.dining', target: 1, reward: 80 },
     { id: 'happy100', label: 'Make 100 customers happy', counter: 'visits.happy', target: 100, reward: 120 },
     { id: 'happy200', label: 'Make 200 customers happy', counter: 'visits.happy', target: 200, reward: 200 },
   ],
@@ -102,4 +107,4 @@ export const cornerCafeInput: PackInput = {
 export const loadCornerCafe = () => loadPack(cornerCafeInput)
 
 /** A sensible buying order, used to check pacing without a person playing. */
-export const samplePlan = ['shoes', 'barista', 'sign', 'cashier', 'machine2', 'server', 'tables', 'sign', 'shoes']
+export const samplePlan = ['shoes', 'barista', 'sign', 'cashier', 'machine2', 'server', 'tables', 'sign', 'shoes', 'dining']

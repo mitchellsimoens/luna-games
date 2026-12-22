@@ -32,4 +32,13 @@ export const upgrades: PackInput['upgrades'] = [
     costs: [180], requires: { counters: { 'visits.happy': 10 } },
     effects: [{ kind: 'unlockFacility', facility: 'table3' }, { kind: 'unlockFacility', facility: 'table4' }],
   },
+  {
+    id: 'dining', label: 'Bigger dining room', description: 'A whole new room with four more tables. Many more people stop by.', icon: '🍰',
+    costs: [380], requires: { upgrades: ['tables'] },
+    effects: [
+      { kind: 'openZone', zone: 'dining' },
+      ...['table5', 'table6', 'table7', 'table8'].map((facility) => ({ kind: 'unlockFacility' as const, facility })),
+      { kind: 'stat', stat: 'arrivals', add: 120 },
+    ],
+  },
 ]

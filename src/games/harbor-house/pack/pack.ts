@@ -26,7 +26,7 @@ export const harborHouseInput: PackInput = {
   currency: { label: 'coins', icon: '💰', initial: 40 },
   map,
   player: { start: { x: 9, y: 6 }, tilesPerMinute: 180, carry: 2, skills: ['welcome', 'clean'] },
-  arrivals: { everyTicks: 17 * SECOND, firstTick: 1 * SECOND, maxCustomers: 14 },
+  arrivals: { everyTicks: 17 * SECOND, firstTick: 1 * SECOND, maxCustomers: 20 },
   items: [{ id: 'linen', label: 'Clean sheets', icon: '🧺' }],
   facilities: [
     {
@@ -46,6 +46,9 @@ export const harborHouseInput: PackInput = {
     room(3, 9, 1, false),
     room(4, 13, 1, false),
     { ...room(5, 15, 8, false), work: { x: 14, y: 8 }, slots: [{ x: 14, y: 9 }] },
+    room(6, 17, 1, false),
+    room(7, 21, 1, false),
+    { ...room(8, 23, 8, false), work: { x: 22, y: 8 }, slots: [{ x: 22, y: 9 }] },
   ],
   queues: [
     {
@@ -81,6 +84,7 @@ export const harborHouseInput: PackInput = {
     { id: 'happy20', label: 'Send home 20 happy guests', counter: 'visits.happy', target: 20, reward: 60 },
     { id: 'room5', label: 'Open Room 5', counter: 'buy.room5', target: 1, reward: 60 },
     { id: 'happy50', label: 'Send home 50 happy guests', counter: 'visits.happy', target: 50, reward: 100 },
+    { id: 'east', label: 'Open the east rooms', counter: 'buy.east', target: 1, reward: 80 },
     { id: 'happy100', label: 'Send home 100 happy guests', counter: 'visits.happy', target: 100, reward: 150 },
   ],
   tips: [
@@ -107,4 +111,4 @@ function stay(ticks: number, price: number): PackInput['archetypes'][number]['st
 export const loadHarborHouse = () => loadPack(harborHouseInput)
 
 /** A sensible buying order, used to check pacing without a person playing. */
-export const samplePlan = ['room3', 'attendant', 'shoes', 'training', 'wing', 'basket', 'host', 'room5', 'shoes', 'training']
+export const samplePlan = ['room3', 'attendant', 'shoes', 'training', 'wing', 'basket', 'host', 'room5', 'shoes', 'east', 'training', 'room7', 'room8', 'shoes']

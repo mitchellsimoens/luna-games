@@ -40,7 +40,11 @@ describe('the garden wing', () => {
   ])('leaves exactly the same tiles to walk on when %s', (_name, open, expected) => {
     const { width, walkable } = buildGrid(loadHarborHouse(), open)
     const marks = walkable.map((w) => (w ? 'o' : 'x')).join('')
-    expect(marks.match(new RegExp(`.{${width}}`, 'g'))).toEqual(expected)
+    const rows = marks.match(new RegExp(`.{${width}}`, 'g'))!
+    // Sections added since then lie to the right or below, and are closed here.
+    const size = expected[0].length
+    expect(rows.slice(0, expected.length).map((r) => r.slice(0, size))).toEqual(expected)
+    expect(rows.map((r, y) => (y < expected.length ? r.slice(size) : r)).join('')).not.toContain('o')
   })
 })
 

@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
+import { minutesToFirstUse } from '../../../../tests/packs/firstUse'
 import { saveFile, type SavedGame } from '../../../../tests/saves/files'
 import {
   checkInvariants,
@@ -184,5 +185,27 @@ describe('the café team', () => {
     const rewards = pack.goals.filter((g) => done.includes(g.id)).reduce((n, g) => n + (g.reward ?? 0), 0)
     expect(sim.snapshot().wallet).toBe(world.wallet + rewards)
     expect(sim.step(20).filter((e) => e.type === 'goalDone')).toEqual([])
+  })
+})
+
+describe('the bigger dining room', () => {
+  const NEW = ['table5', 'table6', 'table7', 'table8']
+  const upgrade = pack.upgrades.find((u) => u.id === 'dining')
+
+  it('opens with all four tables', () => {
+    const opened = upgrade!.effects.flatMap((e) => (e.kind === 'unlockFacility' ? [e.facility] : []))
+    expect(upgrade!.effects).toContainEqual({ kind: 'openZone', zone: 'dining' })
+    expect(opened).toEqual(NEW)
+  })
+  it('comes after the first four tables, so customers still fill those first', () => {
+    const tables = pack.facilities.filter((f) => f.tags.includes('table')).map((f) => f.id)
+    expect(tables).toEqual([1, 2, 3, 4, 5, 6, 7, 8].map((n) => `table${n}`))
+  })
+  it.each([1, 2, 3])('has a customer at each new table within 10 minutes of buying it (seed %i)', (seed) => {
+    const waits = minutesToFirstUse(pack, NEW, samplePlan, seed, 35)
+    for (const id of NEW) expect(waits[id], id).toBeLessThan(10)
+  }, 30_000)
+  it('has a goal', () => {
+    expect(pack.goals.find((g) => g.id === 'dining')).toMatchObject({ counter: 'buy.dining', target: 1 })
   })
 })

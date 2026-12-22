@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
+import { minutesToFirstUse } from '../../../../tests/packs/firstUse'
 import { saveFile, type SavedGame } from '../../../../tests/saves/files'
 import { createSim, parseWorld, soak, TICKS_PER_SECOND, TILE, type World } from '../../../engines/business-sim/headless'
 import { loadHarborHouse, samplePlan } from './pack'
@@ -61,6 +62,32 @@ describe('Harbor House', () => {
   it('a player with no money can always recover', () => {
     const w = soak({ ...pack, currency: { ...pack.currency, initial: 0 } }, { seed: 3, ticks: 3 * MINUTE, policy })
     expect(w.counters.earned).toBeGreaterThan(100)
+  })
+})
+
+describe('the east rooms', () => {
+  const NEW = ['room6', 'room7', 'room8']
+  const upgrade = (id: string) => pack.upgrades.find((u) => u.id === id)!
+  const opens = (id: string) => upgrade(id).effects.flatMap((e) => (e.kind === 'unlockFacility' ? [e.facility] : []))
+
+  it('open through the garden wing with one room ready, and two more to buy', () => {
+    expect(upgrade('east').requires.upgrades).toEqual(['wing'])
+    expect(NEW.filter((id) => opens('east').includes(id))).toEqual(['room6'])
+    for (const id of ['room7', 'room8']) {
+      expect(upgrade(id).requires.upgrades).toEqual(['east'])
+      expect(opens(id)).toEqual([id])
+    }
+  })
+  it('come after the first five, so guests still fill those first', () => {
+    const rooms = pack.facilities.filter((f) => f.tags.includes('room')).map((f) => f.id)
+    expect(rooms).toEqual([1, 2, 3, 4, 5, 6, 7, 8].map((n) => `room${n}`))
+  })
+  it.each([1, 2, 3])('have a guest asleep in each within 10 minutes of buying it (seed %i)', (seed) => {
+    const waits = minutesToFirstUse(pack, NEW, samplePlan, seed, 35)
+    for (const id of NEW) expect(waits[id], id).toBeLessThan(10)
+  }, 30_000)
+  it('have a goal', () => {
+    expect(pack.goals.find((g) => g.id === 'east')).toMatchObject({ counter: 'buy.east', target: 1 })
   })
 })
 

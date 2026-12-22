@@ -153,7 +153,7 @@ export const sceneKit: SceneKit = {
   background: '#f3dcc0',
   floor: ['#f8ead2', '#efdcbd'],
   floorAlt: ['#d8ddd6', '#cbd2ca'],
-  zoneFloor: ['#f8ead2', '#efdcbd'],
+  zoneFloor: ['#f6ddcf', '#edccbb'],
   wall: '#dc8a68',
   wallTop: '#fffaf0',
   ground: '#b9c988',
