@@ -7,6 +7,8 @@ export interface Tile {
 export type Point = Tile
 
 export const TILE = 1000
+/** How close the player must be to a work spot. Staff walk all the way. */
+export const REACH = 750
 export const TICKS_PER_SECOND = 20
 
 export type Counts = Record<string, number>

@@ -178,6 +178,15 @@ describe('GameController', () => {
     controller.replaceWorld(null)
     expect(controller.current()).toMatchObject({ tick: 0, wallet: 100, goalsDone: [] })
   })
+  it('does not claim to have kept a save when there was no space for it', async () => {
+    const memory = memoryStore({ ...worldAt(50), wallet: -5 })
+    const full = { setAside: () => false, setSpare: () => false }
+    const { controller } = make({ store: { ...memory.store, ...full } })
+    await controller.start(canvas)
+    expect(controller.getState().toasts[0].text).toBe('We couldn’t open your old game, so here’s a new one.')
+    controller.saveNow()
+    expect(memory.data.main).toMatchObject({ wallet: -5 })
+  })
   it.each([
     ['starting over', () => null],
     ['opening a file', () => worldAt(10, 5)],

@@ -1,5 +1,5 @@
-import { distanceField, tileIndex, type Grid } from '../core/grid'
-import type { Tile } from '../core/types'
+import { distanceField, distanceSquared, tileCentre, tileIndex, type Grid } from '../core/grid'
+import { REACH, type Tile } from '../core/types'
 import { buildGrid } from './packGrid'
 import { packSchema, type ArchetypeDef, type Pack } from './schema'
 
@@ -76,6 +76,12 @@ function badReferences(pack: Pack): string[] {
     for (const item of f.takesBack) {
       if (!has(pack.items, item)) out.push(`facility "${f.id}" takes back unknown item "${item}"`)
       else need(endless(item), `facility "${f.id}" takes back "${item}", which has no endless supply`)
+      // Standing between the two, the player would pick it up and put it back for ever.
+      for (const g of pack.facilities)
+        need(
+          !g.stock.some((s) => s.item === item) || distanceSquared(tileCentre(f.work), tileCentre(g.work)) > (2 * REACH) ** 2,
+          `facility "${f.id}" takes back "${item}" too close to "${g.id}", which hands it out`,
+        )
     }
   }
   for (const t of pack.tasks) {

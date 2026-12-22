@@ -14,7 +14,7 @@ export const worldAt = (ticks: number, seed = 1): World => {
 }
 
 export function memoryStore(main: unknown = null, backup: unknown = null, aside: unknown = null) {
-  const data = { main, backup, aside }
+  const data = { main, backup, aside, spare: null as unknown }
   const put = (slot: keyof typeof data) => (value: unknown) => {
     data[slot] = structuredClone(value)
     return true
@@ -24,8 +24,11 @@ export function memoryStore(main: unknown = null, backup: unknown = null, aside:
     save: put('main'),
     loadBackup: () => data.backup,
     saveBackup: put('backup'),
+    clearBackup: () => void (data.backup = null),
     loadAside: () => data.aside,
     setAside: put('aside'),
+    loadSpare: () => data.spare,
+    setSpare: put('spare'),
   }
   return { data, store }
 }

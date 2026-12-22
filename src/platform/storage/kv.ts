@@ -83,9 +83,9 @@ function failureReason(err: unknown): KvFailure {
     : 'unavailable'
 }
 
-function rawSet(key: string, text: string): KvResult<void> {
+function rawSet(key: string, text: string, keepInMemory: boolean): KvResult<void> {
   if (readOnly.has(key)) {
-    memory.set(key, text)
+    if (keepInMemory) memory.set(key, text)
     setHealthy(false)
     return { ok: false, reason: 'unavailable' }
   }
@@ -95,7 +95,7 @@ function rawSet(key: string, text: string): KvResult<void> {
     if (memory.size === 0) setHealthy(true)
     return { ok: true, value: undefined }
   } catch (err) {
-    memory.set(key, text)
+    if (keepInMemory) memory.set(key, text)
     setHealthy(false)
     return { ok: false, reason: failureReason(err) }
   }
@@ -200,12 +200,18 @@ export function readVersioned<T>(
   }
 }
 
-export function writeVersioned<T>(key: string, version: number, data: T): KvResult<void> {
+/** `keepInMemory: false` means a failed write changes nothing: reading still gives what is in storage. */
+export function writeVersioned<T>(
+  key: string,
+  version: number,
+  data: T,
+  { keepInMemory = true } = {},
+): KvResult<void> {
   let text: string
   try {
     text = JSON.stringify({ schemaVersion: version, data })
   } catch {
     return { ok: false, reason: 'unavailable' }
   }
-  return rawSet(key, text)
+  return rawSet(key, text, keepInMemory)
 }

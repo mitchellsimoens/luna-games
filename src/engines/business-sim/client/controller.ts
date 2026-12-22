@@ -86,7 +86,7 @@ export class GameController {
     if (run !== this.run) return
     if (!mine) return this.set({ phase: 'otherTab' })
 
-    const { world, fromBackup, unreadable } = this.session.open()
+    const { world, fromBackup, unreadable, kept } = this.session.open()
     this.sim = createSim(this.pack, this.options.seed, world ?? undefined)
     this.sim.enqueue({ type: 'steer', x: 0, y: 0 })
     this.previous = this.sim.snapshot()
@@ -102,7 +102,7 @@ export class GameController {
     this.set({ phase: 'playing' })
     this.visibility()
     if (fromBackup) this.toast('🧺', 'We loaded your backup save.')
-    else if (unreadable) this.toast('🧺', 'We couldn’t open your old game, so here’s a new one. We kept the old one safe.')
+    else if (unreadable) this.toast('🧺', `We couldn’t open your old game, so here’s a new one.${kept ? ' We kept the old one safe.' : ''}`)
     this.lastTime = null
     this.frame = requestAnimationFrame(this.loop)
   }

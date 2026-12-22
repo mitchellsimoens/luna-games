@@ -1,6 +1,7 @@
 import type { Pack } from '../content/schema'
 import type { World } from '../core/types'
 import { parseWorld, SaveError } from '../systems/sim'
+import { createSetAside, retired, sameSave } from './setAside'
 
 /**
  * Where saves live. The game supplies this; the engine does not know about storage.
@@ -11,10 +12,14 @@ export interface SaveStore {
   save(world: World): boolean
   loadBackup(): unknown
   saveBackup(world: World): boolean
+  clearBackup(): void
   /** The save that was set aside last, if any. */
   loadAside(): unknown
-  /** Keeps a save this version cannot use, so it is never simply overwritten. */
+  /** Keeps a save this version cannot use, so it is never simply overwritten. A failed write changes nothing. */
   setAside(raw: unknown): boolean
+  /** A second place like it, for when the first holds a game worth keeping. */
+  loadSpare(): unknown
+  setSpare(raw: unknown): boolean
 }
 
 export interface SaveSession {
@@ -22,55 +27,28 @@ export interface SaveSession {
    * The save to play, or null to start fresh. A set-aside save comes back when it was played longer:
    * an older copy of the site may have been unable to read it.
    */
-  open(): { world: World | null; fromBackup: boolean; unreadable: boolean }
-  /** Returns false, writing nothing, when another tab has saved since our last save. */
+  open(): {
+    world: World | null
+    fromBackup: boolean
+    /** The main save could not be used, and no set-aside save came back instead. */
+    unreadable: boolean
+    /** That unusable save now has a place of its own. */
+    kept: boolean
+  }
+  /**
+   * Returns false, writing nothing, when another tab has saved since our last save. While storage is
+   * too full to save safely it writes nothing over the old save, and returns true.
+   */
   save(world: World): boolean
   /** Like `save`, for a game the player chose to begin or load: no set-aside save may replace it later. */
   replace(world: World): boolean
 }
 
-/** The same moment of the same game. */
-function sameSave(a: unknown, b: unknown): boolean {
-  const [x, y] = [a, b] as Array<Partial<World> | null | undefined>
-  return !!x && !!y && x.tick === y.tick && x.seed === y.seed
-}
-
-/**
- * Makes `world`, read from the set-aside save, the main save, and sets `other` aside instead.
- * `other` goes through the backup, so both exist at every moment. If storage is too full, puts
- * everything back and returns false.
- */
-function swapIn(store: SaveStore, world: World, aside: unknown, other: unknown): boolean {
-  if (other === null || other === undefined) {
-    store.save(world)
-    return true
-  }
-  // It came out of this store, so the store can hold it, even if this version cannot play it.
-  const previous = other as World
-  if (!store.saveBackup(previous)) return false
-  if (store.save(world) && store.setAside(previous)) return true
-  store.save(previous)
-  store.setAside(aside)
-  return false
-}
-
-/** Finishes a swap that stopped before its last write: the other game is still in the backup. */
-function finishSwap(store: SaveStore, main: World, aside: unknown): void {
-  if (!sameSave(main, aside)) return
-  const other = store.loadBackup()
-  if (other && !sameSave(main, other)) store.setAside(other)
-}
-
-/** Keeps the set-aside save, but in a wrapper that `open` can never take for a game. */
-function retireAside(store: SaveStore): void {
-  const aside = store.loadAside()
-  if (!aside || (typeof aside === 'object' && 'retired' in aside)) return
-  // If the wrapper does not fit, the player's choice to start again still comes first.
-  if (!store.setAside({ retired: aside })) store.setAside(null)
-}
-
 export function createSaveSession(pack: Pack, store: SaveStore): SaveSession {
   let last: World | null = null
+  /** A main save this version cannot use. Until it has another place, nothing is written over it. */
+  let unusable: unknown = null
+  let backupChecked = false
   const usable = (raw: unknown): World | null => {
     if (raw === null || raw === undefined) return null
     try {
@@ -80,6 +58,13 @@ export function createSaveSession(pack: Pack, store: SaveStore): SaveSession {
       throw err
     }
   }
+  const others = createSetAside(store, usable)
+  /** Whether the main save may be overwritten. Tries again each time until it may. */
+  const mainIsFree = (): boolean => {
+    if (unusable && (others.keepUnusable(unusable) || others.isFull())) unusable = null
+    return !unusable
+  }
+  const backupIsFree = (current: World): boolean => (backupChecked ||= others.emptyBackup(current))
   const overtaken = (): boolean => {
     const stored = store.load()
     return !!last && !!stored && !sameSave(stored, last)
@@ -88,28 +73,36 @@ export function createSaveSession(pack: Pack, store: SaveStore): SaveSession {
     open() {
       const raw = store.load()
       const main = usable(raw)
-      const backup = main ? null : store.loadBackup()
-      const current = main ?? usable(backup)
-      const aside = store.loadAside()
-      const longer = usable(aside)
-      if (longer && (!current || longer.tick > current.tick) && swapIn(store, longer, aside, raw ?? backup)) {
-        last = longer
-        return { world: longer, fromBackup: false, unreadable: false }
-      }
-      if (main) finishSwap(store, main, aside)
-      const unreadable = !main && raw !== null && raw !== undefined
-      if (unreadable) store.setAside(raw)
+      const saved = main ?? usable(store.loadBackup())
+      const best = others.longest()
+      const longer = best && (!saved || best.tick > saved.tick) ? best : null
       last = main
-      return { world: current, fromBackup: !main && current !== null, unreadable }
+      unusable = main ? null : (raw ?? null)
+      backupChecked = false
+      const unreadable = unusable !== null
+      const kept = unreadable && others.keepUnusable(unusable)
+      const free = mainIsFree()
+      let world = saved
+      if (longer && (!main || others.swap(longer, main))) {
+        world = longer
+        if (!main && free) store.save(longer)
+        if (free) last = longer
+      }
+      if (last) backupIsFree(last)
+      const restored = world !== null && world === longer
+      return { world, fromBackup: !main && !restored && world !== null, unreadable: unreadable && !restored, kept }
     },
     replace(world) {
       if (overtaken()) return false
-      retireAside(store)
+      others.retireAll()
+      unusable = retired(unusable)
       return this.save(world)
     },
     save(world) {
       if (overtaken()) return false
-      if (last && last !== world) store.saveBackup(last)
+      // Played in memory for now. The failed write has already told the player that saving is not working.
+      if (!mainIsFree()) return true
+      if (last && last !== world && backupIsFree(last)) store.saveBackup(last)
       store.save(world)
       last = world
       return true

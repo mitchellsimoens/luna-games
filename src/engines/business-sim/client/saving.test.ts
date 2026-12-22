@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
+import type { World } from '../core/types'
 import { SaveError } from '../systems/sim'
 import { createSaveSession, exportText, importText, type SaveStore } from './saveSession'
 import { createTabLock } from './tabLock'
@@ -8,7 +9,7 @@ describe('save session', () => {
   it('starts fresh, then keeps the previous good save as the backup', () => {
     const { data, store } = memoryStore()
     const session = createSaveSession(testPack(), store)
-    expect(session.open()).toEqual({ world: null, fromBackup: false, unreadable: false })
+    expect(session.open()).toEqual({ world: null, fromBackup: false, unreadable: false, kept: false })
     session.save(worldAt(10))
     session.save(worldAt(20))
     expect([(data.main as { tick: number }).tick, (data.backup as { tick: number }).tick]).toEqual([20, 10])
@@ -42,7 +43,7 @@ describe('a save that was set aside', () => {
 
   it('comes back when it was played longer, and the other one is set aside', () => {
     const { data, session, opened } = openWith(short, null, long)
-    expect(opened).toEqual({ world: long, fromBackup: false, unreadable: false })
+    expect(opened).toEqual({ world: long, fromBackup: false, unreadable: false, kept: false })
     expect([data.main, data.aside]).toEqual([long, short])
     expect(session.save(worldAt(510, 7))).toBe(true)
     expect([tickOf(data.main), data.aside]).toEqual([510, short])
@@ -59,12 +60,12 @@ describe('a save that was set aside', () => {
   it('is used when the main save cannot be, and that one is kept', () => {
     const newer = { ...worldAt(900), zones: ['later'] }
     const { data, opened } = openWith(newer, null, long)
-    expect(opened).toEqual({ world: long, fromBackup: false, unreadable: false })
-    expect([data.main, data.aside]).toEqual([long, newer])
+    expect(opened).toEqual({ world: long, fromBackup: false, unreadable: false, kept: true })
+    expect([data.main, data.spare]).toEqual([long, newer])
   })
   it('is used when the main save is gone, keeping the backup it replaces', () => {
     const { data, opened } = openWith(null, short, long)
-    expect(opened).toEqual({ world: long, fromBackup: false, unreadable: false })
+    expect(opened).toEqual({ world: long, fromBackup: false, unreadable: false, kept: false })
     expect([data.main, data.aside]).toEqual([long, short])
   })
 
@@ -86,23 +87,6 @@ describe('a save that was set aside', () => {
     next.save(worldAt(520, 7))
     expect([tickOf(memory.data.main), memory.data.aside]).toEqual([520, short])
   })
-  it.each(WRITES)('keeps both games when storage is too full for %s', (name) => {
-    const memory = memoryStore(short, worldAt(20), long)
-    let full = true
-    const store: SaveStore = {
-      ...memory.store,
-      [name]: (value: never) => {
-        if (!full) return memory.store[name](value)
-        full = false
-        return false
-      },
-    }
-    const session = createSaveSession(testPack(), store)
-    expect(session.open().world).toEqual(short)
-    expect(session.save(worldAt(40))).toBe(true)
-    expect([tickOf(memory.data.main), memory.data.aside]).toEqual([40, long])
-  })
-
   it.each([
     ['usable', worldAt(25, 7)],
     ['made by a newer version', { ...long, zones: ['later'] }],
@@ -111,7 +95,7 @@ describe('a save that was set aside', () => {
     expect(session.replace(worldAt(0, 3))).toBe(true)
     expect(createSaveSession(testPack(), store).open().world).toEqual(worldAt(0, 3))
     // Still there for a grown-up to dig out by hand.
-    expect(JSON.stringify(data.aside)).toContain(JSON.stringify(aside))
+    expect({ ...(data.aside as World), packId: 'test' }).toEqual(aside)
     const kept = structuredClone(data.aside)
     session.replace(worldAt(0, 4))
     expect(data.aside).toEqual(kept)

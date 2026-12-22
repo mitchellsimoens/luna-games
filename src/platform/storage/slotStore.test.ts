@@ -36,6 +36,18 @@ describe('createSlotStore', () => {
     expect(store.setAside({ old: true })).toBe(true)
     expect(store.loadAside()).toEqual({ old: true })
   })
+  it('keeps what was set aside when a newer one does not fit', () => {
+    const store = createSlotStore('g', 'p', schema, 1)
+    store.setAside({ n: 1 })
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('full', 'QuotaExceededError')
+    })
+    expect(store.setAside({ n: 2 })).toBe(false)
+    expect(store.loadAside()).toEqual({ n: 1 })
+    expect(storageStatus.isHealthy()).toBe(false)
+    expect(store.setAside(null)).toBe(true)
+    expect(store.loadAside()).toBeNull()
+  })
   it('says when a save did not reach storage', () => {
     const store = createSlotStore('g', 'p', schema, 1)
     expect([store.save({ n: 1 }), store.saveBackup({ n: 1 })]).toEqual([true, true])
@@ -51,6 +63,7 @@ describe('createSlotStore', () => {
     store.save({ n: 1 })
     store.saveBackup({ n: 1 })
     store.setAside({ old: true })
+    store.setSpare({ old: true })
     bankOnce('g', p.id, 'goal')
     profiles.remove(p.id)
     expect(Object.keys(localStorage).filter((k) => k.endsWith(p.id))).toEqual([])

@@ -1,12 +1,10 @@
 import { distanceSquared, isWalkable, nextTile, sameTile, tileCentre, tileOf, type Grid } from '../core/grid'
-import { TILE, type Actor, type Point, type Tile } from '../core/types'
+import { REACH, TILE, type Actor, type Point, type Tile } from '../core/types'
 import { count, type Ctx } from './context'
 import { moveSpeed } from './stats'
 
 /** Half the width of a steered actor: narrow enough for one-tile doorways. */
 const BODY = 280
-/** How close the player must be to a work spot. Staff walk all the way. */
-export const REACH = 750
 
 export function isAt(a: Actor, t: Tile): boolean {
   const c = tileCentre(t)
