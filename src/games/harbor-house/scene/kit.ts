@@ -1,17 +1,6 @@
-import type { Mesh } from 'three'
-import { ball, box, cylinder, fuse, fuseParts, type PropBuilder, type SceneKit } from '../../../engines/business-sim'
-
-const TIMBER = '#a8704a'
-const TIMBER_DARK = '#7d4f34'
-const TEAL = '#1f8a83'
-const NAVY = '#27406b'
-const BRASS = '#d9a441'
-const LINEN = '#fdf8ee'
-const WICKER = '#dcb06a'
-const WICKER_DARK = '#b07f3f'
-
-/** Parts that never change, drawn as one. */
-const solid = (...parts: Mesh[]) => fuse(parts)
+import { ball, box, cylinder, fuseParts, type PropBuilder, type SceneKit } from '../../../engines/business-sim'
+import { BRASS, CHERRY, IRON, LINEN, NAVY, PANCAKE, PASTA, TEAL, TIMBER, TIMBER_DARK, WICKER, WICKER_DARK, solid } from './palette'
+import { restaurantProps } from './restaurant'
 
 /** A made bed when ready; blankets thrown about when it needs cleaning. */
 const bed: PropBuilder = ({ h }) => {
@@ -132,11 +121,13 @@ export const sceneKit: SceneKit = {
   wallTop: '#fbf4e6',
   ground: '#a5cd94',
   door: TIMBER,
-  props: { bed, desk, closet, hamper, plant, bench, rug },
+  props: { bed, desk, closet, hamper, plant, bench, rug, ...restaurantProps },
   player: look('#e8b48c', '#5a3422', '#e2725b', NAVY, 'bun', LINEN),
   staff: [
     look('#8d5a3b', '#2b1c16', TEAL, '#33475f', 'short', LINEN),
     look('#f2c9a5', '#b5532f', NAVY, '#33475f', 'long', BRASS),
+    look('#d79a6c', '#ffffff', '#ffffff', IRON, 'cap', CHERRY),
+    look('#5f3b28', '#17110f', '#2b2f3a', '#2b2f3a', 'bun', LINEN),
   ],
   customers: [
     look('#f2c9a5', '#d8a04a', '#7a9ed6', '#5d4a3e', 'short'),
@@ -146,5 +137,5 @@ export const sceneKit: SceneKit = {
     look('#f2c9a5', '#c0452e', '#f08a5d', '#3d5a80', 'cap'),
     look('#c98a5e', '#4f7f52', '#fff1d6', '#6b4f3a', 'cap'),
   ],
-  items: { linen: LINEN },
+  items: { linen: LINEN, spaghetti: PASTA, pancakes: PANCAKE },
 }

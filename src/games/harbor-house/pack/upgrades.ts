@@ -1,4 +1,5 @@
 import type { PackInput } from '../../../engines/business-sim/headless'
+import { restaurantPlaces } from './meals'
 
 /** Nothing can be bought before the first guest, so the starting coins do not skip the opening. */
 const afterFirstGuest = { counters: { 'visits.done': 1 } }
@@ -15,8 +16,8 @@ export const upgrades: PackInput['upgrades'] = [
     effects: [{ kind: 'stat', stat: 'playerSpeed', add: 15 }],
   },
   {
-    id: 'attendant', label: 'Hire a room helper', description: 'Cleans rooms for you, all day long.', icon: '🧹',
-    costs: [170], requires: afterFirstGuest,
+    id: 'attendant', label: 'Hire a room helper', description: 'Cleans rooms for you, all day long. You can hire two.', icon: '🧹',
+    costs: [170, 300], requires: afterFirstGuest,
     effects: [{ kind: 'hire', role: 'attendant', at: { x: 3, y: 6 } }],
   },
   {
@@ -66,5 +67,23 @@ export const upgrades: PackInput['upgrades'] = [
     id: 'room8', label: 'Room 8', description: 'A quiet room at the end of the east hall.', icon: '🌙',
     costs: [440], requires: { upgrades: ['east'] },
     effects: [{ kind: 'unlockFacility', facility: 'room8' }, { kind: 'stat', stat: 'arrivals', add: 25 }],
+  },
+  {
+    id: 'restaurant', label: 'Restaurant', description: 'Guests can stay for spaghetti or pancakes before they go home.', icon: '🍽️',
+    costs: [360], requires: { counters: { 'visits.happy': 10 } },
+    effects: [
+      { kind: 'openZone', zone: 'restaurant' },
+      ...restaurantPlaces.map((f) => ({ kind: 'unlockFacility' as const, facility: f.id })),
+    ],
+  },
+  {
+    id: 'cook', label: 'Hire a cook', description: 'Cooks every meal for you.', icon: '🍳',
+    costs: [220], requires: { upgrades: ['restaurant'] },
+    effects: [{ kind: 'hire', role: 'cook', at: { x: 14, y: 13 } }],
+  },
+  {
+    id: 'waiter', label: 'Hire a waiter', description: 'Brings the food and clears the tables for you.', icon: '🍽️',
+    costs: [220], requires: { upgrades: ['restaurant'] },
+    effects: [{ kind: 'hire', role: 'waiter', at: { x: 12, y: 15 } }],
   },
 ]

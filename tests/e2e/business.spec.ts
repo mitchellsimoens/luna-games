@@ -36,7 +36,8 @@ function savedGame(game: Game): Record<string, string> {
 
 /** A hotel that can afford the wing. Room 4 already needs cleaning, so there is work the moment it opens. */
 function hotelReadyToGrow(game: Game): World {
-  const world = soak(game.pack, { seed: 3, ticks: 3000, policy: { shoppingList: ['room3'], works: true } })
+  // Long enough to have made more happy guests than the wing asks for, with some to spare.
+  const world = soak(game.pack, { seed: 3, ticks: 3600, policy: { shoppingList: ['room3'], works: true } })
   return {
     ...world,
     wallet: 500,

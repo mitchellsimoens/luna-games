@@ -3,6 +3,7 @@ import type { PackInput } from '../../../engines/business-sim/headless'
 /**
  *  Three rooms along the top and the lobby bottom left. The garden wing on the right is a section
  *  of its own with two more rooms, joined at the end of the hall. The east rooms lie beyond it.
+ *  The restaurant is reached through the lobby's right wall and widens out below the garden wing.
  */
 export const map: PackInput['map'] = {
   rows: [
@@ -19,7 +20,10 @@ export const map: PackInput['map'] = {
     '#.......#',
     '###..####',
   ],
-  doors: [{ id: 'garden', tiles: [{ x: 13, y: 5 }, { x: 13, y: 6 }] }],
+  doors: [
+    { id: 'garden', tiles: [{ x: 13, y: 5 }, { x: 13, y: 6 }] },
+    { id: 'restaurant', tiles: [{ x: 8, y: 8 }, { x: 8, y: 9 }] },
+  ],
   sections: [
     {
       id: 'wing',
@@ -68,6 +72,34 @@ export const map: PackInput['map'] = {
       decor: [
         { prop: 'plant', at: { x: 7, y: 5 } },
         { prop: 'rug', at: { x: 3, y: 5 }, size: { w: 3, h: 2 }, solid: false },
+      ],
+    },
+    {
+      id: 'restaurant',
+      label: 'Restaurant',
+      icon: '🍽️',
+      at: { x: 8, y: 7 },
+      rows: [
+        '#####',
+        '#...#',
+        '#...#',
+        '#...#',
+        '#...#######',
+        '#.........#',
+        '#.........#',
+        '#.........#',
+        '#.........#',
+        '#.........#',
+        '#.........#',
+        '#.........#',
+        '###########',
+      ],
+      doors: [{ id: 'lobby', tiles: [{ x: 0, y: 1 }, { x: 0, y: 2 }] }],
+      decor: [
+        { prop: 'menuBoard', at: { x: 3, y: 2 } },
+        { prop: 'kitchenTiles', at: { x: 5, y: 5 }, size: { w: 5, h: 2 }, solid: false },
+        { prop: 'diningRug', at: { x: 1, y: 1 }, size: { w: 2, h: 5 }, solid: false },
+        { prop: 'diningRug', at: { x: 4, y: 8 }, size: { w: 3, h: 3 }, solid: false },
       ],
     },
   ],

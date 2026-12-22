@@ -1,5 +1,6 @@
 import { loadPack, type PackInput } from '../../../engines/business-sim/headless'
 import { map } from './map'
+import { afterStay, mealItems, mealTasks, restaurantPlaces } from './meals'
 import { upgrades } from './upgrades'
 
 const SECOND = 20
@@ -25,9 +26,9 @@ export const harborHouseInput: PackInput = {
   words: { customer: 'guest', customers: 'guests' },
   currency: { label: 'coins', icon: '💰', initial: 40 },
   map,
-  player: { start: { x: 9, y: 6 }, tilesPerMinute: 180, carry: 2, skills: ['welcome', 'clean'] },
+  player: { start: { x: 9, y: 6 }, tilesPerMinute: 180, carry: 2, skills: ['welcome', 'clean', 'cook', 'serve'] },
   arrivals: { everyTicks: 17 * SECOND, firstTick: 1 * SECOND, maxCustomers: 20 },
-  items: [{ id: 'linen', label: 'Clean sheets', icon: '🧺' }],
+  items: [{ id: 'linen', label: 'Clean sheets', icon: '🧺' }, ...mealItems],
   facilities: [
     {
       id: 'desk', label: 'Front desk', icon: '🛎️', prop: 'desk', tags: ['desk'],
@@ -49,6 +50,7 @@ export const harborHouseInput: PackInput = {
     room(6, 17, 1, false),
     room(7, 21, 1, false),
     { ...room(8, 23, 8, false), work: { x: 22, y: 8 }, slots: [{ x: 22, y: 9 }] },
+    ...restaurantPlaces,
   ],
   queues: [
     {
@@ -59,6 +61,7 @@ export const harborHouseInput: PackInput = {
   tasks: [
     { id: 'checkIn', label: 'Check in a guest', icon: '🛎️', skill: 'welcome', ticks: 30, priority: 5 },
     { id: 'cleanRoom', label: 'Clean the room', icon: '🧹', skill: 'clean', ticks: 60, priority: 4, needs: [{ item: 'linen', from: 'hands' }] },
+    ...mealTasks,
   ],
   archetypes: [
     {
@@ -73,6 +76,8 @@ export const harborHouseInput: PackInput = {
   roles: [
     { id: 'attendant', label: 'Room helper', icon: '🧹', skills: ['clean'], tilesPerMinute: 130, carry: 2, look: 0 },
     { id: 'host', label: 'Desk helper', icon: '🛎️', skills: ['welcome'], tilesPerMinute: 130, carry: 1, look: 1 },
+    { id: 'cook', label: 'Cook', icon: '🍳', skills: ['cook'], tilesPerMinute: 130, carry: 1, look: 2 },
+    { id: 'waiter', label: 'Waiter', icon: '🍽️', skills: ['serve'], tilesPerMinute: 140, carry: 2, look: 3 },
   ],
   upgrades,
   goals: [
@@ -85,6 +90,9 @@ export const harborHouseInput: PackInput = {
     { id: 'room5', label: 'Open Room 5', counter: 'buy.room5', target: 1, reward: 60 },
     { id: 'happy50', label: 'Send home 50 happy guests', counter: 'visits.happy', target: 50, reward: 100 },
     { id: 'east', label: 'Open the east rooms', counter: 'buy.east', target: 1, reward: 80 },
+    { id: 'restaurant', label: 'Open the restaurant', counter: 'buy.restaurant', target: 1, reward: 80 },
+    // A table is cleared once for every meal that was eaten and paid for.
+    { id: 'meals10', label: 'Serve 10 meals and clear the tables', counter: 'task.clearTable', target: 10, reward: 80 },
     { id: 'happy100', label: 'Send home 100 happy guests', counter: 'visits.happy', target: 100, reward: 150 },
   ],
   tips: [
@@ -104,11 +112,12 @@ function stay(ticks: number, price: number): PackInput['archetypes'][number]['st
     { id: 'toRoom', kind: 'walk' },
     { id: 'sleep', kind: 'wait', ticks },
     { id: 'pay', kind: 'settle', amount: price, reason: 'Room stay' },
-    { id: 'checkOut', kind: 'release', task: 'cleanRoom' },
+    { id: 'checkOut', kind: 'release', task: 'cleanRoom', goto: 'score' },
+    ...afterStay,
   ]
 }
 
 export const loadHarborHouse = () => loadPack(harborHouseInput)
 
 /** A sensible buying order, used to check pacing without a person playing. */
-export const samplePlan = ['room3', 'attendant', 'shoes', 'training', 'wing', 'basket', 'host', 'room5', 'shoes', 'east', 'training', 'room7', 'room8', 'shoes']
+export const samplePlan = ['room3', 'attendant', 'shoes', 'training', 'wing', 'basket', 'host', 'room5', 'shoes', 'restaurant', 'cook', 'waiter', 'east', 'training', 'room7', 'attendant', 'room8', 'shoes']
