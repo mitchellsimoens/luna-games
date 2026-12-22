@@ -19,6 +19,13 @@ export interface Look {
   apron?: string
 }
 
+/** How a customer who drives looks. */
+export interface VehicleLook {
+  body: string
+  /** Bumpers and stripe. */
+  trim: string
+}
+
 /** Everything a game supplies about how it looks. */
 export interface SceneKit {
   background: string
@@ -29,12 +36,16 @@ export interface SceneKit {
   wallTop: string
   /** What is around the building, and where a section could still be built. */
   ground: string
+  /** The surface customers drive on. Grey when missing. */
+  lane?: string
   /** A door that leads to a section which is not open yet. */
   door: string
   props: Record<string, PropBuilder>
   player: Look
   staff: Look[]
   customers: Look[]
+  /** Customers on a lane. Picked by the same `looks` numbers; plain ones are used when this is missing. */
+  vehicles?: VehicleLook[]
   /** Colour of each item when carried. */
   items: Record<string, string>
 }

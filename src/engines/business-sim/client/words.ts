@@ -21,6 +21,8 @@ export function toastFor(e: SimEvent, pack: Pack): Omit<Toast, 'id'> | null {
     const item = byId(pack.items, e.item)
     return item ? { icon: item.icon, text: `You put back: ${item.label.toLowerCase()}` } : null
   }
+  if (e.type === 'gaveUp' && e.scored)
+    return { icon: '👋', text: `A ${pack.words.customer} left early${e.happy ? ', but was still happy' : ''}.` }
   if (e.type === 'gaveUp') return { icon: '💨', text: `A ${pack.words.customer} got tired of waiting.` }
   if (e.type === 'command' && !e.ok && e.command.type === 'goToTask') {
     if (e.reason === 'taskTaken') return { icon: '👍', text: 'Somebody is already doing that.' }

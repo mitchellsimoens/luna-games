@@ -1,7 +1,9 @@
 import { buildGrid } from '../content/packGrid'
 import type { FacilityDef, Pack } from '../content/schema'
+import type { Surface } from '../content/sections'
 import { distanceField, distanceSquared, isWalkable, tileCentre, tileIndex, tileOf } from '../core/grid'
 import type { Actor, FacilityState, Point, Tile, World } from '../core/types'
+import { laneOf } from './context'
 import { fits } from './movement'
 
 function newFacility(def: FacilityDef): FacilityState {
@@ -53,28 +55,36 @@ export function addMissingContent(world: World, pack: Pack): World {
   return { ...world, facilities: [...world.facilities, ...missing.map(newFacility)], queues }
 }
 
-/**
- * Rescues anyone a save left where the pack now has something solid. They go to the nearest tile
- * that can be reached from the entrance; equally near tiles are settled by the lowest index.
- */
-export function moveOutOfWalls(world: World, pack: Pack): World {
-  const grid = buildGrid(pack, world.zones)
-  const field = distanceField(grid, pack.map.entrance)
-  const free = (t: Tile) => isWalkable(grid, t.x, t.y) && field[tileIndex(grid, t)] >= 0
-  const nearest = (p: Point): Point => {
-    let best = tileCentre(pack.map.entrance)
-    field.forEach((cost, i) => {
-      const centre = tileCentre({ x: i % grid.width, y: Math.floor(i / grid.width) })
-      const [d, least] = [distanceSquared(p, centre), distanceSquared(p, best)]
-      if (cost >= 0 && (d < least || (d === least && i < tileIndex(grid, tileOf(best))))) best = centre
-    })
-    return best
+/** Where somebody may be: the tiles of their surface that can be reached from where they come in. */
+function groundFor(pack: Pack, zones: readonly string[], surface: Surface, from: Tile) {
+  const grid = buildGrid(pack, zones, surface)
+  const field = distanceField(grid, from)
+  return {
+    free: (t: Tile): boolean => isWalkable(grid, t.x, t.y) && field[tileIndex(grid, t)] >= 0,
+    /** A steered player whose edge overlaps something solid could never steer away from it. */
+    fits: (p: Point): boolean => fits(grid, p),
+    /** The nearest such tile. Equally near ones are settled by the lowest index. */
+    nearest(p: Point): Point {
+      let best = tileCentre(from)
+      field.forEach((cost, i) => {
+        const centre = tileCentre({ x: i % grid.width, y: Math.floor(i / grid.width) })
+        const [d, least] = [distanceSquared(p, centre), distanceSquared(p, best)]
+        if (cost >= 0 && (d < least || (d === least && i < tileIndex(grid, tileOf(best))))) best = centre
+      })
+      return best
+    },
   }
+}
+
+/** Rescues anyone a save left where the pack now has something solid, or no lane under their wheels. */
+export function moveOutOfWalls(world: World, pack: Pack): World {
+  const floor = groundFor(pack, world.zones, 'floor', pack.map.entrance)
   const rescue = (a: Actor): Actor => {
-    // A steered player whose edge overlaps something solid could never steer away from it.
-    const stuck = !free(tileOf(a.pos)) || (a.kind === 'player' && !fits(grid, a.pos))
-    if (stuck) return { ...a, pos: nearest(a.pos), dest: null, step: null }
-    const blocked = [a.dest, a.step].some((t) => t && !free(t))
+    const lane = laneOf(world, pack, a)
+    const ground = lane ? groundFor(pack, world.zones, 'lane', lane.start) : floor
+    const stuck = !ground.free(tileOf(a.pos)) || (a.kind === 'player' && !ground.fits(a.pos))
+    if (stuck) return { ...a, pos: ground.nearest(a.pos), dest: null, step: null }
+    const blocked = [a.dest, a.step].some((t) => t && !ground.free(t))
     return blocked ? { ...a, dest: null, step: null } : a
   }
   return { ...world, actors: world.actors.map(rescue) }

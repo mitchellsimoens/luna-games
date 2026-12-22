@@ -1,17 +1,15 @@
 import type { Grid } from '../core/grid'
 import type { Pack } from './schema'
-import { MAIN, mapSize, openDoors, placedDecor, planTiles } from './sections'
+import { isSurface, MAIN, mapSize, openDoors, placedDecor, planTiles, type Surface } from './sections'
 
-const FLOOR = '.:'
-
-/** Which tiles can be walked on with these extra sections open. */
-export function buildGrid(pack: Pack, openZones: readonly string[]): Grid {
+/** Which tiles of one surface can be used with these extra sections open. Opening one only ever adds tiles. */
+export function buildGrid(pack: Pack, openZones: readonly string[], surface: Surface = 'floor'): Grid {
   const { width, height } = mapSize(pack)
   const walkable = new Array<boolean>(width * height).fill(false)
   const isOpen = (section: string) => section === MAIN || openZones.includes(section)
   for (const { x, y, char, sections } of planTiles(pack))
-    if (FLOOR.includes(char) && sections.some(isOpen)) walkable[y * width + x] = true
-  for (const { x, y } of openDoors(pack, openZones)) walkable[y * width + x] = true
+    if (isSurface(char, surface) && sections.some(isOpen)) walkable[y * width + x] = true
+  if (surface === 'floor') for (const { x, y } of openDoors(pack, openZones)) walkable[y * width + x] = true
   // Locked facilities still take up their space, so buying one can never trap anybody.
   const solids = [...pack.facilities, ...placedDecor(pack)].filter((f) => f.solid)
   for (const { at, size } of solids) {

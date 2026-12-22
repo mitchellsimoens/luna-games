@@ -1,72 +1,16 @@
 import type { ArchetypeDef, Pack, Stage } from '../content/schema'
-import { tileCentre } from '../core/grid'
-import { randomInt, weightedIndex } from '../core/rng'
-import type { Actor, Task, Visit, World } from '../core/types'
-import { actor, count, facility, facilityDef, findTask, findVisit, newId, type Ctx } from './context'
+import { weightedIndex } from '../core/rng'
+import { isScored } from '../core/scored'
+import type { SlotRef, Task, Visit, World } from '../core/types'
+import { actor, count, facility, facilityDef, findTask, findVisit, type Ctx } from './context'
 import { post } from './economy'
 import { isAt, walk } from './movement'
-import { statBonus } from './stats'
+import { countDone, forget, score, wasHappy } from './scoring'
 import { available, discardUnowed, stockDef } from './stock'
 import { cancelTask, openTask } from './tasks'
 
-const RETRY_SPAWN_TICKS = 20
-/** Customers with at least this share of patience left go home happy. */
-export const HAPPY_PERCENT = 40
-
 const archetype = (pack: Pack, id: string): ArchetypeDef => pack.archetypes.find((a) => a.id === id)!
 export const currentStage = (pack: Pack, v: Visit): Stage | undefined => archetype(pack, v.archetype).stages[v.stage]
-
-const firstQueue = (a: ArchetypeDef): string => (a.stages[0].kind === 'queue' ? a.stages[0].queue : '')
-
-export function spawnCustomers(ctx: Ctx): void {
-  const { world, pack } = ctx
-  if (world.tick < world.nextSpawnTick) return
-  const { everyTicks, maxCustomers } = pack.arrivals
-  const roomy = pack.archetypes.filter((a) => {
-    const queue = pack.queues.find((q) => q.id === firstQueue(a))!
-    return world.queues[queue.id].length < queue.slots.length
-  })
-  if (roomy.length === 0 || world.visits.length >= maxCustomers) {
-    world.nextSpawnTick = world.tick + RETRY_SPAWN_TICKS
-    return
-  }
-  const kind = roomy[weightedIndex(world, roomy.map((a) => a.weight))]
-  const every = Math.floor((everyTicks * 100) / (100 + statBonus(world, pack, 'arrivals')))
-  // Between 75% and 125% of the usual gap.
-  world.nextSpawnTick = world.tick + Math.max(1, Math.floor((every * (75 + randomInt(world, 51))) / 100))
-
-  const customer: Actor = {
-    id: newId(world, 'a'),
-    kind: 'customer',
-    role: null,
-    look: kind.looks[randomInt(world, kind.looks.length)],
-    pos: tileCentre(pack.map.entrance),
-    facing: { x: 0, y: -1000 },
-    dest: null,
-    step: null,
-    steer: { x: 0, y: 0 },
-    carry: {},
-    taskId: null,
-  }
-  const visit: Visit = {
-    id: newId(world, 'v'),
-    actorId: customer.id,
-    archetype: kind.id,
-    status: 'active',
-    stage: 0,
-    timer: 0,
-    patience: kind.patienceTicks,
-    maxPatience: kind.patienceTicks,
-    queueId: null,
-    slot: null,
-    taskId: null,
-    owed: {},
-  }
-  world.actors.push(customer)
-  world.visits.push(visit)
-  ctx.events.push({ type: 'arrived', visitId: visit.id })
-  enterStage(ctx, visit)
-}
 
 function leaveQueue(world: World, v: Visit): void {
   if (!v.queueId) return
@@ -74,18 +18,24 @@ function leaveQueue(world: World, v: Visit): void {
   v.queueId = null
 }
 
+/** The place somebody would get now. Offering a stop and reserving it both ask here, so they always agree. */
+function freePlace({ world, pack }: Ctx, tag: string): SlotRef | null {
+  for (const f of pack.facilities) {
+    if (!f.tags.includes(tag)) continue
+    const state = facility(world, f.id)
+    const index = state.unlocked ? state.slots.indexOf('free') : -1
+    if (index >= 0) return { facilityId: f.id, index }
+  }
+  return null
+}
+
 function tryReserve(ctx: Ctx, v: Visit, tag: string): boolean {
   if (v.slot) return true
-  for (const f of ctx.pack.facilities) {
-    if (!f.tags.includes(tag)) continue
-    const state = facility(ctx.world, f.id)
-    const index = state.unlocked ? state.slots.indexOf('free') : -1
-    if (index < 0) continue
-    state.slots[index] = 'reserved'
-    v.slot = { facilityId: f.id, index }
-    return true
-  }
-  return false
+  const place = freePlace(ctx, tag)
+  if (!place) return false
+  facility(ctx.world, place.facilityId).slots[place.index] = 'reserved'
+  v.slot = place
+  return true
 }
 
 function vacate(ctx: Ctx, v: Visit, task: string | undefined): void {
@@ -108,10 +58,11 @@ function workplace(ctx: Ctx, v: Visit, at: string): string {
 function choose(ctx: Ctx, stage: Extract<Stage, { kind: 'choose' }>): string {
   const { world, pack } = ctx
   const offered = stage.options.filter(
-    // Endless supplies are for refilling; customers are only offered what is out on a shelf.
-    ({ inStock }) =>
-      !inStock ||
-      pack.facilities.some((f) => !stockDef(pack, f.id, inStock)?.infinite && available(world, pack, f.id, inStock) > 0),
+    ({ inStock, whileFree }) =>
+      (!whileFree || freePlace(ctx, whileFree) !== null) &&
+      // Endless supplies are for refilling; customers are only offered what is out on a shelf.
+      (!inStock ||
+        pack.facilities.some((f) => !stockDef(pack, f.id, inStock)?.infinite && available(world, pack, f.id, inStock) > 0)),
   )
   return offered[weightedIndex(world, offered.map((o) => o.weight))].goto
 }
@@ -125,8 +76,8 @@ function advance(ctx: Ctx, v: Visit): void {
   enterStage(ctx, v)
 }
 
-/** Starts a stage. Instant stages (paying, choosing, leaving a place) run straight on to the next. */
-function enterStage(ctx: Ctx, v: Visit): void {
+/** Starts a stage. Instant stages (paying, choosing, scoring, leaving a place) run straight on to the next. */
+export function enterStage(ctx: Ctx, v: Visit): void {
   const { world, pack, events } = ctx
   const stage = currentStage(pack, v)
   if (!stage || stage.kind === 'leave') return finish(ctx, v)
@@ -162,6 +113,10 @@ function enterStage(ctx: Ctx, v: Visit): void {
     case 'choose':
       v.stage = stageIndex(pack, v, choose(ctx, stage))
       return enterStage(ctx, v)
+    case 'score':
+      score(world, v)
+      v.patience = v.maxPatience
+      return advance(ctx, v)
     case 'release':
       vacate(ctx, v, stage.task)
       return advance(ctx, v)
@@ -183,11 +138,8 @@ function startLeaving(ctx: Ctx, v: Visit): void {
 }
 
 function finish(ctx: Ctx, v: Visit): void {
-  const happy = v.patience * 100 >= v.maxPatience * HAPPY_PERCENT
   startLeaving(ctx, v)
-  count(ctx.world, 'visits.done')
-  if (happy) count(ctx.world, 'visits.happy')
-  ctx.events.push({ type: 'left', visitId: v.id, happy })
+  ctx.events.push({ type: 'left', visitId: v.id, happy: countDone(ctx.world, v) })
 }
 
 function giveUp(ctx: Ctx, v: Visit): void {
@@ -197,13 +149,22 @@ function giveUp(ctx: Ctx, v: Visit): void {
   v.owed = {}
   startLeaving(ctx, v)
   discardUnowed(ctx)
-  count(ctx.world, 'visits.lost')
-  ctx.events.push({ type: 'gaveUp', visitId: v.id })
+  const scored = isScored(ctx.world, v)
+  count(ctx.world, scored ? 'visits.leftEarly' : 'visits.lost')
+  ctx.events.push({ type: 'gaveUp', visitId: v.id, scored, happy: wasHappy(ctx.world, v) })
+}
+
+/** Whether this customer is standing in a line where nobody minds waiting. */
+function inPatientLine(pack: Pack, v: Visit): boolean {
+  if (!v.queueId) return false
+  // They keep their place in line until they walk off, so the line may have been a few stages ago.
+  const sofar = archetype(pack, v.archetype).stages.slice(0, v.stage + 1)
+  return sofar.flatMap((s) => (s.kind === 'queue' && s.queue === v.queueId ? [s.patient] : [])).at(-1) ?? false
 }
 
 /** Patience runs down while waiting for something, not while being served or using a place. */
-export function isWaiting(world: World, pack: Pack, v: Visit): boolean {
-  if (v.status !== 'active') return false
+function isWaiting(world: World, pack: Pack, v: Visit): boolean {
+  if (v.status !== 'active' || inPatientLine(pack, v)) return false
   const stage = currentStage(pack, v)
   if (stage?.kind === 'queue' || stage?.kind === 'reserve') return true
   return stage?.kind === 'task' && !findTask(world, v.taskId)?.active
@@ -246,12 +207,14 @@ export function updateVisits(ctx: Ctx): void {
       continue
     }
     const a = actor(world, v.actorId)
-    if (isAt(a, pack.map.exit)) {
+    const wayOut = archetype(pack, v.archetype).lane?.end ?? pack.map.exit
+    if (isAt(a, wayOut)) {
+      forget(world, v)
       gone.add(v.id)
       gone.add(a.id)
       continue
     }
-    a.dest = pack.map.exit
+    a.dest = wayOut
     walk(ctx, a)
   }
   if (gone.size === 0) return

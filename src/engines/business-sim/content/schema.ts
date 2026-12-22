@@ -7,8 +7,8 @@ const label = z.string().min(1).max(80)
 const tile = z.strictObject({ x: whole, y: whole })
 const size = z.strictObject({ w: positive, h: positive }).default({ w: 1, h: 1 })
 
-/** '#' wall, ' ' outside, '.' and ':' floor. */
-const rows = z.array(z.string().regex(/^[# .:]*$/, "a floor plan uses only '#', ' ', '.' and ':'")).min(1).max(64)
+/** '#' wall, ' ' outside, '.' and ':' floor, '~' lane: outdoors, for customers who drive. */
+const rows = z.array(z.string().regex(/^[# .:~]*$/, "a floor plan uses only '#', ' ', '.', ':' and '~'")).min(1).max(64)
 const decorSchema = z.strictObject({ prop: z.string(), at: tile, size, solid: z.boolean().default(true) })
 /** Wall tiles that become floor once the sections on both sides are open. */
 const doorSchema = z.strictObject({ id, tiles: z.array(tile).min(1).max(2) })
@@ -95,7 +95,8 @@ const taskSchema = z.strictObject({
 
 const next = { id, goto: id.optional() }
 const stageSchema = z.discriminatedUnion('kind', [
-  z.strictObject({ ...next, kind: z.literal('queue'), queue: id }),
+  /** In a `patient` line nobody loses patience, not even at the front. */
+  z.strictObject({ ...next, kind: z.literal('queue'), queue: id, patient: z.boolean().default(false) }),
   z.strictObject({ ...next, kind: z.literal('reserve'), tag: id }),
   z.strictObject({ ...next, kind: z.literal('walk') }),
   /** `at` is a facility tag, or 'slot' for the place this customer has reserved. */
@@ -113,10 +114,17 @@ const stageSchema = z.discriminatedUnion('kind', [
           goto: id,
           /** Only offered while some open facility has this in stock. */
           inStock: id.optional(),
+          /** Only offered while an open facility with this tag has a free place. */
+          whileFree: id.optional(),
         }),
       )
       .min(1),
   }),
+  /**
+   * Counts the visit as done, and happy when it is, and refills patience for an optional extra. Giving
+   * up after this never makes it a lost customer.
+   */
+  z.strictObject({ ...next, kind: z.literal('score') }),
   z.strictObject({ id, kind: z.literal('leave') }),
 ])
 
@@ -170,6 +178,12 @@ export const packSchema = z.strictObject({
         weight: positive,
         looks: z.array(whole).min(1),
         patienceTicks: positive,
+        /** Comes only while this section is open. */
+        section: id.optional(),
+        /** Drives on lane tiles from start to end, instead of walking from the entrance to the exit. */
+        lane: z.strictObject({ start: tile, end: tile }).optional(),
+        /** Comes on a clock of its own, outside `arrivals.maxCustomers`. */
+        arrivals: z.strictObject({ everyTicks: positive, max: positive }).optional(),
         stages: z.array(stageSchema).min(1),
       }),
     )

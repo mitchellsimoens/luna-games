@@ -2,9 +2,9 @@ import { distanceField, sameTile, tileIndex } from '../core/grid'
 import type { Tile } from '../core/types'
 import { buildGrid } from './packGrid'
 import type { Door, FacilityDef, Pack, UpgradeDef } from './schema'
-import { MAIN, neighbours, plansOf, planTiles, tilesOf, toWorld, type Plan } from './sections'
+import { lanesInto } from './laneChecks'
+import { isSurface, MAIN, neighbours, place, plansOf, planTiles, tilesOf, toWorld, type Plan } from './sections'
 
-const place = (t: Tile): string => `${t.x},${t.y}`
 const beside = (t: Tile): Tile[] => [
   { x: t.x, y: t.y - 1 },
   { x: t.x + 1, y: t.y },
@@ -29,7 +29,24 @@ export function requirementChain(pack: Pack, id: string, trail: string[] = []): 
 export function badPlans(pack: Pack): string[] {
   const plans = plansOf(pack)
   const pairs = plans.flatMap((a, i) => plans.slice(i + 1).map((b) => [a, b] as const))
-  return [...plans.flatMap(badDoors), ...pairs.flatMap(([a, b]) => badPair(a, b))]
+  return [...plans.flatMap(badDoors), ...badLaneEdges(plans), ...pairs.flatMap(([a, b]) => badPair(a, b))]
+}
+
+/**
+ * A lane is outdoors. It may run along grass with nothing between, but a wall has to part it from the
+ * floor, and no door may open onto it. A window is a facility that stands on that wall.
+ */
+function badLaneEdges(plans: Plan[]): string[] {
+  const lane = new Set(plans.flatMap(tilesOf).filter((t) => isSurface(t.char, 'lane')).map(place))
+  const besideLane = (t: Tile) => beside(t).some((n) => lane.has(place(n)))
+  return plans.flatMap((plan) => {
+    const bare = tilesOf(plan).find((t) => isSurface(t.char, 'floor') && besideLane(t))
+    const doors = plan.doors.flatMap((d) => d.tiles.map((t) => ({ id: d.id, at: toWorld(plan, t) }))).filter((d) => besideLane(d.at))
+    return [
+      ...(bare ? [`a lane touches the floor at ${place(bare)} in "${plan.id}" with no wall between them`] : []),
+      ...doors.map((d) => `door "${d.id}" of "${plan.id}" opens onto the lane at ${place(d.at)}`),
+    ]
+  })
 }
 
 function badDoors(plan: Plan): string[] {
@@ -45,7 +62,7 @@ function badDoors(plan: Plan): string[] {
       const other = plan.doors.slice(0, i).find((d) => d.tiles.some((o) => sameTile(o, t)))
       if (other) out.push(`${who} uses ${where}, which door "${other.id}" already has`)
       if (charAt(t) !== '#') out.push(`${who} is not in a wall at ${where}`)
-      else if (!beside(t).some((n) => '.:'.includes(charAt(n)))) out.push(`${who} at ${where} has no floor behind it`)
+      else if (!beside(t).some((n) => isSurface(charAt(n), 'floor'))) out.push(`${who} at ${where} has no floor behind it`)
     }
     return out
   })
@@ -56,11 +73,12 @@ function badPair(a: Plan, b: Plan): string[] {
   const out: string[] = []
   const names = `sections "${a.id}" and "${b.id}"`
   const charOf = new Map(tilesOf(a).map((t) => [place(t), t.char]))
-  const isFloor = (char: string | undefined) => char !== undefined && char !== '#'
+  // Floor or lane: a lane belongs to one section, so it may not run on into the next either.
+  const isOpen = (char: string | undefined) => char !== undefined && char !== '#'
   const tiles = tilesOf(b)
-  const clash = tiles.find((t) => charOf.has(place(t)) && (isFloor(charOf.get(place(t))) || isFloor(t.char)))
+  const clash = tiles.find((t) => charOf.has(place(t)) && (isOpen(charOf.get(place(t))) || isOpen(t.char)))
   if (clash) return [`${names} overlap at ${place(clash)}, where only a shared wall is allowed`]
-  const leak = tiles.find((t) => isFloor(t.char) && beside(t).some((n) => isFloor(charOf.get(place(n)))))
+  const leak = tiles.find((t) => isOpen(t.char) && beside(t).some((n) => isOpen(charOf.get(place(n)))))
   if (leak) out.push(`${names} touch at ${place(leak)} with no wall between them`)
   for (const mine of a.doors)
     for (const theirs of b.doors) {
@@ -74,7 +92,7 @@ function badPair(a: Plan, b: Plan): string[] {
 
 const doorPlaces = (plan: Plan, door: Door): string[] => door.tiles.map((t) => place(toWorld(plan, t)))
 
-const opens = (u: UpgradeDef): string[] => u.effects.flatMap((e) => (e.kind === 'openZone' ? [e.zone] : []))
+export const opens = (u: UpgradeDef): string[] => u.effects.flatMap((e) => (e.kind === 'openZone' ? [e.zone] : []))
 
 /** The sections that are certainly open once this upgrade is bought, its own included. */
 function sectionsWith(pack: Pack, upgradeId: string): string[] {
@@ -113,7 +131,7 @@ export function badSales(pack: Pack): string[] {
   return out
 }
 
-const unlocks = (u: UpgradeDef, facilityId: string): boolean =>
+export const unlocks = (u: UpgradeDef, facilityId: string): boolean =>
   u.effects.some((e) => e.kind === 'unlockFacility' && e.facility === facilityId)
 
 const footprint = ({ at, size }: FacilityDef): Tile[] =>
@@ -135,26 +153,35 @@ export function ownableSections(pack: Pack): string[][] {
   })
 }
 
-/** Somewhere people must be able to walk to once all of `needs` are open. One of the `tiles` is enough. */
+/**
+ * Somewhere people must be able to walk to from the entrance once all of `needs` are open, or to drive
+ * to when `lane` says where the lane starts. One of the `tiles` is enough.
+ */
 interface Spot {
   name: string
   tiles: Tile[]
   needs: string[]
+  lane?: Tile
 }
 
 function spotsOf(pack: Pack): Spot[] {
-  const one = (name: string, tile: Tile, needs: string[]): Spot => ({ name: `${name} at ${place(tile)}`, tiles: [tile], needs })
+  const one = (name: string, tile: Tile, needs: string[], lane?: Tile): Spot => ({ name: `${name} at ${place(tile)}`, tiles: [tile], needs, lane })
   const always = (name: string, tile: Tile): Spot => one(name, tile, [])
-  const floorOf = (id: string) => plansOf(pack).filter((p) => p.id === id).flatMap(tilesOf).filter((t) => t.char !== '#')
+  const floorOf = (id: string) => plansOf(pack).filter((p) => p.id === id).flatMap(tilesOf).filter((t) => isSurface(t.char, 'floor'))
   const facilitySpots = (f: FacilityDef, needs: string[]): Spot[] => [
     one(`facility "${f.id}" work spot`, f.work, needs),
-    ...f.slots.map((tile) => one(`facility "${f.id}" customer spot`, tile, needs)),
+    ...f.slots.flatMap((tile) => lanesInto(pack, f).map((lane) => one(`facility "${f.id}" customer spot`, tile, needs, lane))),
   ]
   return [
     always('the entrance', pack.map.entrance),
     always('the exit', pack.map.exit),
     always('the player start', pack.player.start),
-    ...pack.queues.flatMap((q) => q.slots.map((s) => always(`queue "${q.id}" spot`, s))),
+    ...pack.queues.flatMap((q) => queueSpots(pack, q).map(({ tile, needs, lane }) => one(`queue "${q.id}" spot`, tile, needs, lane))),
+    ...pack.archetypes.flatMap(({ id, section, lane }) =>
+      waysToOpen(pack, section).flatMap((needs) =>
+        lane ? [one(`the start of "${id}"`, lane.start, needs, lane.start), one(`the end of "${id}"`, lane.end, needs, lane.start)] : [],
+      ),
+    ),
     ...pack.facilities.filter((f) => f.unlocked).flatMap((f) => facilitySpots(f, [])),
     ...pack.upgrades.flatMap((u) => {
       const needs = sectionsWith(pack, u.id)
@@ -168,10 +195,22 @@ function spotsOf(pack: Pack): Spot[] {
   ]
 }
 
+/** The sections certainly open once this one is, for each upgrade that opens it. */
+const waysToOpen = (pack: Pack, section: string | undefined): string[][] =>
+  section ? pack.upgrades.filter((u) => opens(u).includes(section)).map((u) => sectionsWith(pack, u.id)) : [[]]
+
+/** A line exists as soon as anybody could join it, on the surface they use. One nobody joins is checked as floor. */
+function queueSpots(pack: Pack, { id, slots }: Pack['queues'][number]): Array<{ tile: Tile; needs: string[]; lane?: Tile }> {
+  const users = pack.archetypes.filter((a) => a.stages.some((s) => s.kind === 'queue' && s.queue === id))
+  const ways = users.flatMap((a) => waysToOpen(pack, a.section).map((needs) => ({ needs, lane: a.lane?.start })))
+  return (ways.length > 0 ? ways : [{ needs: [] }]).flatMap((way) => slots.map((tile) => ({ tile, ...way })))
+}
+
 /**
  * Checks that every spot can be reached however much else is open. Opening a section only ever adds
- * floor, so a spot reached with one set open is reached with every set that contains it. Routes are
- * therefore worked out only for the smallest set each spot can exist in; larger sets are not tried.
+ * floor and lane, so a spot reached with one set open is reached with every set that contains it.
+ * Routes are therefore worked out only for the smallest set each spot can exist in; larger sets are
+ * not tried.
  */
 export function unreachable(pack: Pack): string[] {
   const problems = new Set<string>()
@@ -180,12 +219,26 @@ export function unreachable(pack: Pack): string[] {
     const due = unsettled.filter((s) => s.needs.every((n) => open.includes(n)))
     if (due.length === 0) continue
     unsettled = unsettled.filter((s) => !due.includes(s))
-    const grid = buildGrid(pack, open)
-    const field = distanceField(grid, pack.map.entrance)
+    const reachedFrom = reaches(pack, open)
     const when = open.length > 0 ? `the open sections are ${open.map((s) => `"${s}"`).join(', ')}` : 'no extra section is open'
-    const reached = (t: Tile) => t.x < grid.width && t.y < grid.height && field[tileIndex(grid, t)] >= 0
-    for (const { name, tiles } of due)
-      if (!tiles.some(reached)) problems.add(`${name} cannot be reached from the entrance when ${when}`)
+    for (const { name, tiles, lane } of due)
+      if (!tiles.some(reachedFrom(lane)))
+        problems.add(`${name} cannot be reached ${lane ? `along the lane from ${place(lane)}` : 'from the entrance'} when ${when}`)
   }
   return [...problems]
+}
+
+/** Whether a tile can be reached: on foot from the entrance, or along the lane from its start. */
+function reaches(pack: Pack, open: string[]): (lane: Tile | undefined) => (t: Tile) => boolean {
+  const known = new Map<string, (t: Tile) => boolean>()
+  return (lane) => {
+    const key = lane ? place(lane) : ''
+    const before = known.get(key)
+    if (before) return before
+    const grid = buildGrid(pack, open, lane ? 'lane' : 'floor')
+    const field = distanceField(grid, lane ?? pack.map.entrance)
+    const reached = (t: Tile) => t.x < grid.width && t.y < grid.height && field[tileIndex(grid, t)] >= 0
+    known.set(key, reached)
+    return reached
+  }
 }

@@ -2,7 +2,7 @@ import { Color, InstancedMesh, Matrix4, type EventDispatcher, type Mesh, Scene, 
 import { describe, expect, it } from 'vitest'
 import { loadPack } from '../content/validate'
 import { createSim } from '../systems/sim'
-import { testPackInput, threeSectionInput } from '../systems/testPack'
+import { lanePackInput, testPackInput, threeSectionInput } from '../systems/testPack'
 import { clampTo, MIN_WIDTH, viewBounds } from './camera'
 import { FacilityLayer } from './facilities'
 import { Growth } from './growth'
@@ -82,6 +82,23 @@ describe('the floor and walls', () => {
     input.upgrades = input.upgrades!.slice(0, 2)
     input.facilities = input.facilities.filter((f) => f.id !== 'bay2')
     expect(buildStage(loadPack(input), kit).object.children).toHaveLength(2)
+  })
+})
+
+describe('a lane', () => {
+  const pack = loadPack(lanePackInput())
+  const colorAt = (kit: SceneKit, open: string[]) => {
+    const growth = new Growth(pack, false)
+    const stage = buildStage(pack, kit)
+    growth.update(open, 0)
+    stage.draw(open, growth)
+    const [floor] = stage.object.children.filter((o) => o instanceof InstancedMesh)
+    return boxes(floor).find((b) => b.x === 4 && b.y === 11)!.color
+  }
+  it('is drawn as road once its section is open, in the colour of the game or a plain grey', () => {
+    expect(colorAt({ ...kit, lane: '#ff00ff' }, [])).toMatch(GRASS)
+    expect(colorAt({ ...kit, lane: '#ff00ff' }, ['side'])).toMatch(/^f.00f./)
+    expect(colorAt(kit, ['side'])).not.toMatch(/^0000ff$|^00..00$/)
   })
 })
 

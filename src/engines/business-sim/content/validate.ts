@@ -1,6 +1,8 @@
 import { distanceSquared, tileCentre } from '../core/grid'
 import { REACH } from '../core/types'
-import { packSchema, type ArchetypeDef, type Pack } from './schema'
+import { badJourneys } from './journeyChecks'
+import { badDrives, badLaneUse } from './laneChecks'
+import { packSchema, type Pack } from './schema'
 import { badPlans, badSales, requirementChain, unreachable } from './sectionChecks'
 import { MAIN } from './sections'
 
@@ -13,7 +15,7 @@ export class PackError extends Error {
   }
 }
 
-const COUNTERS = ['visits.done', 'visits.happy', 'visits.lost', 'earned', 'hired', 'bought', 'moved', 'putBack']
+const COUNTERS = ['visits.done', 'visits.happy', 'visits.lost', 'visits.leftEarly', 'earned', 'hired', 'bought', 'moved', 'putBack']
 
 /** Parses and checks a pack. Throws PackError listing every problem found. */
 export function loadPack(raw: unknown): Pack {
@@ -24,12 +26,14 @@ export function loadPack(raw: unknown): Pack {
   const problems = [
     ...duplicateIds(pack),
     ...badReferences(pack),
-    ...pack.archetypes.flatMap((a) => badStages(pack, a)),
+    ...pack.archetypes.flatMap((a) => badJourneys(pack, a)),
+    ...badLaneUse(pack),
     ...badUnlocks(pack),
     ...badPlans(pack),
   ]
   // Reachability needs sound references and plans first.
   if (problems.length === 0) problems.push(...badSales(pack), ...unreachable(pack))
+  if (problems.length === 0) problems.push(...badDrives(pack))
   if (problems.length > 0) throw new PackError(problems)
   return pack
 }
@@ -119,6 +123,8 @@ function badReferences(pack: Pack): string[] {
   }
   for (const t of pack.tips)
     need(!t.facility || has(pack.facilities, t.facility), `tip "${t.id}" points at unknown facility "${t.facility}"`)
+  for (const a of pack.archetypes)
+    need(!a.section || has(pack.map.sections, a.section), `customer "${a.id}" waits for unknown section "${a.section}"`)
   for (const u of pack.upgrades) {
     for (const r of u.requires.upgrades) need(has(pack.upgrades, r), `upgrade "${u.id}" requires unknown upgrade "${r}"`)
     for (const e of u.effects) {
@@ -127,66 +133,6 @@ function badReferences(pack: Pack): string[] {
       if (e.kind === 'hire') need(has(pack.roles, e.role), `upgrade "${u.id}" hires unknown role "${e.role}"`)
     }
   }
-  return out
-}
-
-/** Stages some customer could reach without holding a place, following every jump. */
-function placeless(stages: ArchetypeDef['stages']): Set<number> {
-  const without = new Set([0])
-  const withPlace = new Set<number>()
-  // Jumps only go forward, so one pass in order sees every way in before the stage itself.
-  stages.forEach((stage, i) => {
-    const targets =
-      stage.kind === 'choose' ? stage.options.map((o) => o.goto) : 'goto' in stage && stage.goto ? [stage.goto] : []
-    const next = targets.length > 0 ? targets.map((t) => stages.findIndex((s) => s.id === t)) : [i + 1]
-    const reached = without.has(i) || withPlace.has(i)
-    const mayLack = stage.kind === 'release' ? reached : without.has(i) && stage.kind !== 'reserve'
-    const mayHold = stage.kind === 'reserve' ? reached : withPlace.has(i) && stage.kind !== 'release'
-    if (stage.kind === 'leave') return
-    for (const n of next) {
-      if (mayLack) without.add(n)
-      if (mayHold) withPlace.add(n)
-    }
-  })
-  return without
-}
-
-/** Stages may only jump forward, which guarantees every visit ends. */
-function badStages(pack: Pack, archetype: ArchetypeDef): string[] {
-  const { stages } = archetype
-  const out: string[] = []
-  const where = (stage: string) => `customer "${archetype.id}" stage "${stage}"`
-  const tagged = (tag: string) => pack.facilities.filter((f) => f.tags.includes(tag))
-  const mayLackPlace = placeless(stages)
-  stages.forEach((stage, i) => {
-    if (stages.findIndex((s) => s.id === stage.id) !== i) out.push(`${where(stage.id)} is duplicated`)
-    const jumps = stage.kind === 'choose' ? stage.options.map((o) => o.goto) : 'goto' in stage && stage.goto ? [stage.goto] : []
-    for (const target of jumps) {
-      const j = stages.findIndex((s) => s.id === target)
-      if (j < 0) out.push(`${where(stage.id)} jumps to unknown stage "${target}"`)
-      else if (j <= i) out.push(`${where(stage.id)} jumps backward to "${target}", which could loop forever`)
-    }
-    if (stage.kind === 'choose' && stage.options.every((o) => o.inStock))
-      out.push(`${where(stage.id)} needs one option that is always available`)
-    if (stage.kind === 'queue' && !pack.queues.some((q) => q.id === stage.queue))
-      out.push(`${where(stage.id)} uses unknown queue "${stage.queue}"`)
-    if (stage.kind === 'reserve' && !tagged(stage.tag).some((f) => f.slots.length > 0 && f.unlocked))
-      out.push(`${where(stage.id)} reserves "${stage.tag}", which no starting facility offers`)
-    const usesSlot =
-      stage.kind === 'walk' || stage.kind === 'release' || (stage.kind === 'task' && stage.at === 'slot')
-    if (usesSlot && mayLackPlace.has(i)) out.push(`${where(stage.id)} has no reserved place`)
-    const task = stage.kind === 'task' || stage.kind === 'release' ? stage.task : undefined
-    const def = pack.tasks.find((t) => t.id === task)
-    if (task && !def) out.push(`${where(stage.id)} uses unknown task "${task}"`)
-    if (stage.kind === 'task' && stage.at !== 'slot') {
-      const places = tagged(stage.at)
-      if (!places.some((f) => f.unlocked)) out.push(`${where(stage.id)} happens at "${stage.at}", which no starting facility offers`)
-      for (const n of def?.needs.filter((x) => x.from === 'facility') ?? [])
-        if (places.some((f) => !f.stock.some((s) => s.item === n.item)))
-          out.push(`${where(stage.id)} needs "${n.item}" in every "${stage.at}"`)
-    }
-  })
-  if (stages[0].kind !== 'queue') out.push(`customer "${archetype.id}" must start by joining a queue`)
   return out
 }
 

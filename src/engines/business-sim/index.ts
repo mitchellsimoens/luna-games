@@ -2,5 +2,5 @@
 export * from './headless'
 export { BusinessGame, type BusinessGameProps } from './client/BusinessGame'
 export type { SaveStore } from './client/saveSession'
-export type { Look, PropBuilder, PropModel, SceneKit } from './render/kit'
+export type { Look, PropBuilder, PropModel, SceneKit, VehicleLook } from './render/kit'
 export { ball, box, cylinder, fuse, fuseParts } from './render/shapes'

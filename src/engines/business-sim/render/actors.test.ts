@@ -1,9 +1,9 @@
-import { Mesh, Scene, SkinnedMesh, Vector3, type Object3D } from 'three'
+import { Box3, Mesh, Scene, SkinnedMesh, Sprite, Vector3, type Object3D } from 'three'
 import { afterEach, describe, expect, it } from 'vitest'
 import { loadPack } from '../content/validate'
 import type { World } from '../core/types'
 import { createSim } from '../systems/sim'
-import { testPackInput } from '../systems/testPack'
+import { lanePackInput, testPackInput } from '../systems/testPack'
 import { ActorLayer } from './actors'
 import { IconSet } from './icons'
 import type { Look, SceneKit } from './kit'
@@ -109,5 +109,64 @@ describe('the people on screen', () => {
     expect(drawn(holding({ box: 3 }))).toBe(2)
     expect(drawn(holding({ box: 1 }))).toBe(2)
     expect(drawn(holding({}))).toBe(1)
+  })
+})
+
+describe('customers who drive', () => {
+  const pack = loadPack(lanePackInput())
+  const base = { player: look, staff: [look], customers: [look], items: {} } as unknown as SceneKit
+  const vehicles = [{ body: '#ff0000', trim: '#ffffff' }, { body: '#00ff00', trim: '#ffffff' }]
+  const sim = createSim(pack, 1)
+  sim.enqueue({ type: 'buy', upgradeId: 'side', level: 0 })
+  while (!sim.snapshot().visits.some((v) => v.archetype === 'rider')) sim.step()
+  const start = sim.snapshot()
+  const visit = start.visits.find((v) => v.archetype === 'rider')!
+  const withRider = (actor: Partial<World['actors'][number]>, more: Partial<World['visits'][number]> = {}, counters = {}): World => ({
+    ...start, counters,
+    actors: start.actors.map((a) => (a.id === visit.actorId ? { ...a, ...actor } : a)),
+    visits: start.visits.map((v) => (v === visit ? { ...v, ...more } : v)),
+  })
+  const drawn = (world: World, kit = { ...base, vehicles }) => {
+    const scene = new Scene()
+    const icons = new IconSet()
+    const layer = new ActorLayer(scene, pack, kit, icons)
+    layer.draw(world, world, 1, 0.1)
+    const object = scene.children[world.actors.findIndex((a) => a.id === visit.actorId)]
+    object.updateMatrixWorld(true)
+    return { scene, layer, icons, object, car: meshes(object)[0], mood: object.children.find((o) => o instanceof Sprite)! }
+  }
+  const EAST = { x: 1000, y: 0 }
+
+  it('are one mesh each that points the way it drives at once, on wheels that touch the road', () => {
+    const size = (facing: { x: number; y: number }) => new Box3().setFromObject(drawn(withRider({ facing })).car, true)
+    const [east, south] = [size(EAST), size({ x: 0, y: 1000 })].map((b) => b.getSize(new Vector3()))
+    expect(meshes(drawn(withRider({})).object)).toHaveLength(1)
+    expect(east.x).toBeGreaterThan(east.z * 1.5)
+    expect(south.z).toBeGreaterThan(south.x * 1.5)
+    // Shorter than the two tiles between places, and narrower than the lane.
+    expect(east.x).toBeLessThan(1.8)
+    expect(east.z).toBeLessThan(1)
+    expect(size(EAST).min.y).toBeCloseTo(0, 1)
+  })
+  it('share a shape when they look the same, and are still there when a game has no vehicles', () => {
+    const [a, b, c] = [0, 2, 1].map((n) => drawn(withRider({ look: n })).car.geometry)
+    expect(b).toBe(a)
+    expect(c).not.toBe(a)
+    const plain = drawn(withRider({}), base as never)
+    expect(plain.car).toBeInstanceOf(Mesh)
+    expect(plain.car).not.toBeInstanceOf(SkinnedMesh)
+  })
+  it('show how long they will wait, and leave nothing on screen when they go', () => {
+    const { scene, layer, icons, mood } = drawn(withRider({}, { patience: 60 }))
+    expect(mood.visible).toBe(true)
+    expect(mood.material).toBe(icons.bubble('😠'))
+    const without = { ...start, actors: start.actors.filter((a) => a.id !== visit.actorId), visits: [] }
+    layer.draw(without, without, 1, 0.1)
+    expect(scene.children).toHaveLength(without.actors.length)
+  })
+  it('wave goodbye after skipping an extra stop, instead of leaving in a huff', () => {
+    const faces = [{}, { [`scored.${visit.id}`]: 2 }].map((counters) => drawn(withRider({}, { status: 'leaving', patience: 0, queueId: null }, counters)))
+    expect(faces[0].mood.material).toBe(faces[0].icons.bubble('💨'))
+    expect(faces[1].mood.material).toBe(faces[1].icons.bubble('👋'))
   })
 })

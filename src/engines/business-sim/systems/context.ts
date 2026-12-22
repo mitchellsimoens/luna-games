@@ -1,15 +1,17 @@
 import { buildGrid } from '../content/packGrid'
-import type { FacilityDef, ItemDef, Pack, TaskDef } from '../content/schema'
+import type { ArchetypeDef, FacilityDef, ItemDef, Pack, TaskDef } from '../content/schema'
+import type { Surface } from '../content/sections'
 import { distanceField, tileIndex, type Grid } from '../core/grid'
 import type { Actor, FacilityState, SimEvent, Task, Tile, Visit, World } from '../core/types'
 
-/** Walkability and routes for the zones that are open now. Rebuilt only when zones change. */
+/** Tiles and routes for the zones that are open now. Rebuilt only when zones change. */
 export interface Nav {
-  gridFor(zones: readonly string[]): Grid
-  fieldTo(zones: readonly string[], target: Tile): number[]
+  gridFor(zones: readonly string[], surface?: Surface): Grid
+  fieldTo(zones: readonly string[], target: Tile, surface?: Surface): number[]
 }
 
-export function createNav(pack: Pack): Nav {
+/** One surface has a grid and routes of its own, worked out when first asked for. */
+function createRoutes(pack: Pack, surface: Surface) {
   let key: string | null = null
   let grid: Grid = { width: 0, height: 0, walkable: [] }
   let fields = new Map<number, number[]>()
@@ -17,23 +19,36 @@ export function createNav(pack: Pack): Nav {
     const wanted = zones.join()
     if (wanted !== key) {
       key = wanted
-      grid = buildGrid(pack, zones)
+      grid = buildGrid(pack, zones, surface)
       fields = new Map()
     }
     return grid
   }
-  return {
-    gridFor,
-    fieldTo(zones, target) {
-      const index = tileIndex(gridFor(zones), target)
-      let field = fields.get(index)
-      if (!field) {
-        field = distanceField(grid, target)
-        fields.set(index, field)
-      }
-      return field
-    },
+  const fieldTo = (zones: readonly string[], target: Tile): number[] => {
+    const index = tileIndex(gridFor(zones), target)
+    let field = fields.get(index)
+    if (!field) {
+      field = distanceField(grid, target)
+      fields.set(index, field)
+    }
+    return field
   }
+  return { gridFor, fieldTo }
+}
+
+export function createNav(pack: Pack): Nav {
+  const routes = { floor: createRoutes(pack, 'floor'), lane: createRoutes(pack, 'lane') }
+  return {
+    gridFor: (zones, surface = 'floor') => routes[surface].gridFor(zones),
+    fieldTo: (zones, target, surface = 'floor') => routes[surface].fieldTo(zones, target),
+  }
+}
+
+/** The lane this actor drives on. Undefined for everyone who walks. */
+export function laneOf(world: World, pack: Pack, a: Actor): ArchetypeDef['lane'] {
+  if (a.kind !== 'customer') return undefined
+  const visit = world.visits.find((v) => v.actorId === a.id)
+  return pack.archetypes.find((x) => x.id === visit?.archetype)?.lane
 }
 
 /** Everything a system needs during one tick. `world` is private to the tick and may be changed. */

@@ -4,6 +4,11 @@ import type { Decor, Door, Pack } from './schema'
 /** The part of the building that is always open. */
 export const MAIN = 'main'
 
+/** What a tile is made of. People stay on floor, and customers who drive stay on lane. */
+export type Surface = 'floor' | 'lane'
+const CHARS: Record<Surface, string> = { floor: '.:', lane: '~' }
+export const isSurface = (char: string, surface: Surface): boolean => CHARS[surface].includes(char)
+
 export interface PlanTile extends Readonly<Tile> {
   readonly char: string
   /** Every section that has this tile. More than one only for a shared wall. */
@@ -30,6 +35,9 @@ export const plansOf = (pack: Pack): Plan[] => [
   { id: MAIN, at: { x: 0, y: 0 }, rows: pack.map.rows, doors: pack.map.doors },
   ...pack.map.sections,
 ]
+
+/** How problems name a tile. */
+export const place = (t: Tile): string => `${t.x},${t.y}`
 
 export const toWorld = (plan: { at: Tile }, t: Tile): Tile => ({ x: plan.at.x + t.x, y: plan.at.y + t.y })
 

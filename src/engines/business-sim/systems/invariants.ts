@@ -1,7 +1,9 @@
 import { buildGrid } from '../content/packGrid'
 import type { Pack } from '../content/schema'
 import { isWalkable, tileOf } from '../core/grid'
+import { SCORED, scoredKey } from '../core/scored'
 import type { World } from '../core/types'
+import { laneOf } from './context'
 import { carriedTotal, promised } from './stock'
 import { carryLimit } from './stats'
 
@@ -99,6 +101,8 @@ function badAmounts(world: World, pack: Pack): string[] {
     const owed = world.visits.reduce((n, v) => n + (v.owed[id] ?? 0), 0)
     if (made !== owed) out.push(`${made} ${id} exist but customers are owed ${owed}`)
   }
+  for (const c of Object.keys(world.counters))
+    if (c.startsWith(SCORED) && !world.visits.some((v) => scoredKey(v) === c)) out.push(`${c} has outlived its visit`)
   for (const u of pack.upgrades) if ((world.levels[u.id] ?? 0) > u.costs.length) out.push(`${u.id} is above its top level`)
   return out
 }
@@ -151,9 +155,12 @@ function badOwnership(world: World): string[] {
 }
 
 function badPositions(world: World, pack: Pack): string[] {
-  const grid = buildGrid(pack, world.zones)
+  const floor = buildGrid(pack, world.zones)
+  const lane = pack.archetypes.some((a) => a.lane) ? buildGrid(pack, world.zones, 'lane') : floor
   return world.actors.flatMap((a) => {
+    const onLane = laneOf(world, pack, a) !== undefined
+    const grid = onLane ? lane : floor
     const spots = [tileOf(a.pos), ...(a.dest ? [a.dest] : []), ...(a.step ? [a.step] : [])]
-    return spots.every((t) => isWalkable(grid, t.x, t.y)) ? [] : [`${a.id} is inside a wall`]
+    return spots.every((t) => isWalkable(grid, t.x, t.y)) ? [] : [`${a.id} is ${onLane ? 'off the lane' : 'inside a wall'}`]
   })
 }

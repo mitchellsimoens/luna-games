@@ -11,7 +11,7 @@ import {
   Vector3,
 } from 'three'
 import type { Pack } from '../content/schema'
-import { closedDoors, MAIN, mapSize, openDoors, planTiles, type PlanTile } from '../content/sections'
+import { closedDoors, isSurface, MAIN, mapSize, openDoors, planTiles, type PlanTile } from '../content/sections'
 import { sameTile } from '../core/grid'
 import type { Tile } from '../core/types'
 import type { Growth } from './growth'
@@ -25,6 +25,7 @@ const DEPTH = 1
 /** Ground shown around the map, more than any screen can reach. */
 const AROUND = 60
 const DOOR_BOXES = 6
+const LANE_COLOR = '#8d8a96'
 
 type Triple = [number, number, number]
 /** `at` is the centre of the box. */
@@ -49,6 +50,7 @@ function palette(kit: SceneKit) {
     floorAlt: kit.floorAlt.map((c) => new Color(c)),
     zoneFloor: kit.zoneFloor.map((c) => new Color(c)),
     ground: [new Color(kit.ground), shade(kit.ground, 0.94)],
+    lane: [new Color(kit.lane ?? LANE_COLOR), shade(kit.lane ?? LANE_COLOR, 0.96)],
     wall: new Color(kit.wall),
     wallTop: new Color(kit.wallTop),
     door: new Color(kit.door),
@@ -108,7 +110,7 @@ function layOut(pack: Pack, open: readonly string[], growth: Growth, c: Palette)
   const passages = openDoors(pack, open)
   const shut = closedDoors(pack, open)
   const has = (list: readonly Tile[], t: Tile) => list.some((d) => sameTile(d, t))
-  const isFloor = (x: number, y: number) => tiles.some((t) => t.x === x && t.y === y && t.char !== '#')
+  const isFloor = (x: number, y: number) => tiles.some((t) => t.x === x && t.y === y && isSurface(t.char, 'floor'))
   const floors: Box[] = []
   const walls: Box[] = []
   for (const t of tiles) {
@@ -134,6 +136,7 @@ function layOut(pack: Pack, open: readonly string[], growth: Growth, c: Palette)
 }
 
 function floorPaint(t: PlanTile, isWall: boolean, c: Palette): Color[] {
+  if (isSurface(t.char, 'lane')) return c.lane
   if (!isWall && t.sections.some((s) => s !== MAIN)) return c.zoneFloor
   return t.char === ':' ? c.floorAlt : c.floor
 }

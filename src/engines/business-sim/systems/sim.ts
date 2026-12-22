@@ -1,13 +1,14 @@
 import type { Pack } from '../content/schema'
 import { hashState } from '../core/hash'
 import type { Command, RejectReason, SimEvent, World } from '../core/types'
+import { spawnCustomers } from './arrivals'
 import { createNav, findTask, player, type Ctx } from './context'
 import { buy, updateGoals } from './economy'
 import { checkInvariants } from './invariants'
 import { addMissingContent, createWorld, moveOutOfWalls } from './setup'
 import { updatePlayer, updateWorkers } from './staff'
 import { blockedFor, claim, openRestocks } from './tasks'
-import { spawnCustomers, updateVisits } from './visits'
+import { updateVisits } from './visits'
 import { worldSchema } from './worldSchema'
 
 export interface Sim {

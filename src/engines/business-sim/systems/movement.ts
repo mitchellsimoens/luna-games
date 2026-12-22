@@ -1,6 +1,6 @@
 import { distanceSquared, isWalkable, nextTile, sameTile, tileCentre, tileOf, type Grid } from '../core/grid'
 import { REACH, TILE, type Actor, type Point, type Tile } from '../core/types'
-import { count, type Ctx } from './context'
+import { count, laneOf, type Ctx } from './context'
 import { moveSpeed } from './stats'
 
 /** Half the width of a steered actor: narrow enough for one-tile doorways. */
@@ -20,7 +20,8 @@ export function canReachFrom(a: Actor, spot: Tile): boolean {
 export function walk(ctx: Ctx, a: Actor): boolean {
   const { world, pack, nav } = ctx
   if (!a.dest) return true
-  const grid = nav.gridFor(world.zones)
+  const surface = laneOf(world, pack, a) ? 'lane' : 'floor'
+  const grid = nav.gridFor(world.zones, surface)
   let budget = moveSpeed(world, pack, a)
   while (budget > 0) {
     if (!a.step) {
@@ -30,7 +31,7 @@ export function walk(ctx: Ctx, a: Actor): boolean {
         a.dest = null
         return true
       } else {
-        a.step = nextTile(grid, nav.fieldTo(world.zones, a.dest), here)
+        a.step = nextTile(grid, nav.fieldTo(world.zones, a.dest, surface), here)
         if (!a.step) {
           a.dest = null
           return false

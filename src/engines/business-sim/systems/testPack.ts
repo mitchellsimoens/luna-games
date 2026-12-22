@@ -144,6 +144,17 @@ export function threeSectionInput(): PackInput {
   }
 }
 
+/** The same business when nobody drives: an empty lane, and a window nobody pulls up to. */
+export function noRidersInput(): PackInput {
+  const input = lanePackInput()
+  return {
+    ...input,
+    archetypes: input.archetypes.filter((a) => a.id !== 'rider'),
+    queues: input.queues.filter((q) => q.id !== 'lane'),
+    facilities: input.facilities.map((f) => (f.id === 'window' ? { ...f, slots: [] } : f)),
+  }
+}
+
 /** Only customers who order a widget: a bay is reserved to wait in. */
 export function widgetPackInput(): PackInput {
   const base = testPackInput()
@@ -163,6 +174,77 @@ export function widgetPackInput(): PackInput {
           { id: 'pay', kind: 'settle', amount: 9, reason: 'Widget' },
           { id: 'done', kind: 'release' },
         ],
+      },
+    ],
+  }
+}
+
+/**
+ * The test business with an optional stop and a lane. The `side` section, below the main one, brings a
+ * booth that stayers may visit after they have paid, and a window that riders pull up to outside.
+ *
+ * Its lane runs left to right: start, three places in line, the window's place, end.
+ */
+export function lanePackInput(): PackInput {
+  const base = testPackInput()
+  const [stayer] = base.archetypes
+  return {
+    ...base,
+    map: {
+      ...base.map,
+      doors: [...base.map.doors!, { id: 'south', tiles: [{ x: 5, y: 7 }] }],
+      sections: [
+        ...base.map.sections!,
+        {
+          id: 'side', label: 'Side', icon: 'D', at: { x: 0, y: 7 },
+          rows: ['##########', '#........#', '#........#', '##########', '~~~~~~~~~~~~'],
+          doors: [{ id: 'north', tiles: [{ x: 5, y: 0 }] }],
+        },
+      ],
+    },
+    facilities: [
+      ...base.facilities,
+      { id: 'booth', label: 'Booth', icon: 'O', prop: 'box', tags: ['booth'], at: { x: 2, y: 8 }, work: { x: 3, y: 8 }, slots: [{ x: 2, y: 9 }], unlocked: false },
+      { id: 'window', label: 'Window', icon: 'W', prop: 'box', tags: ['window'], at: { x: 8, y: 10 }, work: { x: 8, y: 9 }, slots: [{ x: 8, y: 11 }], unlocked: false },
+    ],
+    queues: [...base.queues, { id: 'lane', label: 'Lane', slots: [{ x: 6, y: 11 }, { x: 4, y: 11 }, { x: 2, y: 11 }] }],
+    archetypes: [
+      {
+        ...stayer,
+        stages: [
+          ...stayer.stages,
+          { id: 'rate', kind: 'score' },
+          { id: 'more', kind: 'choose', options: [{ weight: 3, goto: 'pickBooth', whileFree: 'booth' }, { weight: 1, goto: 'bye' }] },
+          { id: 'pickBooth', kind: 'reserve', tag: 'booth' },
+          { id: 'toBooth', kind: 'walk' },
+          { id: 'boothMake', kind: 'task', task: 'make', at: 'bench' },
+          { id: 'boothBring', kind: 'task', task: 'bring', at: 'slot' },
+          { id: 'boothPay', kind: 'settle', amount: 9, reason: 'Widget' },
+          { id: 'boothDone', kind: 'release' },
+          { id: 'bye', kind: 'leave' },
+        ],
+      },
+      {
+        id: 'rider', label: 'Rider', weight: 1, looks: [0, 1], patienceTicks: 600, section: 'side',
+        lane: { start: { x: 0, y: 11 }, end: { x: 11, y: 11 } },
+        arrivals: { everyTicks: 150, max: 5 },
+        stages: [
+          { id: 'line', kind: 'queue', queue: 'lane', patient: true },
+          { id: 'book', kind: 'reserve', tag: 'window' },
+          { id: 'pullUp', kind: 'walk' },
+          { id: 'order', kind: 'task', task: 'greet', at: 'slot' },
+          { id: 'make', kind: 'task', task: 'make', at: 'bench' },
+          { id: 'hand', kind: 'task', task: 'bring', at: 'slot' },
+          { id: 'pay', kind: 'settle', amount: 9, reason: 'Widget' },
+          { id: 'done', kind: 'release' },
+        ],
+      },
+    ],
+    upgrades: [
+      ...base.upgrades!,
+      {
+        id: 'side', label: 'Side', description: 'A booth and a window', icon: 'D', costs: [40],
+        effects: [{ kind: 'openZone', zone: 'side' }, { kind: 'unlockFacility', facility: 'booth' }, { kind: 'unlockFacility', facility: 'window' }],
       },
     ],
   }

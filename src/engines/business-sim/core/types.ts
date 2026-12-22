@@ -135,7 +135,8 @@ export type SimEvent =
   | { type: 'command'; ok: false; command: Command; reason: RejectReason }
   | { type: 'arrived'; visitId: string }
   | { type: 'left'; visitId: string; happy: boolean }
-  | { type: 'gaveUp'; visitId: string }
+  /** `scored` when the visit had been counted already, and then `happy` as it was counted. Not a lost customer. */
+  | { type: 'gaveUp'; visitId: string; scored: boolean; happy: boolean }
   | { type: 'paid'; id: string; amount: number; at: Point }
   | { type: 'taskDone'; taskId: string; defId: string; facilityId: string }
   | { type: 'bought'; upgradeId: string; level: number }

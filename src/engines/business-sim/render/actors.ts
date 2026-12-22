@@ -1,13 +1,16 @@
 import { Group, Mesh, MeshBasicMaterial, PlaneGeometry, type Scene, type Sprite } from 'three'
 import type { Pack } from '../content/schema'
+import { isScored } from '../core/scored'
 import { TILE, type Actor, type Task, type Visit, type World } from '../core/types'
 import type { IconSet } from './icons'
-import type { SceneKit } from './kit'
+import type { SceneKit, VehicleLook } from './kit'
 import { buildPerson, type Person, type Pose } from './person'
 import { box, fuse } from './shapes'
+import { buildVehicle } from './vehicle'
 
 interface Figure {
   person: Person
+  drives: boolean
   mood: Sprite
   bar: Group
   fill: Mesh
@@ -17,6 +20,7 @@ interface Figure {
 
 const barGeometry = new PlaneGeometry(1, 1)
 const BAR_WIDTH = 0.9
+const PLAIN_VEHICLES: VehicleLook[] = [{ body: '#6fa8dc', trim: '#f4f1ea' }]
 
 /** Keeps one figure per actor and moves it smoothly between ticks. */
 export class ActorLayer {
@@ -41,7 +45,7 @@ export class ActorLayer {
     const alive = new Set<string>()
     for (const a of now.actors) {
       alive.add(a.id)
-      const f = this.figures.get(a.id) ?? this.add(a)
+      const f = this.figures.get(a.id) ?? this.add(a, visits.get(a.id))
       const from = earlier.get(a.id)?.pos ?? a.pos
       const x = (from.x + (a.pos.x - from.x) * alpha) / TILE
       const z = (from.y + (a.pos.y - from.y) * alpha) / TILE
@@ -79,9 +83,18 @@ export class ActorLayer {
     barGeometry.dispose()
   }
 
-  private add(a: Actor): Figure {
+  private build(a: Actor, drives: boolean): Person {
+    if (drives) {
+      const vehicles = this.kit.vehicles?.length ? this.kit.vehicles : PLAIN_VEHICLES
+      return buildVehicle(vehicles[a.look % vehicles.length])
+    }
     const looks = a.kind === 'player' ? [this.kit.player] : a.kind === 'worker' ? this.kit.staff : this.kit.customers
-    const person = buildPerson(looks[a.look % looks.length])
+    return buildPerson(looks[a.look % looks.length])
+  }
+
+  private add(a: Actor, visit: Visit | undefined): Figure {
+    const drives = this.pack.archetypes.some((x) => x.id === visit?.archetype && x.lane)
+    const person = this.build(a, drives)
     const mood = this.icons.sprite(this.icons.bubble('🙂'), 0.62)
     mood.position.y = 1.65
     const bar = new Group()
@@ -94,7 +107,7 @@ export class ActorLayer {
     bar.position.y = 1.55
     person.object.add(mood, bar)
     this.scene.add(person.object)
-    const figure = { person, mood, bar, fill, angle: 0, carrying: '' }
+    const figure = { person, drives, mood, bar, fill, angle: drives ? heading(a) : 0, carrying: '' }
     this.figures.set(a.id, figure)
     return figure
   }
@@ -114,11 +127,11 @@ export class ActorLayer {
   private place(f: Figure, a: Actor, x: number, z: number, pose: Pose, seconds: number, task: Task | undefined): void {
     const o = f.person.object
     o.position.set(x, 0, z)
-    let toward = Math.atan2(a.facing.x, a.facing.y)
+    let toward = heading(a)
     // Face the furniture being worked at or sat at.
     const slot = this.facility(task?.active ? task.facilityId : '')
     const seat = pose === 'sit' || pose === 'lie' ? this.nearest(x, z) : undefined
-    const look = slot ?? seat
+    const look = f.drives ? undefined : (slot ?? seat)
     if (look) {
       const cx = look.at.x + look.size.w / 2
       const cz = look.at.y + look.size.h / 2
@@ -165,10 +178,13 @@ export class ActorLayer {
   }
 }
 
+const heading = (a: Actor): number => Math.atan2(a.facing.x, a.facing.y)
+
 /** Different faces, not just different colours, show how long somebody has left. */
 function moodIcon(v: Visit, world: World, pose: Pose): string | null {
   if (pose === 'lie') return '💤'
-  if (v.status === 'leaving') return v.patience <= 0 ? '💨' : '💛'
+  // Somebody who only skipped an extra stop says goodbye: their visit had been counted already.
+  if (v.status === 'leaving') return v.patience > 0 ? '💛' : isScored(world, v) ? '👋' : '💨'
   const share = v.patience / v.maxPatience
   const waiting = v.queueId !== null || world.tasks.some((t) => t.id === v.taskId && !t.active)
   if (!waiting) return null
