@@ -22,10 +22,10 @@ const MINUTE = 60 * TICKS_PER_SECOND
 const policy = { shoppingList: [], works: true }
 const slotsOf = (w: World, prefix: string) => w.facilities.filter((f) => f.id.startsWith(prefix)).flatMap((f) => f.slots)
 
-/** A café where everybody takes this branch. */
+/** A café where everybody who walks in takes this branch. */
 function only(branch: string) {
   const input = structuredClone(cornerCafeInput) as PackInput
-  for (const a of input.archetypes)
+  for (const a of input.archetypes.filter((x) => !x.lane))
     for (const s of a.stages) if (s.kind === 'choose') s.options = [{ weight: 1, goto: branch }]
   return loadPack(input)
 }
@@ -79,7 +79,7 @@ describe('Corner Café (PRD §10 scenarios)', () => {
     const p = only('pastry')
     const forced = structuredClone(p)
     for (const f of forced.facilities) if (f.id === 'case') f.stock[0].initial = 0
-    for (const a of forced.archetypes)
+    for (const a of forced.archetypes.filter((x) => !x.lane))
       for (const s of a.stages)
         if (s.kind === 'choose') s.options = [{ weight: 1000, goto: 'pastry', inStock: 'pastry' }, { weight: 1, goto: 'go-coffee' }]
     // No one refills the case, though the pantry behind the counter is full.

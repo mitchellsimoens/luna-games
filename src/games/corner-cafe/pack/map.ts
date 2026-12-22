@@ -1,8 +1,9 @@
 import type { PackInput } from '../../../engines/business-sim/headless'
+import { driveThruSection } from './driveThru'
 
 /**
- * Kitchen along the top, the counter line across the middle, tables below. The bigger dining room is a
- * section through the right wall. The ground beside the kitchen stays free.
+ * Kitchen along the top, the counter line across the middle, tables below. Through the
+ * right wall are two sections: the drive-thru beside the kitchen, and the bigger dining room below it.
  */
 export const map: PackInput['map'] = {
   rows: [
@@ -19,7 +20,10 @@ export const map: PackInput['map'] = {
     '#...........#',
     '###..########',
   ],
-  doors: [{ id: 'dining', tiles: [{ x: 12, y: 7 }, { x: 12, y: 8 }] }],
+  doors: [
+    { id: 'dining', tiles: [{ x: 12, y: 7 }, { x: 12, y: 8 }] },
+    { id: 'driveThru', tiles: [{ x: 12, y: 2 }, { x: 12, y: 3 }] },
+  ],
   sections: [
     {
       id: 'dining',
@@ -42,6 +46,7 @@ export const map: PackInput['map'] = {
         { prop: 'rug', at: { x: 3, y: 2 }, size: { w: 3, h: 3 }, solid: false },
       ],
     },
+    driveThruSection,
   ],
   entrance: { x: 3, y: 11 },
   exit: { x: 4, y: 11 },

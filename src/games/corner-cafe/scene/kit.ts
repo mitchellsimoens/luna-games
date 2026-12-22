@@ -1,22 +1,13 @@
-import type { Mesh } from 'three'
-import { ball, box, cylinder, fuse, fuseParts, type PropBuilder, type SceneKit } from '../../../engines/business-sim'
-
-const CREAM = '#fff4e0'
-const TERRACOTTA = '#c9613f'
-const TERRACOTTA_DARK = '#9c452b'
-const WOOD = '#b98556'
-const STEEL = '#b9c4c9'
-const COCOA = '#6d4230'
-
-/** Parts that never change, drawn as one. */
-const solid = (...parts: Mesh[]) => fuse(parts)
+import { ball, box, cylinder, fuseParts, type PropBuilder, type SceneKit } from '../../../engines/business-sim'
+import { driveThruProps } from './driveThru'
+import { COCOA, CREAM, LEAF, LEAF_LIGHT, MINT, ROAD, STEEL, TERRACOTTA, TERRACOTTA_DARK, WOOD, solid } from './palette'
 
 const counter: PropBuilder = ({ w }) => ({
   object: solid(
     box(TERRACOTTA, [w * 0.96, 0.6, 0.7]),
     box(CREAM, [w, 0.08, 0.84], [0, 0.6, 0]),
     box(COCOA, [0.42, 0.3, 0.3], [w * 0.22, 0.68, 0]),
-    box('#9fd8c5', [0.32, 0.18, 0.04], [w * 0.22, 0.76, -0.16]),
+    box(MINT, [0.32, 0.18, 0.04], [w * 0.22, 0.76, -0.16]),
   ),
 })
 
@@ -45,7 +36,7 @@ const pantry: PropBuilder = ({ w }) => ({
     box('#d9a066', [0.42, 0.3, 0.4], [0.1, 0.1, 0.05]),
     box(CREAM, [0.4, 0.3, 0.38], [0.62, 0.1, 0.05]),
     ball('#8b5a3c', 0.19, [-0.5, 0.72, 0.05]),
-    cylinder('#9fd8c5', 0.13, 0.3, [0.05, 0.55, 0.05]),
+    cylinder(MINT, 0.13, 0.3, [0.05, 0.55, 0.05]),
     cylinder(TERRACOTTA, 0.13, 0.3, [0.5, 0.55, 0.05]),
   ),
 })
@@ -82,7 +73,7 @@ const served = (cup: string, drink: string) => [
 
 /** A table with flowers, with the drink somebody is having, or with crumbs and a cup left behind. */
 const table: PropBuilder = () => {
-  const flowers = [cylinder('#9fd8c5', 0.06, 0.14, [0, 0.58, 0]), ball('#f2788f', 0.09, [0, 0.8, 0])]
+  const flowers = [cylinder(MINT, 0.06, 0.14, [0, 0.58, 0]), ball('#f2788f', 0.09, [0, 0.8, 0])]
   const mess = [
     cylinder('#fffdf8', 0.09, 0.14, [0.14, 0.58, 0.08]),
     cylinder('#fffdf8', 0.17, 0.02, [-0.13, 0.58, -0.08]),
@@ -105,8 +96,8 @@ const table: PropBuilder = () => {
 const plant: PropBuilder = () => ({
   object: solid(
     cylinder(TERRACOTTA, 0.19, 0.34, [0, 0, 0], 0.25),
-    ball('#6c9a5b', 0.3, [0, 0.66, 0], 1.2),
-    ball('#86b573', 0.2, [0.14, 0.9, 0.06]),
+    ball(LEAF, 0.3, [0, 0.66, 0], 1.2),
+    ball(LEAF_LIGHT, 0.2, [0.14, 0.9, 0.06]),
   ),
 })
 const menu: PropBuilder = () => ({
@@ -147,12 +138,13 @@ export const sceneKit: SceneKit = {
   wallTop: '#fffaf0',
   ground: '#b9c988',
   door: WOOD,
-  props: { counter, machine, pantry, case: pastryCase, shelf, table, plant, menu, rug },
+  lane: ROAD,
+  props: { counter, machine, pantry, case: pastryCase, shelf, table, plant, menu, rug, ...driveThruProps },
   player: look('#c98a5e', '#2b1c16', '#3f7d6b', COCOA, 'bun', CREAM),
   staff: [
     look('#f2c9a5', '#6b3f2a', TERRACOTTA, COCOA, 'cap', CREAM),
     look('#5f3b28', '#17110f', '#e9b949', COCOA, 'long', CREAM),
-    look('#d79a6c', '#3a2418', '#3f6ea8', '#2f3b52', 'short', '#9fd8c5'),
+    look('#d79a6c', '#3a2418', '#3f6ea8', '#2f3b52', 'short', MINT),
   ],
   customers: [
     look('#f2c9a5', '#8a5a34', '#5b7db1', '#39424e', 'short'),
@@ -161,6 +153,14 @@ export const sceneKit: SceneKit = {
     look('#d79a6c', '#3a2418', '#8d6bb0', '#3f4a5a', 'long'),
     look('#5f3b28', '#17110f', '#f0b35a', '#4b5a48', 'short'),
     look('#f2c9a5', '#b9b4ae', '#6ea6a8', '#5a4a5c', 'long'),
+  ],
+  vehicles: [
+    { body: TERRACOTTA, trim: CREAM },
+    { body: '#e9b949', trim: '#fffdf8' },
+    { body: MINT, trim: CREAM },
+    { body: '#5b7db1', trim: '#fffdf8' },
+    { body: '#f3e3c8', trim: COCOA },
+    { body: '#d95d6a', trim: CREAM },
   ],
   items: { coffeeMix: '#6b4631', cocoaMix: '#c07a4b', pastry: '#e0a04f', coffee: '#fffdf8', cocoa: '#e6b18f' },
 }

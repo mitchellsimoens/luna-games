@@ -1,13 +1,11 @@
 // @vitest-environment node
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
+import { count, run } from '../../../../tests/packs/run'
 import { standAside } from '../../../../tests/packs/standAside'
 import { saveFile, type SavedGame } from '../../../../tests/saves/files'
 import {
-  checkInvariants,
-  createSim,
   loadPack,
-  nextCommands,
   parseWorld,
   soak,
   TICKS_PER_SECOND,
@@ -25,7 +23,6 @@ const TABLES = ['diner1', 'diner2', 'diner3', 'diner4']
 
 const stageOf = (p: Pack, v: World['visits'][number]) => p.archetypes.find((a) => a.id === v.archetype)!.stages[v.stage]?.id ?? ''
 const isEating = (p: Pack, v: World['visits'][number]) => v.status === 'active' && stageOf(p, v).startsWith('eat-')
-const count = (w: World, counter: string) => w.counters[counter] ?? 0
 const tables = (w: World) => w.facilities.filter((f) => TABLES.includes(f.id)).flatMap((f) => f.slots)
 const mealPay = (events: SimEvent[]) => events.filter((e) => e.type === 'paid' && /:eat-/.test(e.id))
 
@@ -39,33 +36,6 @@ function hotel({ everyoneEats = false, gap = 17 * TICKS_PER_SECOND } = {}): Pack
     for (const s of input.archetypes.flatMap((a) => a.stages))
       if (s.kind === 'choose') s.options = s.options.map((o) => (o.whileFree ? { ...o, weight: 1_000_000 } : o))
   return loadPack(input)
-}
-
-interface Run {
-  p: Pack
-  from?: World
-  seed?: number
-  ticks: number
-  buy?: string[]
-  works?: boolean
-  onTick?: (w: World, before: World, events: SimEvent[]) => void
-  until?: (w: World) => boolean
-}
-/** Buys the list as soon as it can, in any order, and plays on, checking every rule each tick. */
-function run({ p, from, seed = 1, ticks, buy = [], works = true, onTick, until }: Run): World {
-  const sim = createSim(p, seed, from)
-  let wanted = [...buy]
-  for (let i = 0; i < ticks && !until?.(sim.snapshot()); i++) {
-    const before = sim.snapshot()
-    if (wanted[0]) sim.enqueue({ type: 'buy', upgradeId: wanted[0], level: before.levels[wanted[0]] ?? 0 })
-    for (const c of nextCommands(before, p, { shoppingList: [], works })) sim.enqueue(c)
-    const events = sim.step()
-    if (events.some((e) => e.type === 'bought')) wanted = wanted.slice(1)
-    const broken = checkInvariants(sim.snapshot(), p)
-    if (broken.length > 0) throw new Error(`tick ${before.tick}: ${broken.join('; ')}`)
-    onTick?.(sim.snapshot(), before, events)
-  }
-  return sim.snapshot()
 }
 
 describe('the restaurant', () => {

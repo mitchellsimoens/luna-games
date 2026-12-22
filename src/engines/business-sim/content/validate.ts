@@ -106,6 +106,7 @@ function badReferences(pack: Pack): string[] {
   }
   const counters = new Set([
     ...COUNTERS,
+    ...pack.archetypes.map((a) => `visits.done.${a.id}`),
     ...pack.tasks.map((t) => `task.${t.id}`),
     ...pack.upgrades.map((u) => `buy.${u.id}`),
   ])

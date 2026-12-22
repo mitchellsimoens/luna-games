@@ -103,6 +103,21 @@ describe('customers on a lane', () => {
     }
   })
 
+  it('are counted apart from everybody else once they have been served, so a goal can ask for them', () => {
+    const input = lanePackInput()
+    const goal = (counter: string) => ({ ...input, goals: [{ id: 'riders', label: 'Riders', counter, target: 3 }] })
+    expect(() => loadPack(goal('visits.done.stranger'))).toThrow(/unknown counter "visits.done.stranger"/)
+    let left = 0
+    const end = play(loadPack(goal('visits.done.rider')), {
+      ticks: 4000, shoppingList: ['side', 'helper'],
+      onTick: (w, events) => void (left += events.filter((e) => e.type === 'left' && riders(w).some((v) => v.id === e.visitId)).length),
+    })
+    expect(left).toBeGreaterThanOrEqual(3)
+    expect(end.counters['visits.done.rider']).toBe(left)
+    expect(end.counters['visits.done.stayer']).toBe(end.counters['visits.done'] - left)
+    expect(end.goalsDone).toContain('riders')
+  })
+
   it('have a limit of their own, outside the limit for everyone else', () => {
     const input = lanePackInput()
     input.arrivals = { everyTicks: 20, firstTick: 0, maxCustomers: 2 }

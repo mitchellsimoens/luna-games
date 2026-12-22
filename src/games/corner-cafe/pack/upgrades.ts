@@ -8,16 +8,16 @@ export const upgrades: PackInput['upgrades'] = [
     costs: [60, 140], requires: afterFirst, effects: [{ kind: 'stat', stat: 'playerSpeed', add: 15 }],
   },
   {
-    id: 'barista', label: 'Hire a barista', description: 'Makes the drinks for you and keeps the machines full.', icon: '☕',
-    costs: [150], requires: afterFirst, effects: [{ kind: 'hire', role: 'barista', at: { x: 6, y: 3 } }],
+    id: 'barista', label: 'Hire a barista', description: 'Makes the drinks for you and keeps the machines full. You can hire two.', icon: '☕',
+    costs: [150, 280], requires: afterFirst, effects: [{ kind: 'hire', role: 'barista', at: { x: 6, y: 3 } }],
   },
   {
-    id: 'cashier', label: 'Hire a cashier', description: 'Takes orders at the counter for you.', icon: '🧾',
+    id: 'cashier', label: 'Hire a cashier', description: 'Takes every order for you, so you can do other things.', icon: '🧾',
     costs: [140], requires: afterFirst, effects: [{ kind: 'hire', role: 'cashier', at: { x: 3, y: 3 } }],
   },
   {
-    id: 'server', label: 'Hire a waitress', description: 'Brings drinks to customers, hands over takeaway and clears tables for you.', icon: '🍽️',
-    costs: [200], requires: afterFirst, effects: [{ kind: 'hire', role: 'server', at: { x: 10, y: 3 } }],
+    id: 'server', label: 'Hire a waitress', description: 'Brings drinks to customers, hands over takeaway and clears tables. You can hire two.', icon: '🍽️',
+    costs: [200, 320], requires: afterFirst, effects: [{ kind: 'hire', role: 'server', at: { x: 10, y: 3 } }],
   },
   {
     id: 'sign', label: 'Street sign', description: 'More people stop by.', icon: '🪧',
@@ -40,5 +40,11 @@ export const upgrades: PackInput['upgrades'] = [
       ...['table5', 'table6', 'table7', 'table8'].map((facility) => ({ kind: 'unlockFacility' as const, facility })),
       { kind: 'stat', stat: 'arrivals', add: 120 },
     ],
+  },
+  {
+    id: 'driveThru', label: 'Drive-thru', description: 'A room with a window, and a lane for cars. Drivers order a drink without getting out.', icon: '🚗',
+    // Cars mean a long walk with every drink. A player with nobody to help would lose the people in line.
+    costs: [420], requires: { upgrades: ['barista', 'server'] },
+    effects: [{ kind: 'openZone', zone: 'driveThru' }, { kind: 'unlockFacility', facility: 'window' }],
   },
 ]

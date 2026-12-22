@@ -9,11 +9,12 @@ const HAPPY_PERCENT = 40
 const UNHAPPY = 1
 const HAPPY = 2
 
-/** Counts a visit as done, and as happy when it is, unless a stage has done so already. Returns how it was counted. */
+/** Counts a visit as done, for its kind of customer too, and as happy when it is, unless a stage has done so already. Returns how it was counted. */
 export function countDone(world: World, v: Visit): boolean {
   if (isScored(world, v)) return wasHappy(world, v)
   const happy = v.patience * 100 >= v.maxPatience * HAPPY_PERCENT
   count(world, 'visits.done')
+  count(world, `visits.done.${v.archetype}`)
   if (happy) count(world, 'visits.happy')
   return happy
 }

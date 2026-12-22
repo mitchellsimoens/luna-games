@@ -1,4 +1,5 @@
 import { loadPack, type PackInput } from '../../../engines/business-sim/headless'
+import { carLine, driver, driveThruWindow } from './driveThru'
 import { DRINKS, visit } from './journey'
 import { map } from './map'
 import { upgrades } from './upgrades'
@@ -58,9 +59,11 @@ export const cornerCafeInput: PackInput = {
     table(6, 18, 7, -1, false),
     table(7, 14, 9, 1, false),
     table(8, 18, 9, -1, false),
+    driveThruWindow,
   ],
   queues: [
     { id: 'counter', label: 'Order line', slots: [{ x: 3, y: 5 }, { x: 3, y: 6 }, { x: 3, y: 7 }, { x: 3, y: 8 }, { x: 2, y: 8 }] },
+    carLine,
   ],
   tasks: [
     { id: 'takeOrder', label: 'Take an order', icon: '🧾', skill: 'counter', ticks: 25, priority: 4 },
@@ -76,6 +79,7 @@ export const cornerCafeInput: PackInput = {
   archetypes: [
     { id: 'commuter', label: 'Commuter', weight: 1, looks: [0, 1, 2], patienceTicks: 45 * SECOND, stages: visit({ takeaway: 4, dineIn: 1, pastry: 2 }) },
     { id: 'reader', label: 'Reader', weight: 1, looks: [3, 4, 5], patienceTicks: 60 * SECOND, stages: visit({ takeaway: 1, dineIn: 4, pastry: 1 }) },
+    driver,
   ],
   roles: [
     { id: 'barista', label: 'Barista', icon: '☕', skills: ['make', 'stock'], tilesPerMinute: 130, carry: 3, look: 0 },
@@ -92,8 +96,10 @@ export const cornerCafeInput: PackInput = {
     { id: 'happy20', label: 'Make 20 customers happy', counter: 'visits.happy', target: 20, reward: 50 },
     { id: 'tables', label: 'Add two more tables', counter: 'buy.tables', target: 1, reward: 40 },
     { id: 'happy50', label: 'Make 50 customers happy', counter: 'visits.happy', target: 50, reward: 80 },
-    { id: 'team', label: 'Hire the whole team', counter: 'hired', target: 3, reward: 60 },
+    { id: 'team', label: 'Hire 3 helpers', counter: 'hired', target: 3, reward: 60 },
     { id: 'dining', label: 'Open the bigger dining room', counter: 'buy.dining', target: 1, reward: 80 },
+    { id: 'driveThru', label: 'Open the drive-thru', counter: 'buy.driveThru', target: 1, reward: 80 },
+    { id: 'cars10', label: 'Serve 10 cars', counter: 'visits.done.driver', target: 10, reward: 80 },
     { id: 'happy100', label: 'Make 100 customers happy', counter: 'visits.happy', target: 100, reward: 120 },
     { id: 'happy200', label: 'Make 200 customers happy', counter: 'visits.happy', target: 200, reward: 200 },
   ],
@@ -107,4 +113,4 @@ export const cornerCafeInput: PackInput = {
 export const loadCornerCafe = () => loadPack(cornerCafeInput)
 
 /** A sensible buying order, used to check pacing without a person playing. */
-export const samplePlan = ['shoes', 'barista', 'sign', 'cashier', 'machine2', 'server', 'tables', 'sign', 'shoes', 'dining']
+export const samplePlan = ['shoes', 'barista', 'sign', 'cashier', 'machine2', 'server', 'tables', 'sign', 'shoes', 'dining', 'driveThru', 'server', 'barista']
