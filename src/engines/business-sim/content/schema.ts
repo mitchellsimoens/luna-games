@@ -127,6 +127,8 @@ export const packSchema = z.strictObject({
   id,
   schemaVersion: z.literal(1),
   title: label,
+  /** What this business calls the people it serves. */
+  words: z.strictObject({ customer: label, customers: label }).default({ customer: 'customer', customers: 'customers' }),
   currency: z.strictObject({ label, icon: z.string(), initial: whole }),
   map: mapSchema,
   player: z.strictObject({ start: tile, tilesPerMinute: positive, carry: positive, skills: z.array(id).min(1) }),

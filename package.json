@@ -13,6 +13,7 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "bench": "tsx scripts/bench-generate.ts",
+    "sim": "tsx scripts/sim.ts",
     "gen:fallback": "tsx scripts/generate-fallback.ts"
   },
   "dependencies": {

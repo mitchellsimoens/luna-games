@@ -105,7 +105,7 @@ function grab(ctx: Ctx, a: Actor): void {
       pickupAllowance(world, pack, item),
     )
     if (take <= 0) continue
-    // Make room by putting down free supplies that no job needs.
+    // Make space by putting down free supplies that no job needs.
     for (const other of Object.keys(a.carry)) {
       const spare = carried(a, other) - (wanted[other] ?? 0)
       if (spare > 0 && isEndless(pack, other)) addTo(a.carry, other, -spare)
