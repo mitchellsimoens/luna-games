@@ -3,7 +3,7 @@ import { distanceField, isWalkable } from '../core/grid'
 import type { Tile } from '../core/types'
 import { threeSectionInput } from '../systems/testPack'
 import { buildGrid } from './packGrid'
-import type { PackInput } from './schema'
+import { packSchema, type PackInput } from './schema'
 import { closedDoors, mapSize, neighbours, openDoors, placedDecor, planTiles, sectionAt } from './sections'
 import { ownableSections } from './sectionChecks'
 import { loadPack, PackError } from './validate'
@@ -35,6 +35,14 @@ describe('building sections', () => {
     expect(closedDoors(pack, [])).toEqual([at(9, 4), at(5, 7), at(6, 7), at(0, 4)])
     expect(closedDoors(pack, ['annex'])).toEqual([at(5, 7), at(6, 7), at(0, 4), at(9, 8)])
     expect(closedDoors(pack, ['annex', 'yard'])).toEqual([at(0, 4)])
+  })
+
+  it('does not count one section twice when two of its doors share a tile', () => {
+    const input = threeSectionInput()
+    input.map.doors!.push({ id: 'again', tiles: [at(9, 4)] })
+    const twice = packSchema.parse(input)
+    expect(openDoors(twice, [])).toEqual([])
+    expect(closedDoors(twice, [])).toContainEqual(at(9, 4))
   })
 
   it('makes doors and floor walkable only once they are open', () => {
@@ -125,6 +133,11 @@ describe('section checks', () => {
     ['a door in a corner', (p) => void (p.map.doors![0].tiles = [at(9, 0)]), /door "east" of "main" at 9,0 has no floor behind it/],
     ['a door in two pieces', (p) => void (p.map.doors![1].tiles = [at(3, 7), at(5, 7)]), /door "south" of "main" is in two pieces/],
     ['doors that only partly line up', (p) => void (p.map.doors![1].tiles = [at(5, 7)]), /door "south" of "main" and door "north" of "yard" only partly line up/],
+    [
+      'a tile used by two doors of one section',
+      (p) => void p.map.doors!.push({ id: 'again', tiles: [at(9, 4)] }),
+      /door "again" of "main" uses 9,4, which door "east" already has/,
+    ],
     ['two doors with one id', (p) => void (p.map.doors![1].id = 'east'), /duplicate door id "east" in "main"/],
     ['two sections with one id', (_p, s) => void (s[1].id = 'annex'), /duplicate section id "annex"/],
     ['a section called main', (_p, s) => void (s[1].id = 'main'), /duplicate section id "main"/],
@@ -177,6 +190,23 @@ describe('section checks', () => {
       p.upgrades!.find((u) => u.id === 'annex')!.requires = { upgrades: ['yard'] }
     }
     expect(problems(inOrder)).toEqual([])
+  })
+
+  it('refuses a section whose doorway is there but whose floor cannot be walked to', () => {
+    // A solid box right behind the only door into the yard.
+    const blocked = (_p: PackInput, s: Sections) => {
+      s[0].doors!.pop()
+      s[1].doors!.pop()
+      s[1].decor = [{ prop: 'box', at: at(2, 1), size: { w: 2, h: 1 } }]
+    }
+    expect(problems(blocked)).toEqual([
+      'the floor of section "yard" cannot be reached from the entrance when the open sections are "yard"',
+    ])
+    const beside = (p: PackInput, s: Sections) => {
+      blocked(p, s)
+      s[1].decor![0].size = { w: 1, h: 1 }
+    }
+    expect(problems(beside)).toEqual([])
   })
 
   it('checks where helpers start in every combination too', () => {

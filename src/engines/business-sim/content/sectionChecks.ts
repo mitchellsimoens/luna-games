@@ -42,6 +42,8 @@ function badDoors(plan: Plan): string[] {
     if (second && !beside(first).some((t) => sameTile(t, second))) out.push(`${who} is in two pieces`)
     for (const t of door.tiles) {
       const where = place(toWorld(plan, t))
+      const other = plan.doors.slice(0, i).find((d) => d.tiles.some((o) => sameTile(o, t)))
+      if (other) out.push(`${who} uses ${where}, which door "${other.id}" already has`)
       if (charAt(t) !== '#') out.push(`${who} is not in a wall at ${where}`)
       else if (!beside(t).some((n) => '.:'.includes(charAt(n)))) out.push(`${who} at ${where} has no floor behind it`)
     }
@@ -118,8 +120,11 @@ const footprint = ({ at, size }: FacilityDef): Tile[] =>
   Array.from({ length: size.w * size.h }, (_, i) => ({ x: at.x + (i % size.w), y: at.y + Math.floor(i / size.w) }))
 
 /**
- * Every set of open sections a player could own. A set counts when each section in it is opened by an
- * upgrade whose own requirements open nothing outside the set. Smaller sets come before the sets that contain them.
+ * The sets of open sections that `requires.upgrades` allows. Tries all 2^n sets of sections, so
+ * MAX_SECTIONS keeps it small, and keeps a set when each section in it is opened by an upgrade whose
+ * whole requirement chain opens nothing outside the set. Counter requirements are not looked at, so a
+ * set may be listed that nobody could reach in play: that makes the checks stricter, never looser.
+ * The order is that of a binary count, so a set comes after every set it contains, not sorted by size.
  */
 export function ownableSections(pack: Pack): string[][] {
   const ids = pack.map.sections.map((s) => s.id)
@@ -130,18 +135,20 @@ export function ownableSections(pack: Pack): string[][] {
   })
 }
 
-/** A place someone must be able to walk to once all of `needs` are open. */
+/** Somewhere people must be able to walk to once all of `needs` are open. One of the `tiles` is enough. */
 interface Spot {
   name: string
-  tile: Tile
+  tiles: Tile[]
   needs: string[]
 }
 
 function spotsOf(pack: Pack): Spot[] {
-  const always = (name: string, tile: Tile): Spot => ({ name, tile, needs: [] })
+  const one = (name: string, tile: Tile, needs: string[]): Spot => ({ name: `${name} at ${place(tile)}`, tiles: [tile], needs })
+  const always = (name: string, tile: Tile): Spot => one(name, tile, [])
+  const floorOf = (id: string) => plansOf(pack).filter((p) => p.id === id).flatMap(tilesOf).filter((t) => t.char !== '#')
   const facilitySpots = (f: FacilityDef, needs: string[]): Spot[] => [
-    { name: `facility "${f.id}" work spot`, tile: f.work, needs },
-    ...f.slots.map((tile) => ({ name: `facility "${f.id}" customer spot`, tile, needs })),
+    one(`facility "${f.id}" work spot`, f.work, needs),
+    ...f.slots.map((tile) => one(`facility "${f.id}" customer spot`, tile, needs)),
   ]
   return [
     always('the entrance', pack.map.entrance),
@@ -152,7 +159,8 @@ function spotsOf(pack: Pack): Spot[] {
     ...pack.upgrades.flatMap((u) => {
       const needs = sectionsWith(pack, u.id)
       return u.effects.flatMap((e): Spot[] => {
-        if (e.kind === 'hire') return [{ name: `the "${e.role}" starting spot`, tile: e.at, needs }]
+        if (e.kind === 'hire') return [one(`the "${e.role}" starting spot`, e.at, needs)]
+        if (e.kind === 'openZone') return [{ name: `the floor of section "${e.zone}"`, tiles: floorOf(e.zone), needs }]
         if (e.kind !== 'unlockFacility') return []
         return facilitySpots(pack.facilities.find((f) => f.id === e.facility)!, needs)
       })
@@ -161,9 +169,9 @@ function spotsOf(pack: Pack): Spot[] {
 }
 
 /**
- * Checks that every spot can be reached in every ownable combination. Opening a section only ever adds
- * floor, so a spot reached in one combination is reached in all that contain it. Each spot is therefore
- * settled by the smallest combination it can exist in, and larger ones need no routes of their own.
+ * Checks that every spot can be reached however much else is open. Opening a section only ever adds
+ * floor, so a spot reached with one set open is reached with every set that contains it. Routes are
+ * therefore worked out only for the smallest set each spot can exist in; larger sets are not tried.
  */
 export function unreachable(pack: Pack): string[] {
   const problems = new Set<string>()
@@ -175,11 +183,9 @@ export function unreachable(pack: Pack): string[] {
     const grid = buildGrid(pack, open)
     const field = distanceField(grid, pack.map.entrance)
     const when = open.length > 0 ? `the open sections are ${open.map((s) => `"${s}"`).join(', ')}` : 'no extra section is open'
-    for (const { name, tile } of due) {
-      const inside = tile.x < grid.width && tile.y < grid.height
-      if (!inside || field[tileIndex(grid, tile)] < 0)
-        problems.add(`${name} at ${place(tile)} cannot be reached from the entrance when ${when}`)
-    }
+    const reached = (t: Tile) => t.x < grid.width && t.y < grid.height && field[tileIndex(grid, t)] >= 0
+    for (const { name, tiles } of due)
+      if (!tiles.some(reached)) problems.add(`${name} cannot be reached from the entrance when ${when}`)
   }
   return [...problems]
 }

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { describeSections } from '../../../../tests/packs/describeSections'
 import { buildGrid } from '../../../engines/business-sim/headless'
 import { loadHarborHouse } from './pack'
 
@@ -42,3 +43,5 @@ describe('the garden wing', () => {
     expect(marks.match(new RegExp(`.{${width}}`, 'g'))).toEqual(expected)
   })
 })
+
+describe('the hotel map', () => describeSections(loadHarborHouse()))

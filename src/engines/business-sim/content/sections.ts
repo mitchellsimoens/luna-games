@@ -4,7 +4,11 @@ import type { Decor, Door, Pack } from './schema'
 /** The part of the building that is always open. */
 export const MAIN = 'main'
 
-export type PlanTile = { x: number; y: number; char: string; sections: string[] }
+export interface PlanTile extends Readonly<Tile> {
+  readonly char: string
+  /** Every section that has this tile. More than one only for a shared wall. */
+  readonly sections: readonly string[]
+}
 
 /** One floor plan. The main section is one too, so every rule below treats all sections alike. */
 export interface Plan {
@@ -15,9 +19,9 @@ export interface Plan {
 }
 
 interface Layout {
-  tiles: PlanTile[]
-  /** Every door tile, with the sections that have a door there. */
-  doors: Array<{ tile: Tile; sections: string[] }>
+  tiles: readonly PlanTile[]
+  /** Every door tile, with the sections that have a door there, each named once. */
+  doors: ReadonlyArray<{ tile: Tile; sections: readonly string[] }>
   width: number
   height: number
 }
@@ -39,8 +43,8 @@ function buildLayout(pack: Pack): Layout {
   const plans = plansOf(pack)
   const width = Math.max(...plans.flatMap((p) => p.rows.map((r) => p.at.x + r.length)))
   const height = Math.max(...plans.map((p) => p.at.y + p.rows.length))
-  const tiles = new Map<number, PlanTile>()
-  const doors = new Map<number, Layout['doors'][number]>()
+  const tiles = new Map<number, PlanTile & { sections: string[] }>()
+  const doors = new Map<number, { tile: Tile; sections: string[] }>()
   for (const plan of plans) {
     for (const { x, y, char } of tilesOf(plan)) {
       const shared = tiles.get(y * width + x)
@@ -49,8 +53,8 @@ function buildLayout(pack: Pack): Layout {
     }
     for (const tile of plan.doors.flatMap((d) => d.tiles.map((t) => toWorld(plan, t)))) {
       const met = doors.get(tile.y * width + tile.x)
-      if (met) met.sections.push(plan.id)
-      else doors.set(tile.y * width + tile.x, { tile, sections: [plan.id] })
+      if (!met) doors.set(tile.y * width + tile.x, { tile, sections: [plan.id] })
+      else if (!met.sections.includes(plan.id)) met.sections.push(plan.id)
     }
   }
   return { tiles: [...tiles.values()], doors: [...doors.values()], width, height }
@@ -68,14 +72,14 @@ function layoutOf(pack: Pack): Layout {
 }
 
 /** Every tile of the building in world coordinates, with shared walls merged. */
-export const planTiles = (pack: Pack): PlanTile[] => layoutOf(pack).tiles
+export const planTiles = (pack: Pack): readonly PlanTile[] => layoutOf(pack).tiles
 
 export function mapSize(pack: Pack): { width: number; height: number } {
   const { width, height } = layoutOf(pack)
   return { width, height }
 }
 
-const openSides = (sections: string[], open: readonly string[]): number =>
+const openSides = (sections: readonly string[], open: readonly string[]): number =>
   sections.filter((s) => s === MAIN || open.includes(s)).length
 
 /** Door tiles that are floor now, because the sections on both sides are open. */
