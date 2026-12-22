@@ -6,7 +6,7 @@ import { actor, count, facility, facilityDef, findTask, findVisit, newId, type C
 import { post } from './economy'
 import { isAt, walk } from './movement'
 import { statBonus } from './stats'
-import { available, discardUnowed } from './stock'
+import { available, discardUnowed, stockDef } from './stock'
 import { cancelTask, openTask } from './tasks'
 
 const RETRY_SPAWN_TICKS = 20
@@ -108,7 +108,10 @@ function workplace(ctx: Ctx, v: Visit, at: string): string {
 function choose(ctx: Ctx, stage: Extract<Stage, { kind: 'choose' }>): string {
   const { world, pack } = ctx
   const offered = stage.options.filter(
-    ({ inStock }) => !inStock || pack.facilities.some((f) => available(world, pack, f.id, inStock) > 0),
+    // Endless supplies are for refilling; customers are only offered what is out on a shelf.
+    ({ inStock }) =>
+      !inStock ||
+      pack.facilities.some((f) => !stockDef(pack, f.id, inStock)?.infinite && available(world, pack, f.id, inStock) > 0),
   )
   return offered[weightedIndex(world, offered.map((o) => o.weight))].goto
 }

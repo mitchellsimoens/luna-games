@@ -20,6 +20,8 @@ export interface GameState {
   phase: Phase
   world: World
   paused: boolean
+  /** The device dropped the 3D picture and has not given it back yet. */
+  pictureLost: boolean
   toasts: Toast[]
   joystick: Joystick | null
 }
@@ -68,7 +70,7 @@ export class GameController {
     this.lock = createTabLock(options.lockName, () => this.loseTab(), options.locks)
     this.sim = createSim(options.pack, options.seed)
     this.previous = this.sim.snapshot()
-    this.state = { phase: 'loading', world: this.previous, paused: false, toasts: [], joystick: null }
+    this.state = { phase: 'loading', world: this.previous, paused: false, pictureLost: false, toasts: [], joystick: null }
   }
 
   subscribe = (fn: () => void): (() => void) => {
@@ -84,7 +86,7 @@ export class GameController {
     if (run !== this.run) return
     if (!mine) return this.set({ phase: 'otherTab' })
 
-    const { world, fromBackup } = this.session.open()
+    const { world, fromBackup, unreadable } = this.session.open()
     this.sim = createSim(this.pack, this.options.seed, world ?? undefined)
     this.sim.enqueue({ type: 'steer', x: 0, y: 0 })
     this.previous = this.sim.snapshot()
@@ -92,7 +94,7 @@ export class GameController {
     this.set({ world: this.previous })
     if (!this.buildView()) return this.set({ phase: 'noGraphics' })
 
-    this.input = createSteerInput(canvas, (x, y) => this.steer(x, y), (joystick) => this.set({ joystick }))
+    this.input = createSteerInput(canvas, (x, y) => this.steer(x, y), (joystick) => this.set({ joystick }), () => this.pauses.size === 0)
     canvas.addEventListener('webglcontextlost', this.contextLost)
     canvas.addEventListener('webglcontextrestored', this.contextRestored)
     document.addEventListener('visibilitychange', this.visibility)
@@ -100,6 +102,7 @@ export class GameController {
     this.set({ phase: 'playing' })
     this.visibility()
     if (fromBackup) this.toast('🧺', 'We loaded your backup save.')
+    else if (unreadable) this.toast('🧺', 'We couldn’t open your old game, so here’s a new one. We kept the old one safe.')
     this.lastTime = null
     this.frame = requestAnimationFrame(this.loop)
   }
@@ -137,10 +140,12 @@ export class GameController {
   /** Replaces the whole game, for importing a file or starting over. */
   replaceWorld(world: World | null): void {
     this.sim = createSim(this.pack, this.options.seed, world ?? undefined)
+    // A save made while walking would otherwise carry on walking by itself.
+    this.sim.enqueue({ type: 'steer', x: 0, y: 0 })
     this.previous = this.sim.snapshot()
     this.saveNow()
     this.set({ world: this.previous })
-    this.buildView()
+    this.view?.reset()
   }
 
   saveNow = (): void => {
@@ -200,7 +205,7 @@ export class GameController {
     document.removeEventListener('visibilitychange', this.visibility)
     window.removeEventListener('pagehide', this.saveNow)
     this.pauses.clear()
-    this.set({ phase: 'loading', paused: false, joystick: null })
+    this.set({ phase: 'loading', paused: false, pictureLost: false, joystick: null })
   }
 
   /** Another tab took over. Its save is newer, so nothing more is written from here. */
@@ -216,11 +221,13 @@ export class GameController {
     this.pauses.add(reason)
     this.input?.reset()
     this.saveNow()
-    this.set({ paused: true })
+    this.set({ paused: true, pictureLost: this.pauses.has('graphics') })
   }
 
   private resume(reason: PauseReason): void {
-    if (!this.pauses.delete(reason) || this.pauses.size > 0) return
+    if (!this.pauses.delete(reason)) return
+    this.set({ pictureLost: this.pauses.has('graphics') })
+    if (this.pauses.size > 0) return
     this.lastTime = null
     this.owed = 0
     this.set({ paused: false })

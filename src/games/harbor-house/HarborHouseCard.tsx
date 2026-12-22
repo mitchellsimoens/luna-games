@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { Profile } from '../../platform/storage/profileRepo'
 import { loadProgress } from './progress'
 import './card.css'
@@ -9,7 +9,15 @@ interface CardProps {
 }
 
 export function HarborHouseCard({ profile, onPlay }: CardProps) {
-  const [progress] = useState(() => loadProgress(profile.id))
+  const [progress, setProgress] = useState(() => loadProgress(profile.id))
+  useEffect(() => {
+    // Coming back from the game, its last save lands just after this card first renders.
+    let here = true
+    queueMicrotask(() => here && setProgress(loadProgress(profile.id)))
+    return () => {
+      here = false
+    }
+  }, [profile.id])
   return (
     <article className="harbor-house-card card" aria-labelledby="harbor-house-title">
       <div className="harbor-house-art" aria-hidden="true">🛎️</div>

@@ -116,12 +116,34 @@ function badReferences(pack: Pack): string[] {
   return out
 }
 
+/** Stages some customer could reach without holding a place, following every jump. */
+function placeless(stages: ArchetypeDef['stages']): Set<number> {
+  const without = new Set([0])
+  const withPlace = new Set<number>()
+  // Jumps only go forward, so one pass in order sees every way in before the stage itself.
+  stages.forEach((stage, i) => {
+    const targets =
+      stage.kind === 'choose' ? stage.options.map((o) => o.goto) : 'goto' in stage && stage.goto ? [stage.goto] : []
+    const next = targets.length > 0 ? targets.map((t) => stages.findIndex((s) => s.id === t)) : [i + 1]
+    const reached = without.has(i) || withPlace.has(i)
+    const mayLack = stage.kind === 'release' ? reached : without.has(i) && stage.kind !== 'reserve'
+    const mayHold = stage.kind === 'reserve' ? reached : withPlace.has(i) && stage.kind !== 'release'
+    if (stage.kind === 'leave') return
+    for (const n of next) {
+      if (mayLack) without.add(n)
+      if (mayHold) withPlace.add(n)
+    }
+  })
+  return without
+}
+
 /** Stages may only jump forward, which guarantees every visit ends. */
 function badStages(pack: Pack, archetype: ArchetypeDef): string[] {
   const { stages } = archetype
   const out: string[] = []
   const where = (stage: string) => `customer "${archetype.id}" stage "${stage}"`
   const tagged = (tag: string) => pack.facilities.filter((f) => f.tags.includes(tag))
+  const mayLackPlace = placeless(stages)
   stages.forEach((stage, i) => {
     if (stages.findIndex((s) => s.id === stage.id) !== i) out.push(`${where(stage.id)} is duplicated`)
     const jumps = stage.kind === 'choose' ? stage.options.map((o) => o.goto) : 'goto' in stage && stage.goto ? [stage.goto] : []
@@ -138,7 +160,7 @@ function badStages(pack: Pack, archetype: ArchetypeDef): string[] {
       out.push(`${where(stage.id)} reserves "${stage.tag}", which no starting facility offers`)
     const usesSlot =
       stage.kind === 'walk' || stage.kind === 'release' || (stage.kind === 'task' && stage.at === 'slot')
-    if (usesSlot && !stages.slice(0, i).some((s) => s.kind === 'reserve')) out.push(`${where(stage.id)} has no reserved place`)
+    if (usesSlot && mayLackPlace.has(i)) out.push(`${where(stage.id)} has no reserved place`)
     const task = stage.kind === 'task' || stage.kind === 'release' ? stage.task : undefined
     const def = pack.tasks.find((t) => t.id === task)
     if (task && !def) out.push(`${where(stage.id)} uses unknown task "${task}"`)

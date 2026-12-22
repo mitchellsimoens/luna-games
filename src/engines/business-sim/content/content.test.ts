@@ -35,6 +35,16 @@ describe('loadPack', () => {
     ['a jump to nowhere', (p) => void ((p.archetypes[0].stages[5] as { goto?: string }).goto = 'moon'), /unknown stage "moon"/],
     ['a journey with no queue', (p) => p.archetypes[0].stages.shift(), /must start by joining a queue/],
     ['a walk with nowhere reserved', (p) => p.archetypes[0].stages.splice(1, 1), /no reserved place/],
+    [
+      'a jump past the reservation',
+      (p) => p.archetypes[0].stages.splice(1, 0, { id: 'pick', kind: 'choose', options: [{ weight: 1, goto: 'book' }, { weight: 1, goto: 'go' }] }),
+      /"go" has no reserved place/,
+    ],
+    [
+      'a walk after the place is given up',
+      (p) => p.archetypes[0].stages.push({ id: 'back', kind: 'walk' }),
+      /"back" has no reserved place/,
+    ],
     ['an unknown counter', (p) => void (p.goals![0].counter = 'luck'), /unknown counter "luck"/],
     ['too many levels asked for', (p) => void (p.goals![0] = { id: 'g', label: 'g', counter: 'buy.shoes', target: 3 }), /more levels/],
     ['a job the player cannot do', (p) => void (p.player.skills = ['greet']), /player cannot do task/],

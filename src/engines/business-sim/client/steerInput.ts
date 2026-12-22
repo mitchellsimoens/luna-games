@@ -33,6 +33,8 @@ export function createSteerInput(
   surface: HTMLElement,
   onSteer: (x: number, y: number) => void,
   onJoystick: (stick: Joystick | null) => void,
+  /** While false, keys are left alone, for instance to scroll an open panel. */
+  isPlaying: () => boolean,
 ): SteerInput {
   const held = new Set<string>()
   let pointer: { id: number; x: number; y: number } | null = null
@@ -61,7 +63,7 @@ export function createSteerInput(
   }
 
   const keyDown = (e: KeyboardEvent) => {
-    if (!(e.code in KEYS) || e.metaKey || e.ctrlKey || e.altKey || isTyping(e.target)) return
+    if (!isPlaying() || !(e.code in KEYS) || e.metaKey || e.ctrlKey || e.altKey || isTyping(e.target)) return
     e.preventDefault()
     held.add(e.code)
     sendKeys()

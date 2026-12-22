@@ -44,7 +44,7 @@ function run(seed: number) {
       const mark = (key: string) => (at[key] ??= Math.round(world.tick / TICKS_PER_SECOND))
       longestLine = Math.max(longestLine, ...Object.values(world.queues).map((q) => q.length))
       for (const e of events) {
-        if (e.type === 'taskDone') mark('firstServed')
+        if (e.type === 'taskDone') mark('firstTask')
         if (e.type === 'goalDone') mark(`goal:${e.goalId}`)
         if (e.type !== 'bought') continue
         mark('firstUpgrade')

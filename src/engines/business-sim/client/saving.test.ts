@@ -8,7 +8,7 @@ describe('save session', () => {
   it('starts fresh, then keeps the previous good save as the backup', () => {
     const { data, store } = memoryStore()
     const session = createSaveSession(testPack(), store)
-    expect(session.open()).toEqual({ world: null, fromBackup: false })
+    expect(session.open()).toEqual({ world: null, fromBackup: false, unreadable: false })
     session.save(worldAt(10))
     session.save(worldAt(20))
     expect([(data.main as { tick: number }).tick, (data.backup as { tick: number }).tick]).toEqual([20, 10])

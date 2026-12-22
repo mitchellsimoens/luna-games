@@ -8,11 +8,13 @@ export interface SaveStore {
   save(world: World): void
   loadBackup(): unknown
   saveBackup(world: World): void
+  /** Keeps a save this version cannot use, so it is never simply overwritten. */
+  setAside(raw: unknown): void
 }
 
 export interface SaveSession {
   /** The newest usable save, or null to start fresh. */
-  open(): { world: World | null; fromBackup: boolean }
+  open(): { world: World | null; fromBackup: boolean; unreadable: boolean }
   /** Returns false, writing nothing, when another tab has saved since our last save. */
   save(world: World): boolean
 }
@@ -30,10 +32,13 @@ export function createSaveSession(pack: Pack, store: SaveStore): SaveSession {
   }
   return {
     open() {
-      const main = usable(store.load())
+      const raw = store.load()
+      const main = usable(raw)
+      const unreadable = !main && raw !== null && raw !== undefined
+      if (unreadable) store.setAside(raw)
       const world = main ?? usable(store.loadBackup())
       last = main
-      return { world, fromBackup: !main && world !== null }
+      return { world, fromBackup: !main && world !== null, unreadable }
     },
     save(world) {
       const stored = store.load() as Partial<World> | null

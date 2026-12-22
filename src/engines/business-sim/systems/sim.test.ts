@@ -78,6 +78,9 @@ describe('loading saves', () => {
     ['too much carried', (w) => void (w.actors[0].carry = { cloth: 50 })],
     ['a task with no owner', (w) => void (w.actors[0].taskId = 't999')],
     ['extra fields', (w) => void ((w as unknown as Record<string, unknown>).script = 'alert(1)')],
+    ['ids that would be used twice', (w) => void (w.nextId = 1)],
+    ['a customer stuck between stages', (w) => void (w.visits.find((v) => v.status === 'active')!.stage = 99)],
+    ['a customer with no visit', (w) => void w.actors.push({ ...w.actors.find((a) => a.kind === 'customer')!, id: 'c0' })],
     ['no player', (w) => void (w.actors = w.actors.filter((a) => a.kind !== 'player'))],
   ])('refuses a save with %s', (_name, change) => {
     const world = good()

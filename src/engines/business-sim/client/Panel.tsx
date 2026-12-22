@@ -11,6 +11,7 @@ interface PanelProps {
 export function Panel({ title, icon, onClose, children }: PanelProps) {
   const id = useId()
   const close = useRef<HTMLButtonElement>(null)
+  const sheet = useRef<HTMLElement>(null)
   useEffect(() => {
     const before = document.activeElement
     close.current?.focus()
@@ -18,18 +19,32 @@ export function Panel({ title, icon, onClose, children }: PanelProps) {
       if (before instanceof HTMLElement && before.isConnected) before.focus()
     }
   }, [])
+  useEffect(() => {
+    // On the window, so it still works when the focused button has just gone away.
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [onClose])
+  useEffect(() => {
+    // Buying or answering can remove or disable the focused button. Keep keyboard users in the panel.
+    const watcher = new MutationObserver(() => {
+      const focused = document.activeElement
+      if (!sheet.current?.contains(focused) || focused?.matches(':disabled')) close.current?.focus()
+    })
+    watcher.observe(sheet.current!, { childList: true, subtree: true, attributeFilter: ['disabled'] })
+    return () => watcher.disconnect()
+  }, [])
+  // Closes on the finished tap: closing any earlier lets the rest of the tap press what is underneath.
   return (
-    <div className="biz-backdrop" onPointerDown={(e) => e.target === e.currentTarget && onClose()}>
+    <div className="biz-backdrop" onClick={(e) => e.target === e.currentTarget && onClose()}>
       <section
+        ref={sheet}
         className="biz-panel"
         role="dialog"
         aria-modal="true"
         aria-labelledby={id}
-        onKeyDown={(e) => {
-          if (e.key !== 'Escape') return
-          e.stopPropagation()
-          onClose()
-        }}
       >
         <header className="biz-panel-head">
           <h2 id={id}>

@@ -4,7 +4,7 @@ import { facilityDef, findTask, player, taskDef, type Ctx } from './context'
 import { canReachFrom, steer, walk } from './movement'
 import { addTo, available, carried, carriedTotal, freeSpace, isEndless, pickupAllowance } from './stock'
 import { carryLimit, skillsOf } from './stats'
-import { blockedFor, claim, collect, complete, handNeeds, missingNeed, release, work, workSpot } from './tasks'
+import { blockedFor, claim, collect, complete, handNeeds, missingNeed, release, supplyFor, work, workSpot } from './tasks'
 import { taskFinished } from './visits'
 
 const RETRY_TICKS = 100
@@ -83,24 +83,30 @@ function grab(ctx: Ctx, a: Actor): void {
   const here = pack.facilities.find((f) => f.stock.length > 0 && canReachFrom(a, f.work))
   if (!here || !world.facilities.some((f) => f.id === here.id && f.unlocked)) return
   const limit = carryLimit(world, pack, a)
+  // `wanted` is worth keeping in hand; `fromHere` is the part this shelf may supply.
   const wanted: Record<string, number> = {}
+  const fromHere: Record<string, number> = {}
   let planned = 0
-  const plan = (item: string, qty: number) => {
+  const plan = (item: string, qty: number, supplied: boolean) => {
     const take = Math.min(qty, limit - planned)
     if (take <= 0) return
     wanted[item] = (wanted[item] ?? 0) + take
+    if (supplied) fromHere[item] = (fromHere[item] ?? 0) + take
     planned += take
   }
   const open = world.tasks
     .filter((t) => !t.ownerId || t.ownerId === a.id)
     .sort((x, y) => taskDef(pack, y.defId).priority - taskDef(pack, x.defId).priority)
-  for (const t of open)
-    for (const n of handNeeds(pack, t)) plan(n.item, t.item ? freeSpace(world, pack, t.facilityId, t.item) : n.qty)
-  if (here.prefill) plan(here.prefill, limit)
+  for (const t of open) {
+    const supply = supplyFor(pack, t)
+    for (const n of handNeeds(pack, t))
+      plan(n.item, t.item ? freeSpace(world, pack, t.facilityId, t.item) : n.qty, !supply || supply === here.id)
+  }
+  if (here.prefill) plan(here.prefill, limit, true)
 
   for (const { item, infinite } of here.stock) {
     let take = Math.min(
-      (wanted[item] ?? 0) - carried(a, item),
+      (fromHere[item] ?? 0) - carried(a, item),
       available(world, pack, here.id, item),
       pickupAllowance(world, pack, item),
     )

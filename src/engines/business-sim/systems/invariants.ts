@@ -5,6 +5,9 @@ import type { World } from '../core/types'
 import { carriedTotal, promised } from './stock'
 import { carryLimit } from './stats'
 
+/** Stages a customer can be found in between ticks. */
+const RESTING = new Set(['queue', 'reserve', 'walk', 'task', 'wait'])
+
 /** Everything that must be true between ticks. Returns a description of each broken rule. */
 export function checkInvariants(world: World, pack: Pack): string[] {
   const references = badReferences(world, pack)
@@ -34,6 +37,9 @@ function badReferences(world: World, pack: Pack): string[] {
   for (const f of pack.facilities) if (!world.facilities.some((s) => s.id === f.id)) out.push(`facility "${f.id}" is missing`)
   for (const [kind, list] of Object.entries({ actor: world.actors, visit: world.visits, task: world.tasks, entry: world.ledger, facility: world.facilities }))
     if (new Set(list.map((x) => x.id)).size !== list.length) out.push(`duplicate ${kind} id`)
+  // Ids look like "v12". Reusing one would, for example, make a new payment look already paid.
+  const numbers = [...world.actors, ...world.visits, ...world.tasks].map((x) => Number(/\d+$/.exec(x.id)?.[0] ?? 0))
+  if (numbers.some((n) => n >= world.nextId)) out.push('the next id is already in use')
   if (new Set(world.tasks.map((t) => t.key)).size !== world.tasks.length) out.push('duplicate task key')
 
   for (const a of world.actors) {
@@ -48,6 +54,8 @@ function badReferences(world: World, pack: Pack): string[] {
     if (!world.actors.some((a) => a.id === v.actorId && a.kind === 'customer')) out.push(`${v.id} has no customer`)
     for (const item of Object.keys(v.owed)) need('item', item, v.id)
   }
+  for (const a of world.actors)
+    if (a.kind === 'customer' && !world.visits.some((v) => v.actorId === a.id)) out.push(`${a.id} has no visit`)
   for (const t of world.tasks) {
     need('task', t.defId, t.id)
     need('facility', t.facilityId, t.id)
@@ -108,10 +116,13 @@ function badPlaces(world: World, pack: Pack): string[] {
   }
   for (const v of world.visits) {
     const stages = pack.archetypes.find((a) => a.id === v.archetype)!.stages
-    if (v.stage > stages.length) out.push(`${v.id} is past its last stage`)
     if (v.slot && v.slot.index >= world.facilities.find((f) => f.id === v.slot!.facilityId)!.slots.length)
       out.push(`${v.id} holds a place that does not exist`)
     const stage = stages[v.stage]
+    // Every other kind is passed through at once, so nobody could ever move a customer on from it.
+    if (v.status === 'active' && !(stage && RESTING.has(stage.kind))) out.push(`${v.id} is stuck between stages`)
+    if (v.status === 'active' && stage?.kind === 'queue' && v.queueId !== stage.queue) out.push(`${v.id} is not in its queue`)
+    if (v.slot && !world.facilities.find((f) => f.id === v.slot!.facilityId)!.unlocked) out.push(`${v.id} holds a locked place`)
     if (v.status === 'active' && (stage?.kind === 'task') !== (v.taskId !== null)) out.push(`${v.id} and its task disagree`)
     if (v.status === 'active' && stage?.kind === 'walk' && !v.slot) out.push(`${v.id} has nowhere to walk to`)
   }

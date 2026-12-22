@@ -1,7 +1,7 @@
 import type { Pack } from '../content/schema'
 import { TICKS_PER_SECOND, type Actor, type BlockReason, type Task, type World } from '../core/types'
 import { actor, count, facility, facilityDef, findTask, findVisit, newId, taskDef, type Ctx } from './context'
-import { addTo, available, carried, carriedTotal, findOutput, freeSpace, isEndless, pickupAllowance } from './stock'
+import { addTo, available, carried, carriedTotal, findOutput, freeSpace, isEndless, pickupAllowance, stockDef } from './stock'
 import { carryLimit, statBonus } from './stats'
 
 const LEASE_TICKS = 60 * TICKS_PER_SECOND
@@ -38,12 +38,19 @@ export function handNeeds(pack: Pack, task: Task): Array<{ item: string; qty: nu
   return taskDef(pack, task.defId).needs.filter((n) => n.from === 'hands')
 }
 
+/** For a refill job, the place that supplies the shelf. Null for every other job. */
+export const supplyFor = (pack: Pack, task: Task): string | null =>
+  (task.item && stockDef(pack, task.facilityId, task.item)?.restock?.from) || null
+
 /** The first hand-carried need this actor is short of. */
 export const missingNeed = (pack: Pack, task: Task, a: Actor) =>
   handNeeds(pack, task).find((n) => carried(a, n.item) < n.qty)
 
-export function findSource(world: World, pack: Pack, item: string, qty: number): string | null {
+/** Where to fetch a hand-carried item. A refill always comes from that shelf's own supply. */
+export function findSource(world: World, pack: Pack, task: Task, item: string, qty: number): string | null {
   if (pickupAllowance(world, pack, item) < qty) return null
+  const supply = supplyFor(pack, task)
+  if (supply) return available(world, pack, supply, item) >= qty ? supply : null
   return pack.facilities.find((f) => available(world, pack, f.id, item) >= qty)?.id ?? null
 }
 
@@ -56,7 +63,7 @@ export function blockedFor(world: World, pack: Pack, task: Task, a: Actor): Bloc
   for (const n of def.needs)
     if (n.from === 'facility' && available(view, pack, task.facilityId, n.item) < n.qty) return 'noStock'
   const missing = missingNeed(pack, task, a)
-  if (missing && !findSource(view, pack, missing.item, missing.qty)) return 'noStock'
+  if (missing && !findSource(view, pack, task, missing.item, missing.qty)) return 'noStock'
   if (def.makes && !findOutput(view, pack, def.makes.into, def.makes.item, def.makes.qty)) return 'outputFull'
   return null
 }
@@ -68,7 +75,7 @@ export function claim(ctx: Ctx, task: Task, a: Actor): void {
   if (task.ownerId) release(ctx, actor(world, task.ownerId))
   const def = taskDef(pack, task.defId)
   const missing = missingNeed(pack, task, a)
-  task.sourceId = missing ? findSource(world, pack, missing.item, missing.qty) : null
+  task.sourceId = missing ? findSource(world, pack, task, missing.item, missing.qty) : null
   task.intoId = def.makes ? findOutput(world, pack, def.makes.into, def.makes.item, def.makes.qty) : null
   task.ownerId = a.id
   task.active = false

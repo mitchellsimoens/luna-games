@@ -14,12 +14,13 @@ export const worldAt = (ticks: number, seed = 1): World => {
 }
 
 export function memoryStore(main: unknown = null, backup: unknown = null) {
-  const data = { main, backup }
+  const data = { main, backup, aside: null as unknown }
   const store: SaveStore = {
     load: () => data.main,
     save: (w) => void (data.main = structuredClone(w)),
     loadBackup: () => data.backup,
     saveBackup: (w) => void (data.backup = structuredClone(w)),
+    setAside: (raw) => void (data.aside = raw),
   }
   return { data, store }
 }
@@ -27,6 +28,7 @@ export function memoryStore(main: unknown = null, backup: unknown = null) {
 export const fakeView = (): SceneView => ({
   draw: vi.fn(),
   play: vi.fn(),
+  reset: vi.fn(),
   stats: () => ({ calls: 0, triangles: 0 }),
   dispose: vi.fn(),
 })

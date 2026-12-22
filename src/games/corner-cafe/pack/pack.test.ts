@@ -77,11 +77,22 @@ describe('Corner Café (PRD §10 scenarios)', () => {
     for (const a of forced.archetypes)
       for (const s of a.stages)
         if (s.kind === 'choose') s.options = [{ weight: 1000, goto: 'pastry', inStock: 'pastry' }, { weight: 1, goto: 'go-coffee' }]
-    const { world } = play(forced, (w) => w.visits.some((v) => v.stage > 2), 2000)
-    expect(world.tasks.some((t) => t.item === 'pastry') || (world.counters['task.restock'] ?? 0) > 0).toBe(true)
-    const stage = forced.archetypes.find((a) => a.id === world.visits[0].archetype)!.stages[world.visits[0].stage]
-    const hadStock = (world.facilities.find((f) => f.id === 'case')!.stock.pastry ?? 0) > 0
-    if (!hadStock) expect(stage.id).toMatch(/^go-coffee/)
+    // No one refills the case, though the pantry behind the counter is full.
+    for (const seed of [1, 2, 3, 4, 5, 6, 7, 8]) {
+      const sim = createSim(forced, seed)
+      const chosen: string[] = []
+      for (let i = 0; i < 1500; i++) {
+        const { tasks, visits } = sim.snapshot()
+        const order = tasks.find((t) => t.visitId === visits[0]?.id)
+        if (order) sim.enqueue({ type: 'goToTask', taskId: order.id })
+        sim.step()
+        for (const v of sim.snapshot().visits)
+          chosen.push(forced.archetypes.find((x) => x.id === v.archetype)!.stages[v.stage]?.id ?? '')
+      }
+      expect(chosen.some((id) => id.includes('coffee'))).toBe(true)
+      expect(chosen.filter((id) => id.includes('pastry'))).toEqual([])
+      expect(sim.snapshot().tasks.some((t) => t.item === 'pastry')).toBe(true)
+    }
   })
   it('4. a used table is not given out until somebody clears it', () => {
     const { world } = play(only('sit-coffee'), (w) => slotsOf(w, 'table').includes('blocked'))

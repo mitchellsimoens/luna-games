@@ -77,13 +77,11 @@ describe('customer visits', () => {
     hire(k)
     for (const pause of [90, 60, 130, 200]) {
       k.run(pause)
-      const other = kit(testPackInput())
-      other.sim.restore(JSON.parse(JSON.stringify(k.world())))
-      other.run(500)
       const copy = kit(testPackInput())
-      copy.sim.restore(k.world())
+      copy.sim.restore(JSON.parse(JSON.stringify(k.world())))
       copy.run(500)
-      expect(other.sim.hash()).toBe(copy.sim.hash())
+      k.run(500) // the game that was never saved or loaded
+      expect(copy.sim.hash()).toBe(k.sim.hash())
     }
   })
 })

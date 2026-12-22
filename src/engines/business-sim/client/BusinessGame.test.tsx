@@ -27,7 +27,7 @@ const play = (count: number) => act(() => raf.run(count, 50))
 describe('BusinessGame', () => {
   it('T01 shows money, the goal and a clear first instruction', async () => {
     await open()
-    expect(screen.getByLabelText('100 credits')).toBeInTheDocument()
+    expect(document.querySelector('.biz-coins')).toHaveTextContent('100 credits')
     expect(screen.getByText('Serve 1')).toBeInTheDocument()
     expect(screen.getByRole('status')).toHaveTextContent('Walk around')
   })
@@ -70,11 +70,11 @@ describe('BusinessGame', () => {
     await user.click(screen.getByText('Save files'))
     await user.click(screen.getByRole('button', { name: 'Start over' }))
     await user.click(screen.getByRole('button', { name: 'Keep my game' }))
-    expect(screen.getByLabelText('55 credits')).toBeInTheDocument()
+    expect(document.querySelector('.biz-coins')).toHaveTextContent('55 credits')
     await user.click(screen.getByText('Save files'))
     await user.click(screen.getByRole('button', { name: 'Start over' }))
     await user.click(screen.getByRole('button', { name: 'Start over' }))
-    expect(screen.getByLabelText('100 credits')).toBeInTheDocument()
+    expect(document.querySelector('.biz-coins')).toHaveTextContent('100 credits')
   })
 
   it('opens a save file after asking, and refuses a bad one', async () => {
@@ -85,7 +85,7 @@ describe('BusinessGame', () => {
     expect(await screen.findByText(/can’t be used: the file is not a save/)).toBeInTheDocument()
     await user.upload(input, new File([exportText({ ...worldAt(40), wallet: 77 })], 'b.json', { type: 'application/json' }))
     await user.click(await screen.findByRole('button', { name: 'Use the file' }))
-    expect(screen.getByLabelText('77 credits')).toBeInTheDocument()
+    expect(document.querySelector('.biz-coins')).toHaveTextContent('77 credits')
   })
 
   it('offers a way back when 3D is not available', async () => {
@@ -94,5 +94,35 @@ describe('BusinessGame', () => {
     expect(await screen.findByText(/can’t show 3D/)).toBeInTheDocument()
     await user.click(within(screen.getByRole('alert')).getByRole('button', { name: 'Back to games' }))
     expect(props.onExit).toHaveBeenCalled()
+  })
+
+  it('keeps keyboard focus in the panel when the focused button goes away, and Escape still closes it', async () => {
+    const { user } = await open()
+    await user.click(screen.getByRole('button', { name: 'Pause' }))
+    await user.click(screen.getByText('Save files'))
+    await user.click(screen.getByRole('button', { name: 'Start over' }))
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Close' })).toHaveFocus())
+    act(() => (document.activeElement as HTMLElement).blur())
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('closes a panel only when a tap outside it is finished', async () => {
+    const { user } = await open()
+    await user.click(screen.getByRole('button', { name: 'Team' }))
+    const backdrop = document.querySelector('.biz-backdrop')!
+    await user.pointer({ target: backdrop, keys: '[MouseLeft>]' })
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+    await user.pointer({ target: backdrop, keys: '[/MouseLeft]' })
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('explains itself while the 3D picture is lost', async () => {
+    await open()
+    const canvas = document.querySelector('canvas')!
+    act(() => void canvas.dispatchEvent(new Event('webglcontextlost', { cancelable: true })))
+    expect(screen.getByRole('alert')).toHaveTextContent('Getting the picture back')
+    act(() => void canvas.dispatchEvent(new Event('webglcontextrestored')))
+    expect(screen.queryByRole('alert')).toBeNull()
   })
 })

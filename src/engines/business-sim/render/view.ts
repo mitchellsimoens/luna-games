@@ -24,6 +24,8 @@ export interface SceneView {
   draw(before: World, now: World, alpha: number, seconds: number): void
   /** Shows one-off effects such as coins floating up. Never affects the game. */
   play(events: readonly SimEvent[], world: World): void
+  /** Forgets everyone on screen, for when a different game is loaded into the same scene. */
+  reset(): void
   /** Rendering cost of the last frame, for the developer panel. */
   stats(): { calls: number; triangles: number }
   dispose(): void
@@ -139,12 +141,19 @@ export function createSceneView(canvas: HTMLCanvasElement, pack: Pack, kit: Scen
         floats.push({ sprite, age: 0 })
       }
     },
+    reset() {
+      actors.clear()
+      floats.forEach((f) => scene.remove(f.sprite))
+      floats.length = 0
+      focus.x = Number.NaN
+    },
     stats: () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles }),
     dispose() {
       actors.dispose()
       facilities.dispose()
       stage.dispose()
       icons.dispose()
+      sun.dispose()
       disposeShapes()
       renderer.dispose()
     },

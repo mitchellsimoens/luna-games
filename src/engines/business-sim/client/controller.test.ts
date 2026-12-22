@@ -178,4 +178,39 @@ describe('GameController', () => {
     controller.replaceWorld(null)
     expect(controller.current()).toMatchObject({ tick: 0, wallet: 100, goalsDone: [] })
   })
+  it('leaves keys alone while a panel is open, and picks up a held key when it closes', async () => {
+    const { controller } = make()
+    await controller.start(canvas)
+    controller.setPanelOpen(true)
+    const press = () => {
+      const e = new KeyboardEvent('keydown', { code: 'ArrowDown', cancelable: true })
+      window.dispatchEvent(e)
+      return e.defaultPrevented
+    }
+    expect(press()).toBe(false)
+    controller.setPanelOpen(false)
+    expect(press()).toBe(true) // the keyboard repeats a held key
+    raf.run(3, 50)
+    expect(steerOf(controller)).toEqual({ x: 0, y: 1000 })
+  })
+  it('a loaded file does not carry on walking by itself, and shows in the same scene', async () => {
+    const view = fakeView()
+    const { controller } = make({ createView: () => view })
+    await controller.start(canvas)
+    const walking = structuredClone(worldAt(30))
+    walking.actors[0].steer = { x: 1000, y: 0 }
+    controller.replaceWorld(walking)
+    raf.run(5, 50)
+    expect(steerOf(controller)).toEqual({ x: 0, y: 0 })
+    expect(view.reset).toHaveBeenCalledOnce()
+    expect(view.dispose).not.toHaveBeenCalled()
+  })
+  it('T15 keeps a save it cannot use, and tells the player', async () => {
+    const old = { ...worldAt(50), wallet: -5 }
+    const { controller, data } = make({}, old)
+    await controller.start(canvas)
+    expect(controller.getState().toasts[0].text).toMatch(/kept the old one safe/)
+    controller.saveNow()
+    expect(data.aside).toEqual(old)
+  })
 })

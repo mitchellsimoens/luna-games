@@ -80,7 +80,7 @@ export function BusinessGame(props: BusinessGameProps) {
   const tip = currentTip(world, pack)
   const openJobs = world.tasks.filter((t) => !t.ownerId).length
   const canBuy = pack.upgrades.filter((u) => quote(world, pack, u.id)?.problem === null).length
-  const blocked = phase === 'otherTab' || phase === 'noGraphics'
+  const blocked = phase === 'otherTab' || phase === 'noGraphics' || state.pictureLost
 
   return (
     <div className="biz" style={colors as CSSProperties} data-phase={phase}>
@@ -91,8 +91,9 @@ export function BusinessGame(props: BusinessGameProps) {
             <span aria-hidden="true">‹</span>
           </button>
           <h1>{pack.title}</h1>
-          <p className="biz-coins" aria-label={`${world.wallet} ${pack.currency.label}`}>
+          <p className="biz-coins">
             <span aria-hidden="true">{pack.currency.icon}</span> <span key={world.wallet} className="biz-pop">{world.wallet}</span>
+            <span className="biz-hidden"> {pack.currency.label}</span>
           </p>
           <button type="button" className="biz-round" aria-label="Pause" onClick={() => setPanel('pause')}>
             <span aria-hidden="true">Ⅱ</span>
@@ -166,6 +167,8 @@ export function BusinessGame(props: BusinessGameProps) {
               <p>You’re playing {pack.title} in another tab.</p>
               <button type="button" className="biz-button" onClick={controller.playHere}>Play here</button>
             </>
+          ) : state.pictureLost ? (
+            <p>Getting the picture back… If it takes long, go back to games and open {pack.title} again. Your game is saved.</p>
           ) : (
             <p>This device can’t show 3D right now, and {pack.title} needs it. Your game is saved.</p>
           )}

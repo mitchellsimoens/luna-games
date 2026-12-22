@@ -17,12 +17,13 @@ describe('Harbor House', () => {
         policy,
         onTick(w, events) {
           for (const e of events) {
-            if (e.type === 'taskDone') at.served ??= w.tick
+            if (e.type === 'taskDone') at.firstTask ??= w.tick
             if (e.type === 'bought') at[e.upgradeId] ??= w.tick
           }
         },
       })
-      expect(at.served).toBeLessThan(15 * TICKS_PER_SECOND)
+      // The first guest is welcomed at the desk; the stay itself is longer than this.
+      expect(at.firstTask).toBeLessThan(15 * TICKS_PER_SECOND)
       expect(at.room3).toBeGreaterThan(0.5 * MINUTE)
       expect(at.room3).toBeLessThan(3 * MINUTE)
       expect(at.attendant).toBeGreaterThan(1.5 * MINUTE)

@@ -72,12 +72,21 @@ export const boundaries = {
     const check = (source) => {
       if (!source || typeof source.value !== 'string') return
       const spec = source.value
-      const why = spec.startsWith('.')
-        ? violation(from, path.relative(src, path.resolve(path.dirname(context.filename), spec)).split(path.sep).join('/'))
+      // A leading slash means the project root to Vite.
+      const base = spec.startsWith('/') ? context.cwd : path.dirname(context.filename)
+      const why = /^[./]/.test(spec)
+        ? violation(from, path.relative(src, path.resolve(base, spec.replace(/^\//, ''))).split(path.sep).join('/'))
         : packageViolation(from, spec)
       if (why) context.report({ node: source, messageId: 'bad', data: { why } })
     }
     return {
+      // import.meta.glob('../../games/*') is an import too.
+      CallExpression(n) {
+        const { callee } = n
+        if (callee.type !== 'MemberExpression' || callee.object.type !== 'MetaProperty' || callee.property.name !== 'glob') return
+        const [first] = n.arguments
+        for (const pattern of first?.type === 'ArrayExpression' ? first.elements : [first]) check(pattern)
+      },
       ImportDeclaration: (n) => check(n.source),
       ImportExpression: (n) => check(n.source),
       ExportNamedDeclaration: (n) => check(n.source),

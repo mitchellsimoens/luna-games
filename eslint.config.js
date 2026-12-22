@@ -7,6 +7,7 @@ import { boundaries } from './eslint-rules/boundaries.js'
 const BROWSER_GLOBALS = [
   'window', 'document', 'navigator', 'localStorage', 'performance', 'Date',
   'setTimeout', 'setInterval', 'requestAnimationFrame', 'fetch',
+  'globalThis', 'self', 'crypto',
 ]
 
 export default tseslint.config(

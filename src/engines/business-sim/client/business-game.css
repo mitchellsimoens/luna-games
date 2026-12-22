@@ -148,3 +148,4 @@
 @media (max-width: 359px) {
   .biz-top h1 { opacity: 0; }
 }
+.biz-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

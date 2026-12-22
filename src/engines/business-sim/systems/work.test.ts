@@ -211,3 +211,30 @@ describe('stock and made-to-order items', () => {
     expect(me(k.world()).carry).toEqual({ part: 2 })
   })
 })
+
+describe('refilling always comes from the supply', () => {
+  /** The supply listed after the shelf it fills, so luck with the order cannot hide a mistake. */
+  const supplyLast = () => {
+    const base = testPackInput()
+    const store = base.facilities.filter((f) => f.id === 'store')
+    return { ...base, arrivals: { ...base.arrivals, firstTick: 100_000 }, facilities: [...base.facilities.filter((f) => f.id !== 'store'), ...store] }
+  }
+  const parts = (w: World) => w.facilities.find((f) => f.id === 'bench')!.stock.part ?? 0
+  const runLow = (k: ReturnType<typeof kit>) => k.edit((w) => void (w.facilities.find((f) => f.id === 'bench')!.stock.part = 1))
+
+  it('a worker fetches from the store, not from the shelf that is low', () => {
+    const k = kit(supplyLast())
+    hire(k)
+    runLow(k)
+    expect(k.run(1000, (w) => parts(w) >= 3)).toBe(true)
+  })
+  it('a player standing at a low shelf does not lift its last stock out and put it back', () => {
+    const k = kit(supplyLast())
+    runLow(k)
+    k.put(k.world().actors[0].id, { x: 8, y: 2 })
+    k.run(400)
+    expect(parts(k.world())).toBe(1)
+    expect(k.world().counters['task.refill'] ?? 0).toBe(0)
+    expect(k.world().actors[0].carry).toEqual({})
+  })
+})

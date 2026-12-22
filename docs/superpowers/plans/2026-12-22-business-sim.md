@@ -42,4 +42,4 @@
 - [x] **8. Render and client.** Scene view, loop, input, HUD, context loss, no-WebGL fallback. Tests T16 pause, T17, T25, focus 4.
 - [x] **9. Harbor House.** Pack, props, card, registry. 100-seed run and pacing targets.
 - [x] **10. Corner Café.** Pack, props, card. PRD §10 scenarios 1 to 7. Test that engine source has no pack words.
-- [ ] **11. E2E, screenshots, docs, full check, whole-branch review and fixes.**
+- [x] **11. E2E, screenshots, docs, full check, whole-branch review and fixes.**

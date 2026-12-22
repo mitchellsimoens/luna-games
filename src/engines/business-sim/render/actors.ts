@@ -62,9 +62,13 @@ export class ActorLayer {
     }
   }
 
-  dispose(): void {
+  clear(): void {
     this.figures.forEach((f) => this.scene.remove(f.person.object))
     this.figures.clear()
+  }
+
+  dispose(): void {
+    this.clear()
     this.back.dispose()
     this.front.dispose()
     barGeometry.dispose()

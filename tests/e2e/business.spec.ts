@@ -53,6 +53,13 @@ async function openSaved(page: Page, game: Game): Promise<void> {
   await openGame(page, game, 'Continue')
 }
 
+async function coloursOn(page: Page): Promise<number> {
+  const { data, info } = await sharp(await page.locator('.biz-canvas').screenshot()).raw().toBuffer({ resolveWithObject: true })
+  const seen = new Set<number>()
+  for (let i = 0; i < data.length; i += info.channels) seen.add((data[i] << 16) | (data[i + 1] << 8) | data[i + 2])
+  return seen.size
+}
+
 /** Does the first available job from the Jobs list. */
 async function doNextJob(page: Page): Promise<void> {
   await page.getByRole('button', { name: /^Jobs/ }).click()
@@ -72,7 +79,7 @@ for (const game of GAMES) {
         await page.goto('/?seed=7')
         await createProfile(page, 'Luna')
         await openGame(page, game, 'Play')
-        await expect(page.getByLabel(`${game.pack.currency.initial} coins`)).toBeVisible()
+        await expect(page.locator('.biz-coins')).toContainText(`${game.pack.currency.initial} coins`)
         await expect(async () => {
           await doNextJob(page)
           await expect(page.getByText(`Goal done: ${game.pack.goals[0].label}`)).toBeVisible({ timeout: 2500 })
@@ -95,7 +102,15 @@ for (const game of GAMES) {
         await page.reload()
         await pickProfile(page, 'Luna')
         await openGame(page, game, 'Continue')
+        // Opening does not save; pausing does. Play has to have moved on from the loaded game.
+        await expect(async () => {
+          await page.getByRole('button', { name: 'Pause' }).click()
+          await page.getByRole('button', { name: 'Close' }).click()
+          expect((await readSave(page, saveKey(game))).tick).toBeGreaterThan(before.tick)
+        }).toPass({ timeout: 10_000 })
         const after = await readSave(page, saveKey(game))
+        expect(after.seed).toBe(before.seed)
+        expect(after.visits.map((v) => v.id)).toContain(before.visits.at(-1)!.id)
         expect(after.levels).toEqual(before.levels)
         const ids = after.ledger.map((e) => e.id)
         expect(new Set(ids).size).toBe(ids.length)
@@ -108,11 +123,21 @@ for (const game of GAMES) {
     test('draws a real 3D scene', async ({ page }) => {
       await page.setViewportSize(SIZES.desktop)
       await openSaved(page, game)
-      await page.waitForTimeout(500)
-      const { data } = await sharp(await page.locator('.biz-canvas').screenshot()).raw().toBuffer({ resolveWithObject: true })
-      const seen = new Set<number>()
-      for (let i = 0; i + 3 < data.length; i += 4) seen.add((data[i] << 16) | (data[i + 1] << 8) | data[i + 2])
-      expect(seen.size).toBeGreaterThan(200)
+      // Only the canvas: the buttons over it have plenty of colours of their own.
+      await page.addStyleTag({ content: '.biz-game > :not(canvas), .biz-cover, .game-notice { visibility: hidden !important }' })
+      await expect.poll(() => coloursOn(page)).toBeGreaterThan(1000)
+      // The same measurement must notice a missing picture, and the game must recover from it.
+      await page.evaluate(() => {
+        const gl = document.querySelector<HTMLCanvasElement>('.biz-canvas')!.getContext('webgl2')!
+        const lose = gl.getExtension('WEBGL_lose_context')!
+        Object.assign(window, { restorePicture: () => lose.restoreContext() })
+        lose.loseContext()
+      })
+      await expect(page.locator('.biz-cover')).toContainText('Getting the picture back')
+      // Not zero: Chrome draws a tiny broken-picture icon.
+      await expect.poll(() => coloursOn(page)).toBeLessThan(100)
+      await page.evaluate(() => (window as unknown as { restorePicture(): void }).restorePicture())
+      await expect.poll(() => coloursOn(page)).toBeGreaterThan(1000)
     })
   })
 }
@@ -148,6 +173,27 @@ test.describe('controls and lifecycle', () => {
     const keyed = await spot()
     expect(keyed.x).toBeLessThan(dragged.x - 400)
     expect(await spot()).toEqual(keyed)
+  })
+
+  test('tapping outside a panel over the Back button only closes the panel', async ({ browser }) => {
+    const context = await browser.newContext({ viewport: SIZES.phone, hasTouch: true, isMobile: true, serviceWorkers: 'block' })
+    const page = await context.newPage()
+    await openSaved(page, hotel)
+    const back = (await page.getByRole('button', { name: 'Back to games' }).boundingBox())!
+    await page.getByRole('button', { name: /^Team/ }).tap()
+    await expect(page.getByRole('dialog')).toBeVisible()
+    await page.touchscreen.tap(back.x + back.width / 2, back.y + back.height / 2)
+    await expect(page.getByRole('dialog')).toBeHidden()
+    await expect(playing(page)).toBeVisible()
+    await context.close()
+  })
+
+  test('the card shows a new game straight after leaving it', async ({ page }) => {
+    await page.goto('/?seed=7')
+    await createProfile(page, 'Luna')
+    await openGame(page, hotel, 'Play')
+    await page.getByRole('button', { name: 'Back to games' }).click()
+    await expect(page.getByRole('button', { name: 'Continue Harbor House' })).toBeVisible()
   })
 
   test('T14 only one tab plays at a time', async ({ page, context }) => {

@@ -34,6 +34,7 @@ describe('createSlotStore', () => {
     const store = createSlotStore('g', p.id, schema, 1)
     store.save({ n: 1 })
     store.saveBackup({ n: 1 })
+    store.setAside({ old: true })
     bankOnce('g', p.id, 'goal')
     profiles.remove(p.id)
     expect(Object.keys(localStorage).filter((k) => k.endsWith(p.id))).toEqual([])

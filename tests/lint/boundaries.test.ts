@@ -28,6 +28,10 @@ const BAD: Array<[string, string, string]> = [
   ['the platform importing an engine', 'platform/hub/x.ts', "import '../../engines/business-sim'"],
   ['Math.random in the simulation', 'engines/business-sim/core/x.ts', 'export const a = Math.random()'],
   ['Date in the simulation', 'engines/business-sim/systems/x.ts', 'export const a = Date.now()'],
+  ['the platform globbing games', 'platform/hub/x.ts', "import.meta.glob('../../games/*/index.ts')"],
+  ['a game globbing from the root', 'games/corner-cafe/x.ts', "import.meta.glob(['/src/games/harbor-house/*.ts'])"],
+  ['a way round the Math.random ban', 'engines/business-sim/systems/x.ts', 'export const a = globalThis.Math.random()'],
+  ['crypto in the simulation', 'engines/business-sim/core/x.ts', 'export const a = crypto.randomUUID()'],
   ['window in the simulation', 'engines/business-sim/content/x.ts', 'export const a = window.innerWidth'],
 ]
 

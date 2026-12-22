@@ -26,15 +26,27 @@ Built unattended on 2026-12-22 from the [PRD](../PRDs/luna-business-sim-engine-p
 - **Both games look the same in all three themes.** Their colours belong to the business.
 - **Developer panel** at `?debug`, in development builds only.
 
+- **A save the game cannot use is set aside, not overwritten**, and the player is told. It is kept under `luna.v1.game.<game>-unreadable.<profile>`.
+- **When the device drops the 3D picture**, a message explains it and offers a way back to the hub.
+
+## Found by the final review and fixed
+
+Two independent reviewers read the branch and reported 18 problems. All were fixed. The ones a player would have noticed:
+
+- Refilling could take stock from the very shelf being refilled, so "Refill" repeated forever. Fixing it also cut the café's lost customers from 5 to 1.
+- Customers could order a pastry that had sold out.
+- Tapping outside a panel, over the Back button, left the game.
+- The hub card said "Play" instead of "Continue" right after a new game.
+
 ## Measured
 
 Scripted tidy player, 8 seeds, 14 minutes of game time, medians:
 
 | | Harbor House | Corner Café |
 | --- | --- | --- |
-| First hire | 2 min 19 s | 2 min 54 s |
-| 50 happy customers | 10 min 45 s | 11 min 16 s (7 of 8 runs) |
-| Customers lost | 0 | 5 |
+| First hire | 2 min 19 s | 2 min 47 s |
+| 50 happy customers | 10 min 45 s | 9 min 4 s |
+| Customers lost | 0 | 1 |
 
 A person is slower than the script. The PRD aims for a first hire in 3 to 6 minutes, so a real player should land inside it, but nobody has checked that yet.
 
