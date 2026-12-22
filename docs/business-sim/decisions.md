@@ -29,7 +29,7 @@ Built unattended on 2026-12-22 from the [PRD](../PRDs/luna-business-sim-engine-p
 - **A save the game cannot use is set aside, not overwritten**, and the player is told. It is kept under `luna.v1.game.<game>-unreadable.<profile>`.
 - **A set-aside save comes back by itself** when this version can read it and it was played longer. The other game takes its place, so both are kept. After "Start over" or opening a file, set-aside saves are kept but never come back by themselves.
 - **There are two places for set-aside saves**, the second at `luna.v1.game.<game>-spare.<profile>`, so a save this version cannot read never pushes out a game it can.
-- **When storage is full, nothing better is dropped to keep something worse.** In order: the playable game with the most play, the game being played, other playable games, then saves this version cannot read. If saving would overwrite the only copy of an unreadable save, the game is played in memory and the "can't save" note shows.
+- **When storage is full, nothing better is dropped to keep something worse.** In order: the playable game with the most play, the game being played, other playable games, then saves this version cannot read. A game the player continued or chose may therefore replace a save nobody can open. A new game that began by itself may not, because that save could be the player's real game from a newer version: it is played in memory, the "can't save" note shows, and "Start over" moves on.
 - **When the device drops the 3D picture**, a message explains it and offers a way back to the hub.
 
 ## Found by the final review and fixed

@@ -22,6 +22,7 @@ export function memoryStore(main: unknown = null, backup: unknown = null, aside:
   const store: SaveStore = {
     load: () => data.main,
     save: put('main'),
+    clear: () => void (data.main = null),
     loadBackup: () => data.backup,
     saveBackup: put('backup'),
     clearBackup: () => void (data.backup = null),
