@@ -6,7 +6,7 @@ import { THEMES } from '../../../platform/theme/themes';
 import { StorageNotice } from '../../../platform/ui/StorageNotice';
 import type { Difficulty, Puzzle } from '../engine/types';
 import { plural } from '../engine/logic/explain';
-import { ANIMALS, type AnimalId } from '../game/animals';
+import { ANIMALS, type AnimalId } from '../../../platform/avatars/animals';
 import { newGame, type GameState } from '../game/reducer';
 import { hideSeekSaveSchema, HIDE_SEEK_SAVE_VERSION, type HideSeekSave } from '../game/save';
 import { createPuzzleSource, type PuzzleSource } from '../worker/puzzleSource';

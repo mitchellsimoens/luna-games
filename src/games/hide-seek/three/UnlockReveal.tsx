@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { BoxGeometry, MeshStandardMaterial, type Group } from 'three';
-import { ANIMALS, type AnimalId } from '../game/animals';
+import { ANIMALS, type AnimalId } from '../../../platform/avatars/animals';
 import { AnimalModel } from './animalModels';
 
 export const REVEAL_MS = 1800;

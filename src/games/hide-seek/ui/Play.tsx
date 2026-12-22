@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useEffectEvent, useMemo, useReducer, useRef, useState } from 'react';
 import { notifyWin } from '../../../platform/pwa/winSignal';
-import type { Animal, AnimalId } from '../game/animals';
+import type { Animal, AnimalId } from '../../../platform/avatars/animals';
 import { DIFFICULTY } from '../game/config';
 import { applyLoss, applyWin } from '../game/progression';
 import { gameReducer, type GameState } from '../game/reducer';

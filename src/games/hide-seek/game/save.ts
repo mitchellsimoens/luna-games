@@ -1,6 +1,6 @@
 import { z, type ZodType } from 'zod';
 import type { Difficulty, Puzzle } from '../engine/types';
-import { animalIdSchema, type AnimalId } from './animals';
+import { animalIdSchema, type AnimalId } from '../../../platform/avatars/animals';
 import { SAVED_UNDO_LIMIT } from './config';
 import type { CellMark, GameState } from './reducer';
 

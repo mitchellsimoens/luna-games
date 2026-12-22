@@ -45,7 +45,7 @@ describe('UnlockReveal', () => {
 describe('animal looks', () => {
   it('has a look for exactly the known animals', async () => {
     const { LOOKS } = await import('./animalModels');
-    const { ANIMALS } = await import('../game/animals');
+    const { ANIMALS } = await import('../../../platform/avatars/animals');
     expect(Object.keys(LOOKS).sort()).toEqual(ANIMALS.map((a) => a.id).sort());
   });
 });

@@ -1,5 +1,5 @@
 import { useId, useState, type FormEvent } from 'react'
-import { ANIMALS, type AnimalId } from '../../games/hide-seek/game/animals'
+import { ANIMALS, type AnimalId } from '../avatars/animals'
 import { ThemePicker } from '../theme/ThemePicker'
 import { ThemeRoot } from '../theme/ThemeRoot'
 import type { ThemeId } from '../storage/schemas'

@@ -1,4 +1,4 @@
-import type { AnimalId } from '../../games/hide-seek/game/animals'
+import type { AnimalId } from '../avatars/animals'
 import {
   PROFILES_KEY,
   gameSaveKeyPrefix,

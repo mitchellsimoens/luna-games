@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Puzzle } from '../engine/types';
-import { ANIMALS } from './animals';
+import { ANIMALS } from '../../../platform/avatars/animals';
 import { applyLoss, applyWin, isDifficultyUnlocked, levelForXp, xpForLevel } from './progression';
 import { newGame } from './reducer';
 import { emptySave, hideSeekSaveSchema, HIDE_SEEK_SAVE_VERSION } from './save';

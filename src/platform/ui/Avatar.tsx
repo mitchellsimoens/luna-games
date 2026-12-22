@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react'
-import { ANIMALS, type AnimalId } from '../../games/hide-seek/game/animals'
+import { ANIMALS, type AnimalId } from '../avatars/animals'
 
 interface AvatarProps {
   animal: AnimalId

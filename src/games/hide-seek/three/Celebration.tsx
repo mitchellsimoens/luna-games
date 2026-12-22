@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { Color, type Group, InstancedMesh, MeshBasicMaterial, Object3D, BoxGeometry } from 'three';
-import type { AnimalId } from '../game/animals';
+import type { AnimalId } from '../../../platform/avatars/animals';
 import { AnimalModel } from './animalModels';
 
 export const CELEBRATION_MS = 2500;

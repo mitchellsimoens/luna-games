@@ -1,5 +1,5 @@
 import type { Difficulty } from '../engine/types';
-import { ANIMALS, type AnimalId } from './animals';
+import { ANIMALS, type AnimalId } from '../../../platform/avatars/animals';
 import type { HideSeekSave } from './save';
 
 export const EXPERT_UNLOCK_HARD_WINS = 5;

@@ -1,5 +1,5 @@
 import { MeshStandardMaterial, SphereGeometry, ConeGeometry } from 'three';
-import type { AnimalId } from '../game/animals';
+import type { AnimalId } from '../../../platform/avatars/animals';
 
 type EarShape = 'cone' | 'round' | 'long' | 'floppy' | 'none';
 

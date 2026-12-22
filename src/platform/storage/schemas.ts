@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { animalIdSchema } from '../../games/hide-seek/game/animals'
+import { animalIdSchema } from '../avatars/animals'
 
 export const themeIdSchema = z.enum(['cozy', 'candy', 'night'])
 export type ThemeId = z.infer<typeof themeIdSchema>

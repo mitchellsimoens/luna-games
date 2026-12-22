@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { ANIMALS, type Animal, type AnimalId } from '../game/animals';
+import { ANIMALS, type Animal, type AnimalId } from '../../../platform/avatars/animals';
 import { Dialog } from './Dialog';
 import { canCelebrate, renderUnlock as renderUnlockMoment, WinMoment } from './endMoments';
 
