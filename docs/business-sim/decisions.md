@@ -1,0 +1,46 @@
+# Business sim: decisions made during the build
+
+Built unattended on 2026-12-22 from the [PRD](../PRDs/luna-business-sim-engine-prd.md) and the [approved design](../superpowers/specs/2026-12-22-business-sim-design.md). These are the choices made without asking, with the reason and how to undo each.
+
+## Different from the PRD
+
+| Choice | Why | To change it |
+| --- | --- | --- |
+| Saves use the existing `localStorage` repository, not IndexedDB | Writes finish even while iOS is hiding the page, and it already handles versions, damaged data, full storage and profile deletion | Give the game another `SaveStore` |
+| Plain three.js, not React Three Fiber | React never re-renders per frame, and the view stays a function of snapshots | Replace `render/` |
+| One distance map per destination instead of A* | Everyone going to the same place shares one map, and it doubles as the "can this be reached?" check for packs | `core/grid.ts` |
+| People walk through each other | No jams in doorways, so nobody can get stuck | `systems/movement.ts` |
+| Several prices and times differ from PRD §9.5 | With the PRD's numbers the hotel turned away about a third of its guests | `pack/pack.ts`, `pack/upgrades.ts` |
+| Hotel starts with 40 coins, café with 10 (PRD: 120) | 120 bought the first upgrade before any work was done | same |
+| Buying opens after the first customer is served | Teaches the job before the shop | `requires` in `pack/upgrades.ts` |
+
+## Added or chosen
+
+- **Second hires.** A receptionist and a server are included, because the engine needed no new code for them.
+- **50 points per goal** on the player's total score, once ever. The receipt is written before the points, so a crash can lose a bonus but never pay it twice.
+- **Restocking is free.** Nobody can run out of money and supplies together and be stuck.
+- **A purchase names the level it was made from.** A double tap therefore buys once.
+- **A tick changes a private copy of the world.** Snapshots given out are never changed.
+- **One tab plays at a time**, with a "Play here" button in the other.
+- **Panels pause the game**, so reading is never punished.
+- **Both games look the same in all three themes.** Their colours belong to the business.
+- **Developer panel** at `?debug`, in development builds only.
+
+## Measured
+
+Scripted tidy player, 8 seeds, 14 minutes of game time, medians:
+
+| | Harbor House | Corner Café |
+| --- | --- | --- |
+| First hire | 2 min 19 s | 2 min 54 s |
+| 50 happy customers | 10 min 45 s | 11 min 16 s (7 of 8 runs) |
+| Customers lost | 0 | 5 |
+
+A person is slower than the script. The PRD aims for a first hire in 3 to 6 minutes, so a real player should land inside it, but nobody has checked that yet.
+
+Most draw calls seen in a busy scene: 91 in the hotel, 119 in the café (software rendering on a Mac).
+
+## Not checked
+
+- Speed, heat and touch feel on a real iPhone or iPad.
+- Whether it is fun.

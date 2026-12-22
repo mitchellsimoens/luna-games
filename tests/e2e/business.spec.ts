@@ -1,0 +1,234 @@
+import { readFile } from 'node:fs/promises'
+import { expect, test, type Page } from '@playwright/test'
+import sharp from 'sharp'
+import { soak, type Pack, type World } from '../../src/engines/business-sim/headless'
+import { loadCornerCafe, samplePlan as cafePlan } from '../../src/games/corner-cafe/pack/pack'
+import { loadHarborHouse, samplePlan as hotelPlan } from '../../src/games/harbor-house/pack/pack'
+import { CHROMIUM_ONLY_REASON, createProfile, pickProfile, seedStorage } from './helpers'
+
+interface Game {
+  id: string
+  title: string
+  pack: Pack
+  plan: string[]
+  helper: string
+  helperName: string
+}
+const GAMES: Game[] = [
+  { id: 'harbor-house', title: 'Harbor House', pack: loadHarborHouse(), plan: hotelPlan, helper: 'Hire a room helper', helperName: 'Room helper' },
+  { id: 'corner-cafe', title: 'Corner Café', pack: loadCornerCafe(), plan: cafePlan, helper: 'Hire a barista', helperName: 'Barista' },
+]
+const SIZES = { phone: { width: 390, height: 844 }, desktop: { width: 1280, height: 800 } }
+const PROFILE = 'fixture-luna'
+
+const playing = (page: Page) => page.locator('.biz[data-phase="playing"]')
+const saveKey = (game: Game) => `luna.v1.game.${game.id}.${PROFILE}`
+
+async function readSave(page: Page, key: string): Promise<World> {
+  return page.evaluate((k) => JSON.parse(localStorage.getItem(k)!).data, key)
+}
+
+/** A save made by really playing for a minute, with money to spend. */
+function savedGame(game: Game): Record<string, string> {
+  const world = soak(game.pack, { seed: 3, ticks: 1200, policy: { shoppingList: [], works: true } })
+  const data = { ...world, wallet: 500 }
+  return {
+    'luna.v1.profiles': JSON.stringify({
+      schemaVersion: 1,
+      data: [{ id: PROFILE, name: 'Luna', avatar: 'cat', theme: 'cozy', createdAt: 1_800_000_000_000, totalScore: 0 }],
+    }),
+    [saveKey(game)]: JSON.stringify({ schemaVersion: 1, data }),
+  }
+}
+
+async function openGame(page: Page, game: Game, verb: 'Play' | 'Continue'): Promise<void> {
+  await page.getByRole('button', { name: `${verb} ${game.title}` }).click()
+  await expect(playing(page)).toBeVisible({ timeout: 20_000 })
+}
+
+async function openSaved(page: Page, game: Game): Promise<void> {
+  await seedStorage(page, savedGame(game))
+  await page.goto('/')
+  await pickProfile(page, 'Luna')
+  await openGame(page, game, 'Continue')
+}
+
+/** Does the first available job from the Jobs list. */
+async function doNextJob(page: Page): Promise<void> {
+  await page.getByRole('button', { name: /^Jobs/ }).click()
+  const go = page.locator('.biz-panel .biz-button:enabled').first()
+  if (await go.isVisible()) await go.click()
+  else await page.getByRole('button', { name: 'Close' }).click()
+}
+
+for (const game of GAMES) {
+  test.describe(game.title, () => {
+    test.skip(({ browserName }) => browserName !== 'chromium', CHROMIUM_ONLY_REASON)
+
+    for (const [name, size] of Object.entries(SIZES)) {
+      test(`${name}: a new player serves the first customer and is paid`, async ({ page }) => {
+        test.setTimeout(120_000)
+        await page.setViewportSize(size)
+        await page.goto('/?seed=7')
+        await createProfile(page, 'Luna')
+        await openGame(page, game, 'Play')
+        await expect(page.getByLabel(`${game.pack.currency.initial} coins`)).toBeVisible()
+        await expect(async () => {
+          await doNextJob(page)
+          await expect(page.getByText(`Goal done: ${game.pack.goals[0].label}`)).toBeVisible({ timeout: 2500 })
+        }).toPass({ timeout: 100_000 })
+        await page.getByRole('button', { name: 'Back to games' }).click()
+        // The goal is worth 50 points on the profile, and the card shows progress.
+        await expect(page.getByRole('button', { name: `Continue ${game.title}` })).toBeVisible()
+        await expect(page.getByText(/1 goals? done/)).toBeVisible()
+        await page.getByRole('button', { name: 'Switch profile' }).click()
+        await expect(page.getByRole('button', { name: /Luna/ })).toContainText('50')
+      })
+
+      test(`${name}: hiring a helper survives a reload in the middle of visits`, async ({ page }) => {
+        await page.setViewportSize(size)
+        await openSaved(page, game)
+        await page.getByRole('button', { name: /^Upgrades/ }).click()
+        await page.getByRole('button', { name: new RegExp(`^Buy ${game.helper}`) }).click()
+        const before = await readSave(page, saveKey(game))
+        expect(before.visits.length).toBeGreaterThan(0)
+        await page.reload()
+        await pickProfile(page, 'Luna')
+        await openGame(page, game, 'Continue')
+        const after = await readSave(page, saveKey(game))
+        expect(after.levels).toEqual(before.levels)
+        const ids = after.ledger.map((e) => e.id)
+        expect(new Set(ids).size).toBe(ids.length)
+        expect(ids.filter((id) => id.startsWith('buy:'))).toHaveLength(1)
+        await page.getByRole('button', { name: 'Team' }).click()
+        await expect(page.getByText(game.helperName, { exact: true })).toBeVisible()
+      })
+    }
+
+    test('draws a real 3D scene', async ({ page }) => {
+      await page.setViewportSize(SIZES.desktop)
+      await openSaved(page, game)
+      await page.waitForTimeout(500)
+      const { data } = await sharp(await page.locator('.biz-canvas').screenshot()).raw().toBuffer({ resolveWithObject: true })
+      const seen = new Set<number>()
+      for (let i = 0; i + 3 < data.length; i += 4) seen.add((data[i] << 16) | (data[i + 1] << 8) | data[i + 2])
+      expect(seen.size).toBeGreaterThan(200)
+    })
+  })
+}
+
+test.describe('controls and lifecycle', () => {
+  const [hotel] = GAMES
+  test.skip(({ browserName }) => browserName !== 'chromium', CHROMIUM_ONLY_REASON)
+
+  test('dragging and arrow keys both walk the player', async ({ page }) => {
+    await page.setViewportSize(SIZES.phone)
+    // A new game starts in the open corridor, with space on both sides.
+    await seedStorage(page, { 'luna.v1.profiles': savedGame(hotel)['luna.v1.profiles'] })
+    await page.goto('/?seed=7')
+    await pickProfile(page, 'Luna')
+    await openGame(page, hotel, 'Play')
+    const spot = async () => {
+      await page.getByRole('button', { name: 'Pause' }).click()
+      const save = await readSave(page, saveKey(hotel))
+      await page.getByRole('button', { name: 'Close' }).click()
+      return save.actors.find((a) => a.kind === 'player')!.pos
+    }
+    const start = await spot()
+    await page.mouse.move(195, 420)
+    await page.mouse.down()
+    await page.mouse.move(255, 420, { steps: 5 })
+    await page.waitForTimeout(700)
+    await page.mouse.up()
+    const dragged = await spot()
+    expect(dragged.x).toBeGreaterThan(start.x + 400)
+    await page.keyboard.down('ArrowLeft')
+    await page.waitForTimeout(700)
+    await page.keyboard.up('ArrowLeft')
+    const keyed = await spot()
+    expect(keyed.x).toBeLessThan(dragged.x - 400)
+    expect(await spot()).toEqual(keyed)
+  })
+
+  test('T14 only one tab plays at a time', async ({ page, context }) => {
+    await openSaved(page, hotel)
+    const second = await context.newPage()
+    await second.goto('/')
+    await pickProfile(second, 'Luna')
+    await second.getByRole('button', { name: 'Continue Harbor House' }).click()
+    await expect(second.getByText(/in another tab/)).toBeVisible()
+    await second.getByRole('button', { name: 'Play here' }).click()
+    await expect(playing(second)).toBeVisible()
+    await expect(page.getByText(/in another tab/)).toBeVisible()
+  })
+
+  test('T18 loads and plays with no network', async ({ page, context }) => {
+    await seedStorage(page, savedGame(hotel))
+    const outside: string[] = []
+    page.on('request', (r) => {
+      if (!/^(http:\/\/localhost|blob:|data:)/.test(r.url())) outside.push(r.url())
+    })
+    await page.goto('/')
+    await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined))
+    await context.setOffline(true)
+    await page.reload()
+    await pickProfile(page, 'Luna')
+    await openGame(page, hotel, 'Continue')
+    await page.getByRole('button', { name: /^Upgrades/ }).click()
+    await page.getByRole('button', { name: /^Buy Room 3/ }).click()
+    await expect(page.getByText('You got: Room 3')).toBeAttached()
+    expect(outside).toEqual([])
+    await context.setOffline(false)
+  })
+
+  test('T27 when saving is refused, it says so, keeps playing and still offers a save file', async ({ page }) => {
+    await seedStorage(page, savedGame(hotel))
+    await page.goto('/')
+    await pickProfile(page, 'Luna')
+    await page.evaluate(() => {
+      Storage.prototype.setItem = () => {
+        throw new DOMException('full', 'QuotaExceededError')
+      }
+    })
+    await openGame(page, hotel, 'Continue')
+    await page.getByRole('button', { name: /^Upgrades/ }).click()
+    await page.getByRole('button', { name: /^Buy Room 3/ }).click()
+    await expect(page.getByText(/Can't save right now/)).toBeVisible()
+    await page.getByRole('button', { name: 'Close' }).click()
+    await page.getByRole('button', { name: 'Pause' }).click()
+    await expect(playing(page)).toBeVisible()
+    await page.getByText('Save files').click()
+    const download = page.waitForEvent('download')
+    await page.getByRole('button', { name: 'Save a copy to a file' }).click()
+    const saved = JSON.parse(await readFile(await (await download).path(), 'utf8'))
+    expect(saved.world.levels).toMatchObject({ room3: 1 })
+  })
+
+  for (const [width, height] of [[320, 568], [844, 390], [768, 1024], [1440, 900]]) {
+    test(`everything fits at ${width}x${height}`, async ({ page }, testInfo) => {
+      await page.setViewportSize({ width, height })
+      await openSaved(page, hotel)
+      for (const name of [/^Jobs/, /^Upgrades/, /^Team/, /^Pause$/, /^Back to games$/]) {
+        const box = (await page.getByRole('button', { name }).boundingBox())!
+        expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44)
+        expect(box.x).toBeGreaterThanOrEqual(0)
+        expect(box.x + box.width).toBeLessThanOrEqual(width)
+        expect(box.y + box.height).toBeLessThanOrEqual(height)
+      }
+      await page.screenshot({ path: testInfo.outputPath(`play-${width}.png`) })
+      await page.getByRole('button', { name: /^Upgrades/ }).click()
+      await expect(page.getByRole('button', { name: 'Close' })).toBeInViewport()
+      await page.screenshot({ path: testInfo.outputPath(`upgrades-${width}.png`) })
+    })
+  }
+})
+
+test('in every browser the game either plays or explains why it cannot', async ({ page }) => {
+  await page.goto('/?seed=7')
+  await createProfile(page, 'Luna')
+  await page.getByRole('button', { name: 'Play Harbor House' }).click()
+  await expect(playing(page).or(page.getByText(/can’t show 3D/))).toBeVisible({ timeout: 20_000 })
+  test.info().annotations.push({ type: 'phase', description: (await page.locator('.biz').getAttribute('data-phase')) ?? '' })
+  await page.getByRole('button', { name: 'Back to games' }).last().click()
+  await expect(page.getByRole('heading', { name: 'Hi, Luna!' })).toBeVisible()
+})

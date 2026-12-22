@@ -32,14 +32,14 @@
 - `BusinessGame` props: `{ pack, scene: SceneKit, store, lockName, seed?, onExit(), onGoal(goalId) }`.
 
 ## Tasks
-- [ ] **1. Boundaries.** Move `hide-seek/game/animals.ts` to `platform/avatars/animals.ts`. Add `eslint-rules/boundaries.js` with a table-driven rule and tests of bad and good imports.
-- [ ] **2. Core and content.** Types, RNG, hash, grid and distance fields, pack schema, semantic validation. Tests: RNG sequence, equal hash for equal state, no corner cutting, T20 bad reference, unlock cycle, unreachable anchor.
-- [ ] **3. Visits.** Spawn, queue, reserve, wait, settle, choose, release, patience. Tests T01, T03, T04, T12, using a neutral test pack.
-- [ ] **4. Work.** Claims, player and worker tasks, carrying, restock, made-to-order cleanup. Tests T02, T06, T07, T10, T11, T19, T21 and focus 1 and 2.
-- [ ] **5. Economy and goals.** Ledger, purchases, stats, goals, tips. Tests T05, T08, T09, focus 3.
-- [ ] **6. Sim, invariants, policy, runner.** Replay parity (T26), 100 seeds (T22), save mid-visit, save size, `scripts/sim.ts`.
-- [ ] **7. Platform services and saves.** `createSlotStore`, `bankOnce`, save session, tab lock, export and import. Tests T13, T14, T15, T27, focus 5.
-- [ ] **8. Render and client.** Scene view, loop, input, HUD, context loss, no-WebGL fallback. Tests T16 pause, T17, T25, focus 4.
-- [ ] **9. Harbor House.** Pack, props, card, registry. 100-seed run and pacing targets.
-- [ ] **10. Corner Café.** Pack, props, card. PRD §10 scenarios 1 to 7. Test that engine source has no pack words.
+- [x] **1. Boundaries.** Move `hide-seek/game/animals.ts` to `platform/avatars/animals.ts`. Add `eslint-rules/boundaries.js` with a table-driven rule and tests of bad and good imports.
+- [x] **2. Core and content.** Types, RNG, hash, grid and distance fields, pack schema, semantic validation. Tests: RNG sequence, equal hash for equal state, no corner cutting, T20 bad reference, unlock cycle, unreachable anchor.
+- [x] **3. Visits.** Spawn, queue, reserve, wait, settle, choose, release, patience. Tests T01, T03, T04, T12, using a neutral test pack.
+- [x] **4. Work.** Claims, player and worker tasks, carrying, restock, made-to-order cleanup. Tests T02, T06, T07, T10, T11, T19, T21 and focus 1 and 2.
+- [x] **5. Economy and goals.** Ledger, purchases, stats, goals, tips. Tests T05, T08, T09, focus 3.
+- [x] **6. Sim, invariants, policy, runner.** Replay parity (T26), 100 seeds (T22), save mid-visit, save size, `scripts/sim.ts`.
+- [x] **7. Platform services and saves.** `createSlotStore`, `bankOnce`, save session, tab lock, export and import. Tests T13, T14, T15, T27, focus 5.
+- [x] **8. Render and client.** Scene view, loop, input, HUD, context loss, no-WebGL fallback. Tests T16 pause, T17, T25, focus 4.
+- [x] **9. Harbor House.** Pack, props, card, registry. 100-seed run and pacing targets.
+- [x] **10. Corner Café.** Pack, props, card. PRD §10 scenarios 1 to 7. Test that engine source has no pack words.
 - [ ] **11. E2E, screenshots, docs, full check, whole-branch review and fixes.**

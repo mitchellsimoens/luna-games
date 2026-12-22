@@ -21,13 +21,32 @@ npm run gen:fallback # regenerate the bundled fallback puzzles
 
 `?seed=1234` on the URL fixes the first puzzle (used by the E2E tests).
 
+## Games and where their code lives
+
+| Folder | What it is |
+| --- | --- |
+| `src/platform` | the hub, profiles, storage, themes and offline support. Only `games/registry.ts` knows which games exist |
+| `src/games/<game>` | one game each. A game never imports another game |
+| `src/engines/business-sim` | the engine behind Harbor House and Corner Café. It knows nothing about hotels, cafés or the hub |
+
+ESLint enforces these borders (`eslint-rules/boundaries.js`).
+
+A business game is a pack (map, jobs, prices, goals: `pack/`), some 3D props (`scene/kit.ts`) and a hub card. To try new prices without playing for an hour, let the scripted player do it:
+
+```bash
+npm run sim -- harbor-house --seeds 8 --minutes 14   # how fast a tidy player progresses
+npm run sim -- corner-cafe --idle                    # what happens if nobody works
+```
+
+`npm run dev` and then `?debug` in the address adds a panel with 10× speed, tasks, stock and draw calls. Choices made during the build are in [`docs/business-sim/decisions.md`](docs/business-sim/decisions.md).
+
 ## Test
 
 ```bash
 npm run lint
 npm run typecheck
 npm test                      # unit tests (Vitest)
-npm test -- --coverage        # with coverage: ≥ 80% overall, ≥ 90% for src/games/hide-seek/engine
+npm test -- --coverage        # with coverage: ≥ 80% overall, ≥ 90% for src/games/hide-seek/engine and business-sim core, content, systems
 npm run test:e2e              # Playwright: builds, serves on :4173, runs every project
 npx playwright test --project=chromium-desktop --update-snapshots   # refresh visual baselines
 ```
@@ -40,6 +59,7 @@ E2E projects: `iphone` and `ipad` (WebKit) and `chromium-desktop`. Specs live in
 | `resume.spec.ts` | reload mid-puzzle restores marks, found animals, red X, lives and score; a drag in progress is dropped |
 | `themes.spec.ts` | theme switching changes `data-theme` and the region colours |
 | `offline.spec.ts` | offline reload plays a full puzzle; a new deploy waits and applies on the next launch (Chromium only) |
+| `business.spec.ts` | Harbor House and Corner Café: first customer, purchase and hire, reload mid-visit, two tabs, offline, full storage, controls, fit at small and wide sizes (Chromium); every browser either plays or explains why it cannot |
 | `visual.spec.ts` | screenshots at 320 / 375 / 768 / 1024 / 1440 for all three themes, no horizontal overflow, content ≤ 1024px and centred; win celebration paints WebGL (Chromium only) |
 
 Service workers and WebGL are unreliable in Playwright WebKit, so those checks run on `chromium-desktop` only. Visual baselines are Chromium screenshots in `tests/e2e/__screenshots__/` and are macOS-rendered: regenerate them if you run on another OS.

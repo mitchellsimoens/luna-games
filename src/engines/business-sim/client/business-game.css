@@ -144,3 +144,7 @@
 .biz-debug pre { pointer-events: none; }
 .biz-debug { pointer-events: none; }
 .biz-debug button { pointer-events: auto; color: #000; }
+/* The whole name does not fit: keep it for screen readers rather than cut it short. */
+@media (max-width: 359px) {
+  .biz-top h1 { opacity: 0; }
+}
