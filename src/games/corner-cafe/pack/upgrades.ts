@@ -43,8 +43,9 @@ export const upgrades: PackInput['upgrades'] = [
   },
   {
     id: 'driveThru', label: 'Drive-thru', description: 'A room with a window, and a lane for cars. Drivers order a drink without getting out.', icon: '🚗',
-    // Cars mean a long walk with every drink. A player with nobody to help would lose the people in line.
-    costs: [420], requires: { upgrades: ['barista', 'server'] },
+    // Cars mean a long walk with every order and every drink. Without one of each helper, a player in a busy
+    // café loses too many people: 8% with nobody to take orders, under 1% with a cashier.
+    costs: [420], requires: { upgrades: ['barista', 'cashier', 'server'] },
     effects: [{ kind: 'openZone', zone: 'driveThru' }, { kind: 'unlockFacility', facility: 'window' }],
   },
 ]

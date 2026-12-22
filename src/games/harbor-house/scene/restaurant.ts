@@ -24,6 +24,48 @@ const pancakePlate = (x: number, y: number, z: number) => [
   box('#fff3b0', [0.08, 0.04, 0.08], [x, y + 0.15, z]),
 ]
 
+/** The top of the tablecloth, where everything on a dining table stands. */
+const TABLE_TOP = 0.56
+
+/** The table in its white cloth, and the guest's chair. */
+const tableAndChair = (guest: 1 | -1) => [
+  box(CHERRY, [0.94, 0.4, 0.94], [0, 0.14, 0]),
+  cylinder(TIMBER_DARK, 0.3, 0.14),
+  box(LINEN, [0.98, 0.05, 0.98], [0, 0.51, 0]),
+  box(LINEN, [0.7, 0.16, 0.99], [0, 0.38, 0]),
+  box(LINEN, [0.99, 0.16, 0.7], [0, 0.38, 0]),
+  ...chair(guest * 0.98, guest),
+]
+const flowers = (y = TABLE_TOP) => [
+  cylinder(BRASS, 0.07, 0.16, [0, y, 0], 0.05),
+  ball('#f2788f', 0.09, [-0.05, y + 0.22, 0.02]),
+  ball(PASTA, 0.08, [0.08, y + 0.2, -0.03]),
+  ball(GREENS, 0.07, [0.01, y + 0.15, 0.08]),
+]
+/** A place mat, a glass of water and two bread rolls. */
+const placeSetting = (guest: 1 | -1, y = TABLE_TOP) => [
+  cylinder(CHERRY, 0.27, 0.012, [guest * 0.16, y, 0]),
+  cylinder('#9ed3e6', 0.07, 0.17, [-guest * 0.1, y, -0.3]),
+  ball(PANCAKE, 0.11, [-guest * 0.28, y + 0.06, 0.14], 0.7),
+  ball(PANCAKE, 0.1, [-guest * 0.3, y + 0.06, -0.06], 0.7),
+]
+/** Stacked plates, crumbs, a crumpled napkin and a cup on its side. */
+const dirtyDishes = (guest: 1 | -1, y = TABLE_TOP) => {
+  const napkin = box(CHERRY, [0.2, 0.05, 0.2], [-guest * 0.26, y, 0.22])
+  napkin.rotation.y = 0.6
+  const cup = cylinder('#9ed3e6', 0.07, 0.17, [-0.12, y + 0.07, -0.3])
+  cup.rotation.z = 1.5
+  return [
+    cylinder('#ffffff', 0.22, 0.03, [guest * 0.14, y, 0.04]),
+    cylinder('#ffffff', 0.18, 0.03, [guest * 0.17, y + 0.03, 0.02]),
+    ball('#d9553f', 0.08, [guest * 0.12, y + 0.07, 0.04], 0.3),
+    ball(PASTA, 0.05, [-guest * 0.2, y + 0.02, -0.08], 0.6),
+    ball(PASTA, 0.04, [guest * 0.3, y + 0.02, 0.34], 0.6),
+    napkin,
+    cup,
+  ]
+}
+
 /**
  * A white tablecloth over a cherry one. Flowers when it is free, a place laid for a guest, their dish once
  * it has come, or dirty dishes.
@@ -31,47 +73,15 @@ const pancakePlate = (x: number, y: number, z: number) => [
 const diningTable =
   (guest: 1 | -1): PropBuilder =>
   () => {
-    const top = 0.56
-    const still = [
-      box(CHERRY, [0.94, 0.4, 0.94], [0, 0.14, 0]),
-      cylinder(TIMBER_DARK, 0.3, 0.14),
-      box(LINEN, [0.98, 0.05, 0.98], [0, 0.51, 0]),
-      box(LINEN, [0.7, 0.16, 0.99], [0, 0.38, 0]),
-      box(LINEN, [0.99, 0.16, 0.7], [0, 0.38, 0]),
-      ...chair(guest * 0.98, guest),
-    ]
-    const free = [
-      cylinder(BRASS, 0.07, 0.16, [0, top, 0], 0.05),
-      ball('#f2788f', 0.09, [-0.05, top + 0.22, 0.02]),
-      ball(PASTA, 0.08, [0.08, top + 0.2, -0.03]),
-      ball(GREENS, 0.07, [0.01, top + 0.15, 0.08]),
-    ]
-    const laid = [
-      cylinder(CHERRY, 0.27, 0.012, [guest * 0.16, top, 0]),
-      cylinder('#9ed3e6', 0.07, 0.17, [-guest * 0.1, top, -0.3]),
-      ball(PANCAKE, 0.11, [-guest * 0.28, top + 0.06, 0.14], 0.7),
-      ball(PANCAKE, 0.1, [-guest * 0.3, top + 0.06, -0.06], 0.7),
-    ]
-    const plateAt = [guest * 0.16, top + 0.012, 0] as const
-    const dishes = {
+    const plateAt = [guest * 0.16, TABLE_TOP + 0.012, 0] as const
+    const { object, show } = fuseParts(tableAndChair(guest), {
+      free: flowers(),
+      laid: placeSetting(guest),
+      dirty: dirtyDishes(guest),
       emptyPlate: [cylinder('#ffffff', 0.22, 0.03, [...plateAt])],
       spaghetti: spaghettiPlate(...plateAt),
       pancakes: pancakePlate(...plateAt),
-    }
-    const napkin = box(CHERRY, [0.2, 0.05, 0.2], [-guest * 0.26, top, 0.22])
-    napkin.rotation.y = 0.6
-    const cup = cylinder('#9ed3e6', 0.07, 0.17, [-0.12, top + 0.07, -0.3])
-    cup.rotation.z = 1.5
-    const dirty = [
-      cylinder('#ffffff', 0.22, 0.03, [guest * 0.14, top, 0.04]),
-      cylinder('#ffffff', 0.18, 0.03, [guest * 0.17, top + 0.03, 0.02]),
-      ball('#d9553f', 0.08, [guest * 0.12, top + 0.07, 0.04], 0.3),
-      ball(PASTA, 0.05, [-guest * 0.2, top + 0.02, -0.08], 0.6),
-      ball(PASTA, 0.04, [guest * 0.3, top + 0.02, 0.34], 0.6),
-      napkin,
-      cup,
-    ]
-    const { object, show } = fuseParts(still, { free, laid, dirty, ...dishes })
+    })
     return {
       object,
       update({ slots }, served) {

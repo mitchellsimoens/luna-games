@@ -140,17 +140,19 @@ describe('a car', () => {
     const p = cafe()
     const start = run({ p, ticks: MINUTE, buy: [...TEAM, 'driveThru'] })
     const role = (w: World, id: string | null) => w.actors.find((a) => a.id === id)?.role ?? 'nobody'
-    const did: Record<string, Set<string>> = { takeOrder: new Set(), serve: new Set() }
+    const did: Record<string, Set<string>> = { takeOrder: new Set(), make: new Set(), serve: new Set() }
     run({
       p, from: standAside(p, start), ticks: 4 * MINUTE, works: false,
       onTick(_w, before, events) {
         for (const e of events) {
-          if (e.type !== 'taskDone' || e.facilityId !== 'window') continue
-          did[e.defId.split('-')[0]].add(role(before, before.tasks.find((t) => t.id === e.taskId)!.ownerId))
+          if (e.type !== 'taskDone') continue
+          const { ownerId, visitId } = before.tasks.find((t) => t.id === e.taskId)!
+          if (cars(before).some((v) => v.id === visitId)) did[e.defId.split('-')[0]].add(role(before, ownerId))
         }
       },
     })
     expect([...did.takeOrder]).toEqual(['cashier'])
+    expect([...did.make]).toEqual(['barista'])
     expect([...did.serve]).toEqual(['server'])
   })
 })
@@ -161,24 +163,38 @@ describe('buying the drive-thru', () => {
     const came = { without: 0, with: 0 }
     for (const seed of [1, 2, 3, 4, 5, 6]) {
       const from = run({ p, seed, ticks: 2 * MINUTE, buy: samplePlan.filter((id) => id !== 'driveThru') })
-      for (const [key, buy] of [['without', []], ['with', ['driveThru']]] as const)
-        run({
+      for (const [key, buy] of [['without', []], ['with', ['driveThru']]] as const) {
+        let drivers = 0
+        const end = run({
           p, from, seed, ticks: 10 * MINUTE, buy: [...buy],
-          onTick: (w, _b, events) =>
-            void (came[key] += events.filter((e) => e.type === 'arrived' && w.visits.find((v) => v.id === e.visitId)!.archetype !== 'driver').length),
+          onTick(w, _b, events) {
+            for (const e of events) {
+              if (e.type !== 'arrived') continue
+              if (w.visits.find((v) => v.id === e.visitId)!.archetype === 'driver') drivers++
+              else came[key]++
+            }
+          },
         })
+        expect(end.zones.includes('driveThru'), `${key}, seed ${seed}`).toBe(key === 'with')
+        if (key === 'with') expect(drivers, `drivers, seed ${seed}`).toBeGreaterThan(5)
+        else expect(drivers).toBe(0)
+      }
     }
     expect(came.without).toBeGreaterThan(400)
     expect(came.with / came.without).toBeGreaterThan(0.95)
   }, 60_000)
 
-  it('waits until there is a barista and a waitress, and then a player with only those two can cope', () => {
-    expect(upgrade.requires.upgrades).toEqual(['barista', 'server'])
+  it('waits until there is one of each helper, and then a player with only those can cope with a busy café', () => {
+    expect([...upgrade.requires.upgrades].sort()).toEqual([...TEAM].sort())
     const p = cafe()
-    // The street sign brings more people in, which makes this harder.
-    const start = [1, 2, 3, 4, 5, 6].map((seed) => run({ p, seed, ticks: 60, buy: ['shoes', 'sign', 'barista', 'server', 'driveThru'] }))
+    // Everything that brings more people in, and no second helpers.
+    const buy = ['shoes', 'sign', 'sign', 'tables', 'dining', 'machine2', ...upgrade.requires.upgrades, 'driveThru']
+    const start = [1, 2, 3, 4, 5, 6].map((seed) => run({ p, seed, ticks: 60, buy }))
+    for (const w of start) {
+      expect(w.counters).toMatchObject({ bought: buy.length, hired: TEAM.length })
+      expect(w.zones).toContain('driveThru')
+    }
     const end = start.map((from, i) => run({ p, from, seed: i + 1, ticks: 10 * MINUTE }))
-    expect(end.every((w) => count(w, 'hired') === 2 && w.zones.includes('driveThru'))).toBe(true)
     expect(lostShare(start, end)).toBeLessThan(0.05)
   }, 60_000)
 
@@ -211,6 +227,7 @@ describe('enough helpers', () => {
       return standAside(p, w)
     })
     const end = start.map((from, i) => run({ p, from, seed: seeds[i], ticks: 10 * MINUTE, works: false }))
+    end.forEach((w, i) => expect(count(w, 'visits.done.driver'), `seed ${seeds[i]}`).toBeGreaterThan(count(start[i], 'visits.done.driver')))
     expect(lostShare(start, end)).toBeLessThan(0.05)
   }, 60_000)
 
