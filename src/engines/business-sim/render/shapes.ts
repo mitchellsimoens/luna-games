@@ -2,9 +2,14 @@ import {
   BoxGeometry,
   CylinderGeometry,
   Float32BufferAttribute,
+  Matrix4,
   Mesh,
   MeshStandardMaterial,
+  Skeleton,
+  SkinnedMesh,
   SphereGeometry,
+  Uint16BufferAttribute,
+  type Bone,
   type BufferGeometry,
 } from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
@@ -61,24 +66,87 @@ const fusedPaint = () => {
   return m
 }
 
-/**
- * Bakes parts that never move on their own into one mesh, so a person or a piece of furniture
- * costs one draw call instead of a dozen. Give a `key` to share the result between copies.
- */
-export function fuse(parts: readonly Mesh[], key = `fused${geometries.size}`): Mesh {
-  const merged = geometry(key, () => {
-    const baked = parts.map((part) => {
+/** Joins parts into one shape. Each keeps its colour, and the number of its group for shapes that bend. */
+function bake(groups: ReadonlyArray<readonly Mesh[]>): BufferGeometry {
+  const baked = groups.flatMap((parts, group) =>
+    parts.map((part) => {
       part.updateMatrix()
       const g = part.geometry.clone().applyMatrix4(part.matrix)
+      const { count } = g.getAttribute('position')
       const { r, g: green, b } = (part.material as MeshStandardMaterial).color
-      const colors = Array.from({ length: g.getAttribute('position').count }, () => [r, green, b]).flat()
-      return g.setAttribute('color', new Float32BufferAttribute(colors, 3))
-    })
-    const whole = mergeGeometries(baked)
-    baked.forEach((g) => g.dispose())
-    return whole
-  })
-  return place(new Mesh(merged, fusedPaint()), [0, 0, 0])
+      const each = (values: number[]) => Array.from({ length: count }, () => values).flat()
+      g.setAttribute('color', new Float32BufferAttribute(each([r, green, b]), 3))
+      if (groups.length === 1) return g
+      g.setAttribute('skinIndex', new Uint16BufferAttribute(each([group, 0, 0, 0]), 4))
+      return g.setAttribute('skinWeight', new Float32BufferAttribute(each([1, 0, 0, 0]), 4))
+    }),
+  )
+  const whole = mergeGeometries(baked)
+  baked.forEach((g) => g.dispose())
+  return whole
+}
+
+const freshKey = () => `fused${geometries.size}`
+
+/**
+ * Bakes parts that never move on their own into one mesh, so a piece of furniture costs one draw
+ * call instead of a dozen. Give a `key` to share the result between copies.
+ */
+export function fuse(parts: readonly Mesh[], key = freshKey()): Mesh {
+  return place(new Mesh(geometry(key, () => bake([parts])), fusedPaint()), [0, 0, 0])
+}
+
+/** All of a row of parts, none of them, or the first few. */
+export type Amount = boolean | number
+
+export interface Changing<Row extends string> {
+  object: Mesh
+  show(amounts: Record<Row, Amount>): void
+}
+
+/**
+ * Like `fuse`, for furniture with parts that come and go, such as mess or cups on a shelf. Still one
+ * draw call: hidden parts are left out of the list of triangles. Starts with everything showing.
+ */
+export function fuseParts<Row extends string>(still: readonly Mesh[], rows: Record<Row, readonly Mesh[]>): Changing<Row> {
+  const names = Object.keys(rows) as Row[]
+  const parts = [still, ...names.map((n) => rows[n])].flat()
+  const object = fuse(parts)
+  const index = object.geometry.index!
+  const all = index.array.slice()
+  const sizes = parts.map((p) => p.geometry.index!.count)
+  let shown = ''
+  return {
+    object,
+    show(amounts) {
+      const counts = names.map((n) => (amounts[n] === true ? rows[n].length : Number(amounts[n])))
+      if (counts.join() === shown) return
+      shown = counts.join()
+      const visible = [still.map(() => true), ...names.map((n, r) => rows[n].map((_part, i) => i < counts[r]))].flat()
+      let [from, to] = [0, 0]
+      sizes.forEach((size, i) => {
+        if (visible[i]) {
+          index.array.set(all.subarray(from, from + size), to)
+          to += size
+        }
+        from += size
+      })
+      object.geometry.setDrawRange(0, to)
+      index.needsUpdate = true
+    },
+  }
+}
+
+/**
+ * One mesh made of groups of parts that each follow a bone. Parts are placed relative to their bone.
+ * Copies share the shape under `key`, but whoever makes one has to dispose its skeleton.
+ */
+export function fuseLimbs(limbs: ReadonlyArray<{ bone: Bone; parts: readonly Mesh[] }>, key: string): SkinnedMesh {
+  const mesh = new SkinnedMesh(geometry(key, () => bake(limbs.map((l) => l.parts))), fusedPaint())
+  const bones = limbs.map((l) => l.bone)
+  mesh.bind(new Skeleton(bones, bones.map(() => new Matrix4())), new Matrix4())
+  place(mesh, [0, 0, 0])
+  return mesh
 }
 
 export function disposeShapes(): void {

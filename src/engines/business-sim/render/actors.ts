@@ -4,7 +4,7 @@ import { TILE, type Actor, type Task, type Visit, type World } from '../core/typ
 import type { IconSet } from './icons'
 import type { SceneKit } from './kit'
 import { buildPerson, type Person, type Pose } from './person'
-import { box } from './shapes'
+import { box, fuse } from './shapes'
 
 interface Figure {
   person: Person
@@ -57,14 +57,19 @@ export class ActorLayer {
     }
     for (const [id, f] of this.figures) {
       if (alive.has(id)) continue
-      this.scene.remove(f.person.object)
+      this.remove(f)
       this.figures.delete(id)
     }
   }
 
   clear(): void {
-    this.figures.forEach((f) => this.scene.remove(f.person.object))
+    this.figures.forEach((f) => this.remove(f))
     this.figures.clear()
+  }
+
+  private remove({ person }: Figure): void {
+    this.scene.remove(person.object)
+    person.dispose()
   }
 
   dispose(): void {
@@ -139,9 +144,9 @@ export class ActorLayer {
     if (key === f.carrying) return
     f.carrying = key
     f.person.hands.clear()
-    items.forEach((item, i) =>
-      f.person.hands.add(box(this.kit.items[item] ?? '#ffffff', [0.34, 0.11, 0.26], [0, i * 0.125, 0])),
-    )
+    if (items.length === 0) return
+    const pile = items.map((item, i) => box(this.kit.items[item] ?? '#ffffff', [0.34, 0.11, 0.26], [0, i * 0.125, 0]))
+    f.person.hands.add(fuse(pile, `pile:${key}`))
   }
 
   private showProgress(f: Figure, task: Task | undefined): void {

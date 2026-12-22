@@ -1,6 +1,6 @@
-import { Group, type Mesh } from 'three'
+import { Bone, Group, Sphere, Vector3, type Mesh } from 'three'
 import type { Look } from './kit'
-import { ball, box, cylinder, fuse } from './shapes'
+import { ball, box, cylinder, fuseLimbs } from './shapes'
 
 export type Pose = 'stand' | 'walk' | 'work' | 'sit' | 'lie'
 
@@ -9,6 +9,8 @@ export interface Person {
   /** Items held in front. */
   hands: Group
   animate(pose: Pose, seconds: number): void
+  /** Call when the figure is gone for good. */
+  dispose(): void
 }
 
 function hair(look: Look): Mesh[] {
@@ -19,28 +21,23 @@ function hair(look: Look): Mesh[] {
   return [cap]
 }
 
-/** A small figure facing +z, about 1.2 tiles tall. */
+/** Enough space for every pose, lying down included, so nobody at the edge of the screen goes missing. */
+const REACH = new Sphere(new Vector3(0, 0.55, -0.2), 1.35)
+
+function joint(parent: Bone, x: number, y: number): Bone {
+  const bone = new Bone()
+  bone.position.set(x, y, 0)
+  parent.add(bone)
+  return bone
+}
+
+/** A small figure facing +z, about 1.2 tiles tall. One mesh with a bone for each limb, so one draw call. */
 export function buildPerson(look: Look): Person {
-  const object = new Group()
-  const style = Object.values(look).join()
-  const body = new Group()
-  object.add(body)
-  const leg = (x: number) => {
-    const g = new Group()
-    g.position.set(x, 0.32, 0)
-    g.add(box(look.bottom, [0.13, 0.3, 0.15], [0, -0.3, 0]))
-    body.add(g)
-    return g
-  }
-  const arm = (x: number) => {
-    const g = new Group()
-    g.position.set(x, 0.66, 0)
-    g.add(fuse([box(look.top, [0.1, 0.24, 0.12], [0, -0.24, 0]), ball(look.skin, 0.065, [0, -0.27, 0])], `arm:${style}`))
-    body.add(g)
-    return g
-  }
-  const legs = [leg(-0.09), leg(0.09)]
-  const arms = [arm(-0.24), arm(0.24)]
+  const body = new Bone()
+  const legs = [joint(body, -0.09, 0.32), joint(body, 0.09, 0.32)]
+  const arms = [joint(body, -0.24, 0.66), joint(body, 0.24, 0.66)]
+  const leg = () => [box(look.bottom, [0.13, 0.3, 0.15], [0, -0.3, 0])]
+  const arm = () => [box(look.top, [0.1, 0.24, 0.12], [0, -0.24, 0]), ball(look.skin, 0.065, [0, -0.27, 0])]
   const torso = [
     cylinder(look.top, 0.2, 0.42, [0, 0.3, 0], 0.15),
     ball(look.skin, 0.21, [0, 0.93, 0]),
@@ -49,7 +46,10 @@ export function buildPerson(look: Look): Person {
     ...hair(look),
     ...(look.apron ? [box(look.apron, [0.27, 0.3, 0.05], [0, 0.32, 0.17])] : []),
   ]
-  body.add(fuse(torso, `torso:${style}`))
+  const limbs = [{ bone: body, parts: torso }, ...legs.map((bone) => ({ bone, parts: leg() })), ...arms.map((bone) => ({ bone, parts: arm() }))]
+  const figure = fuseLimbs(limbs, `person:${Object.values(look).join()}`)
+  figure.boundingSphere = REACH.clone()
+  const object = new Group().add(figure.add(body))
   const hands = new Group()
   hands.position.set(0, 0.5, 0.34)
   body.add(hands)
@@ -58,6 +58,7 @@ export function buildPerson(look: Look): Person {
   return {
     object,
     hands,
+    dispose: () => figure.skeleton.dispose(),
     animate(pose, seconds) {
       time += seconds
       const swing = pose === 'walk' ? Math.sin(time * 13) * 0.7 : 0
