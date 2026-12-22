@@ -53,6 +53,37 @@ describe('customers on a lane', () => {
     expect(most).toBeGreaterThanOrEqual(4)
   })
 
+  it('wait to come while somebody is still near the start of the lane', () => {
+    const k = opened((p) => void (p.archetypes[1].arrivals = { everyTicks: 20, max: 5 }))
+    const start = tileCentre({ x: 0, y: LANE_Y })
+    let seen = 0
+    k.run(100, (w) => riders(w).length === 1)
+    for (let i = 0; i < 1200; i++) {
+      const before = new Set(riders(k.world()).map((v) => v.id))
+      const near = riders(k.world()).filter((v) => actorOf(k.world(), v.id).pos.x - start.x <= 2000)
+      k.run(1)
+      if (!riders(k.world()).some((v) => !before.has(v.id))) continue
+      expect(near.map((v) => v.id), `tick ${k.world().tick}`).toEqual([])
+      seen++
+    }
+    expect(seen).toBeGreaterThanOrEqual(3)
+  })
+  it('come at once when the start clears, and use up no random numbers while they wait', () => {
+    const k = opened((p) => void (p.archetypes[1].arrivals = { everyTicks: 20, max: 5 }))
+    k.run(100, (w) => riders(w).length === 1)
+    const { rng } = k.world()
+    const [first] = riders(k.world())
+    const actorId = first.actorId
+    for (let i = 0; i < 100; i++) {
+      k.put(actorId, { x: 0, y: LANE_Y })
+      k.run(1)
+    }
+    expect(riders(k.world())).toHaveLength(1)
+    expect(k.world().rng).toBe(rng)
+    k.put(actorId, { x: 4, y: LANE_Y })
+    expect(k.run(25, (w) => riders(w).length === 2)).toBe(true)
+  })
+
   it('do not come while the section is closed, and come soon after it opens', () => {
     const closed = play(loadPack(lanePackInput()), { ticks: 3000, onTick: (w) => expect(riders(w)).toEqual([]) })
     expect(closed.counters).not.toHaveProperty(['nextSpawn.rider'])

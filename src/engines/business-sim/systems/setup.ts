@@ -2,6 +2,7 @@ import { buildGrid } from '../content/packGrid'
 import type { FacilityDef, Pack } from '../content/schema'
 import type { Surface } from '../content/sections'
 import { distanceField, distanceSquared, isWalkable, tileCentre, tileIndex, tileOf } from '../core/grid'
+import { SCORED, scoredKey } from '../core/scored'
 import type { Actor, FacilityState, Point, Tile, World } from '../core/types'
 import { laneOf } from './context'
 import { fits } from './movement'
@@ -53,6 +54,13 @@ export function addMissingContent(world: World, pack: Pack): World {
   const missing = pack.facilities.filter((f) => !world.facilities.some((s) => s.id === f.id))
   const queues = Object.fromEntries(pack.queues.map((q) => [q.id, world.queues[q.id] ?? []]))
   return { ...world, facilities: [...world.facilities, ...missing.map(newFacility)], queues }
+}
+
+/** Forgets that a visit was counted early when the visit itself is not in the save. Nothing else depends on it. */
+export function dropLostMarks(world: World): World {
+  const kept = new Set(world.visits.map(scoredKey))
+  const counters = Object.fromEntries(Object.entries(world.counters).filter(([c]) => !c.startsWith(SCORED) || kept.has(c)))
+  return { ...world, counters }
 }
 
 /** Where somebody may be: the tiles of their surface that can be reached from where they come in. */

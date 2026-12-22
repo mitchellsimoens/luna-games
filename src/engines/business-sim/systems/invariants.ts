@@ -1,3 +1,4 @@
+import { RESTING } from '../content/journeyChecks'
 import { buildGrid } from '../content/packGrid'
 import type { Pack } from '../content/schema'
 import { isWalkable, tileOf } from '../core/grid'
@@ -6,9 +7,6 @@ import type { World } from '../core/types'
 import { laneOf } from './context'
 import { carriedTotal, promised } from './stock'
 import { carryLimit } from './stats'
-
-/** Stages a customer can be found in between ticks. */
-const RESTING = new Set(['queue', 'reserve', 'walk', 'task', 'wait'])
 
 /** Everything that must be true between ticks. Returns a description of each broken rule. */
 export function checkInvariants(world: World, pack: Pack): string[] {

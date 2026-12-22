@@ -80,12 +80,27 @@ describe('checks on lanes', () => {
     ['a line shared with people on foot', (p) => void Object.assign(stayer(p).stages[0], { queue: 'lane' }), /queue "lane" is used by "rider" on the lane and "stayer" on foot/],
     ['a place shared with people on foot', (p) => void Object.assign(stayer(p).stages[1], { tag: 'window' }), /facility "window" is used by "rider" on the lane and "stayer" on foot/],
     ['an unknown section', (p) => void (rider(p).section = 'moon'), /customer "rider" waits for unknown section "moon"/],
+    ['a pause after the window has been left', (p) => void rider(p).stages.push({ id: 'dawdle', kind: 'wait', ticks: 20 }), /"rider" .*"dawdle" .*after leaving its place/],
+    [
+      'a pause after the window that only some reach, past a choice',
+      (p) => void rider(p).stages.push(
+        { id: 'more', kind: 'choose', options: [{ weight: 1, goto: 'bye' }, { weight: 1, goto: 'again' }] },
+        { id: 'again', kind: 'reserve', tag: 'window' },
+        { id: 'bye', kind: 'leave' },
+      ),
+      /"rider" .*"again" .*after leaving its place/,
+    ],
     ['a lane whose customers may come before it is open', (p) => void delete rider(p).section, /cannot be reached along the lane|no facility is sure to offer/],
   ]
   it.each(cases)('refuses %s', (_name, change, message) => {
     expect(problems(change)).toMatch(message)
   })
 
+  it('accepts paying and scoring after the window has been left', () => {
+    const quick = (p: PackInput) =>
+      void rider(p).stages.push({ id: 'tip', kind: 'settle', amount: 1, reason: 'Tip' }, { id: 'rate', kind: 'score' }, { id: 'bye', kind: 'leave' })
+    expect(problems(quick)).toBe('')
+  })
   it('accepts a lane that turns corners, with grass on both sides', () => {
     const bend = (p: PackInput) => {
       side(p).rows.splice(4, 1, '~~~~~~~~~~~~', '           ~', '        ~~~~')
@@ -100,6 +115,24 @@ describe('checks on lanes', () => {
       lineOf(p).slots = [at(4, 11), at(1, 11), at(1, 13)]
     }
     expect(problems(ring)).toMatch(/"rider" would drive/)
+  })
+})
+
+describe('checks on places', () => {
+  it('refuses reserving a second place while the first may still be held', () => {
+    const second = (p: PackInput) => void stayer(p).stages.splice(4, 0, { id: 'also', kind: 'reserve', tag: 'bay' })
+    expect(problems(second)).toMatch(/"also" reserves "bay" while a place may still be held/)
+  })
+  it('refuses it when only one way there still holds a place', () => {
+    const some = (p: PackInput) => {
+      const { stages } = stayer(p)
+      const done = stages.findIndex((s) => s.id === 'done')
+      stages.splice(done, 0, { id: 'maybe', kind: 'choose', options: [{ weight: 1, goto: 'done' }, { weight: 1, goto: 'pickBooth', whileFree: 'booth' }] })
+    }
+    expect(problems(some)).toMatch(/"pickBooth" reserves "booth" while a place may still be held/)
+  })
+  it('accepts a second place once the first has been left', () => {
+    expect(problems(() => {})).toBe('')
   })
 })
 

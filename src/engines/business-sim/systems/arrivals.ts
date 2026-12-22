@@ -1,8 +1,9 @@
+import { VEHICLE_GAP } from '../content/laneChecks'
 import type { ArchetypeDef, Pack } from '../content/schema'
-import { tileCentre } from '../core/grid'
+import { distanceSquared, tileCentre } from '../core/grid'
 import { randomInt, weightedIndex } from '../core/rng'
-import type { Actor, Visit, World } from '../core/types'
-import { newId, type Ctx } from './context'
+import { TILE, type Actor, type Visit, type World } from '../core/types'
+import { laneOf, newId, type Ctx } from './context'
 import { statBonus } from './stats'
 import { enterStage } from './visits'
 
@@ -17,6 +18,13 @@ function mayCome(world: World, pack: Pack, a: ArchetypeDef): boolean {
   const queue = pack.queues.find((q) => first.kind === 'queue' && q.id === first.queue)!
   return world.queues[queue.id].length < queue.slots.length
 }
+
+/** Whether another vehicle is still so near the start of the lane that a new one could run into it. */
+const startIsTaken = (world: World, pack: Pack, { lane }: ArchetypeDef): boolean =>
+  lane !== undefined &&
+  world.actors.some(
+    (a) => laneOf(world, pack, a) && distanceSquared(a.pos, tileCentre(lane.start)) <= (VEHICLE_GAP * TILE) ** 2,
+  )
 
 /** Between 75% and 125% of the usual gap. */
 function nextGap(world: World, pack: Pack, everyTicks: number): number {
@@ -53,7 +61,7 @@ function spawnOnOwnClock(ctx: Ctx, a: ArchetypeDef, { everyTicks, max }: NonNull
   world.counters[clock] ??= world.tick + Math.min(everyTicks, FIRST_VISIT_TICKS)
   if (world.tick < world.counters[clock]) return
   const here = world.visits.filter((v) => v.archetype === a.id).length
-  if (here >= max || !mayCome(world, pack, a)) {
+  if (here >= max || !mayCome(world, pack, a) || startIsTaken(world, pack, a)) {
     world.counters[clock] = world.tick + RETRY_SPAWN_TICKS
     return
   }

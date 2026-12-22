@@ -8,6 +8,9 @@ interface Way {
   whileFree?: string
 }
 
+/** Stages a customer can be found in between ticks. Every other kind is over as soon as it starts. */
+export const RESTING: ReadonlySet<Stage['kind']> = new Set<Stage['kind']>(['queue', 'reserve', 'walk', 'task', 'wait'])
+
 const jumpsOf = (stage: Stage): Way[] =>
   stage.kind === 'choose'
     ? stage.options.map((o) => ({ to: o.goto, whileFree: o.whileFree }))
@@ -23,20 +26,29 @@ function waysOn(stages: Stages, i: number): Array<{ to: number; whileFree?: stri
   return jumps.length > 0 ? jumps.map((j) => ({ ...j, to: stages.findIndex((s) => s.id === j.to) })) : [{ to: i + 1 }]
 }
 
-/** Stages some customer could reach without holding a place, following every jump. */
-function placeless(stages: Stages): Set<number> {
+/** Stages some customer could reach without holding a place, and with one, following every jump. */
+function placesAt(stages: Stages): { without: ReadonlySet<number>; holding: ReadonlySet<number> } {
   const without = new Set([0])
-  const withPlace = new Set<number>()
+  const holding = new Set<number>()
   stages.forEach((stage, i) => {
-    const reached = without.has(i) || withPlace.has(i)
+    const reached = without.has(i) || holding.has(i)
     const mayLack = stage.kind === 'release' ? reached : without.has(i) && stage.kind !== 'reserve'
-    const mayHold = stage.kind === 'reserve' ? reached : withPlace.has(i) && stage.kind !== 'release'
+    const mayHold = stage.kind === 'reserve' ? reached : holding.has(i) && stage.kind !== 'release'
     for (const { to } of waysOn(stages, i)) {
       if (mayLack) without.add(to)
-      if (mayHold) withPlace.add(to)
+      if (mayHold) holding.add(to)
     }
   })
-  return without
+  return { without, holding }
+}
+
+/** Stages where a customer stays for a while, once they have left the place they had. */
+export function restsAfterLeaving(stages: Stages): Stage[] {
+  const left = new Set<number>()
+  stages.forEach((stage, i) => {
+    if (stage.kind === 'release' || left.has(i)) for (const { to } of waysOn(stages, i)) left.add(to)
+  })
+  return stages.filter((stage, i) => left.has(i) && RESTING.has(stage.kind))
 }
 
 /** What a set of open facilities offers: every tag, and `place:tag` where a customer can have a place. */
@@ -95,14 +107,14 @@ export function badJourneys(pack: Pack, archetype: ArchetypeDef): string[] {
   if (stages[0].kind !== 'queue') out.push(`customer "${archetype.id}" must start by joining a queue`)
   // Following the journey any further needs jumps that lead somewhere.
   if (out.length > 0) return out
-  const mayLackPlace = placeless(stages)
+  const { without, holding } = placesAt(stages)
   const offers = offersAt(pack, archetype)
   return stages.flatMap((stage, i) =>
-    badStage(pack, stage, offers[i] ?? offers[0], mayLackPlace.has(i)).map((problem) => `${where(stage.id)} ${problem}`),
+    badStage(pack, stage, offers[i] ?? offers[0], { mayLack: without.has(i), mayHold: holding.has(i) }).map((problem) => `${where(stage.id)} ${problem}`),
   )
 }
 
-function badStage(pack: Pack, stage: Stage, offers: Offers, mayLackPlace: boolean): string[] {
+function badStage(pack: Pack, stage: Stage, offers: Offers, place: { mayLack: boolean; mayHold: boolean }): string[] {
   const out: string[] = []
   const tagged = (tag: string) => pack.facilities.filter((f) => f.tags.includes(tag))
   if (stage.kind === 'choose') {
@@ -112,8 +124,10 @@ function badStage(pack: Pack, stage: Stage, offers: Offers, mayLackPlace: boolea
   }
   if (stage.kind === 'queue' && !pack.queues.some((q) => q.id === stage.queue)) out.push(`uses unknown queue "${stage.queue}"`)
   if (stage.kind === 'reserve' && !offers.has(`place:${stage.tag}`)) out.push(`reserves "${stage.tag}", which no facility is sure to offer by then`)
+  // The second place would never be taken: whoever has one keeps it until they release it.
+  if (stage.kind === 'reserve' && place.mayHold) out.push(`reserves "${stage.tag}" while a place may still be held`)
   const usesSlot = stage.kind === 'walk' || stage.kind === 'release' || (stage.kind === 'task' && stage.at === 'slot')
-  if (usesSlot && mayLackPlace) out.push('has no reserved place')
+  if (usesSlot && place.mayLack) out.push('has no reserved place')
   const task = stage.kind === 'task' || stage.kind === 'release' ? stage.task : undefined
   const def = pack.tasks.find((t) => t.id === task)
   if (task && !def) out.push(`uses unknown task "${task}"`)

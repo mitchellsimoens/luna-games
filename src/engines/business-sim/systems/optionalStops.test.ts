@@ -3,6 +3,7 @@ import type { PackInput, Stage } from '../content/schema'
 import { loadPack } from '../content/validate'
 import type { World } from '../core/types'
 import { checkInvariants } from './invariants'
+import { parseWorld } from './sim'
 import { kit, play, type Kit } from './testKit'
 import { lanePackInput, noRidersInput } from './testPack'
 
@@ -140,6 +141,17 @@ describe('a visit scored part of the way', () => {
     const k = stops()
     k.edit((w) => void (w.counters['scored.v99'] = 1))
     expect(checkInvariants(k.world(), loadPack(noRidersInput()))).toEqual(['scored.v99 has outlived its visit'])
+  })
+
+  it('drops such a mark from a save instead of refusing it, and keeps the marks still in use', () => {
+    const k = stops()
+    buySide(k)
+    const id = untilScored(k)
+    const good = k.world()
+    const saved = { ...good, counters: { ...good.counters, 'scored.v99': 1 } }
+    expect(good.counters).toHaveProperty([`scored.${id}`])
+    expect(parseWorld(saved, loadPack(noRidersInput()))).toEqual(good)
+    expect(saved.counters).toHaveProperty(['scored.v99'])
   })
 })
 

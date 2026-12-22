@@ -5,7 +5,7 @@ import { spawnCustomers } from './arrivals'
 import { createNav, findTask, player, type Ctx } from './context'
 import { buy, updateGoals } from './economy'
 import { checkInvariants } from './invariants'
-import { addMissingContent, createWorld, moveOutOfWalls } from './setup'
+import { addMissingContent, createWorld, dropLostMarks, moveOutOfWalls } from './setup'
 import { updatePlayer, updateWorkers } from './staff'
 import { blockedFor, claim, openRestocks } from './tasks'
 import { updateVisits } from './visits'
@@ -35,7 +35,7 @@ export class SaveError extends Error {
 export function parseWorld(raw: unknown, pack: Pack): World {
   const parsed = worldSchema.safeParse(raw)
   if (!parsed.success) throw new SaveError(parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`))
-  const world = moveOutOfWalls(addMissingContent(parsed.data, pack), pack)
+  const world = moveOutOfWalls(addMissingContent(dropLostMarks(parsed.data), pack), pack)
   const problems = checkInvariants(world, pack)
   if (problems.length > 0) throw new SaveError(problems)
   return world

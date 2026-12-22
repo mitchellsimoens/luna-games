@@ -1,12 +1,13 @@
 import { distanceField, nextTile, sameTile, tileIndex } from '../core/grid'
 import type { Tile } from '../core/types'
+import { restsAfterLeaving } from './journeyChecks'
 import { buildGrid } from './packGrid'
 import type { ArchetypeDef, FacilityDef, Pack } from './schema'
 import { place } from './sections'
 
 type Lane = NonNullable<ArchetypeDef['lane']>
 /** Tiles between one vehicle and the next. A vehicle is longer than a tile. */
-const VEHICLE_GAP = 2
+export const VEHICLE_GAP = 2
 /** Walking and driving cost of one straight tile in a distance field. */
 const TILE_COST = 10
 
@@ -28,7 +29,7 @@ export function badLaneUse(pack: Pack): string[] {
     return driver && walker ? [`${what} is used by "${driver.id}" on the lane and "${walker.id}" on foot`] : []
   }
   return [
-    ...pack.archetypes.filter((a) => a.lane).flatMap(badLine),
+    ...pack.archetypes.filter((a) => a.lane).flatMap((a) => [...badLine(a), ...badPauses(a)]),
     ...pack.queues.flatMap((q) => shared(`queue "${q.id}"`, pack.archetypes.filter((a) => queuesOf(a).some((s) => s.queue === q.id)))),
     ...pack.facilities.flatMap((f) => shared(`facility "${f.id}"`, pack.archetypes.filter((a) => mayReserve(a, f)))),
   ]
@@ -40,6 +41,12 @@ function badLine(a: ArchetypeDef): string[] {
   if (lines.length !== 1) return [`customer "${a.id}" is on a lane, so it needs exactly one line`]
   return lines[0].patient ? [] : [`customer "${a.id}" is on a lane, so its line "${lines[0].queue}" must be patient`]
 }
+
+/** The next in line drives up as soon as a place is left, so whoever leaves it has to drive off at once. */
+const badPauses = (a: ArchetypeDef): string[] =>
+  restsAfterLeaving(a.stages).map(
+    (s) => `customer "${a.id}" is on a lane, so it cannot stop at stage "${s.id}" after leaving its place`,
+  )
 
 /**
  * Vehicles always take the shortest way and cannot pass each other, so a lane has to run one way:
