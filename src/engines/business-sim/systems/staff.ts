@@ -1,0 +1,155 @@
+import { distanceSquared, tileCentre, tileIndex, tileOf } from '../core/grid'
+import type { Actor, Task } from '../core/types'
+import { facilityDef, findTask, player, taskDef, type Ctx } from './context'
+import { canReachFrom, steer, walk } from './movement'
+import { addTo, available, carried, carriedTotal, freeSpace, isEndless, pickupAllowance } from './stock'
+import { carryLimit, skillsOf } from './stats'
+import { blockedFor, claim, collect, complete, handNeeds, missingNeed, release, work, workSpot } from './tasks'
+import { taskFinished } from './visits'
+
+const RETRY_TICKS = 100
+
+/** One tick of an owned task: fetch what is missing, walk to the work spot, then work. */
+function pursue(ctx: Ctx, a: Actor, task: Task): void {
+  const { world, pack } = ctx
+  const giveUp = () => {
+    release(ctx, a)
+    task.retryTick = world.tick + RETRY_TICKS
+  }
+  if (world.tick >= task.leaseUntil) return giveUp()
+  if (missingNeed(pack, task, a)) {
+    if (!task.sourceId) return giveUp()
+    const spot = facilityDef(pack, task.sourceId).work
+    if (canReachFrom(a, spot)) {
+      if (!collect(ctx, task, a)) giveUp()
+      return
+    }
+    a.dest = spot
+    if (!walk(ctx, a)) giveUp()
+    return
+  }
+  // Nothing left to fetch, for instance because the player picked it up on the way.
+  task.sourceId = null
+  const spot = workSpot(pack, task)
+  if (canReachFrom(a, spot)) {
+    if (!a.step) a.dest = null
+    if (work(ctx, task)) {
+      complete(ctx, task, a)
+      taskFinished(ctx, task)
+    }
+    return
+  }
+  if (task.active) return release(ctx, a)
+  a.dest = spot
+  if (!walk(ctx, a)) giveUp()
+}
+
+/** Best job for an idle worker: important first, then long-waiting, then nearby. */
+function chooseTask(ctx: Ctx, a: Actor): Task | null {
+  const { world, pack, nav } = ctx
+  const skills = skillsOf(pack, a)
+  const grid = nav.gridFor(world.zones)
+  let best: Task | null = null
+  let bestScore = -Infinity
+  for (const t of world.tasks) {
+    const def = taskDef(pack, t.defId)
+    if (t.ownerId || t.retryTick > world.tick || !skills.includes(def.skill)) continue
+    const distance = nav.fieldTo(world.zones, workSpot(pack, t))[tileIndex(grid, tileOf(a.pos))]
+    if (distance < 0 || blockedFor(world, pack, t, a)) continue
+    const score = def.priority * 1000 + Math.min(world.tick - t.createdTick, 1200) - distance * 3
+    if (score > bestScore) {
+      best = t
+      bestScore = score
+    }
+  }
+  return best
+}
+
+export function updateWorkers(ctx: Ctx): void {
+  for (const a of ctx.world.actors) {
+    if (a.kind !== 'worker') continue
+    if (!a.taskId) {
+      const task = chooseTask(ctx, a)
+      if (task) claim(ctx, task, a)
+    }
+    const task = findTask(ctx.world, a.taskId)
+    if (task) pursue(ctx, a, task)
+  }
+}
+
+/** At a shelf: pick up what open jobs need, best job first, then any item this shelf hands out freely. */
+function grab(ctx: Ctx, a: Actor): void {
+  const { world, pack } = ctx
+  const here = pack.facilities.find((f) => f.stock.length > 0 && canReachFrom(a, f.work))
+  if (!here || !world.facilities.some((f) => f.id === here.id && f.unlocked)) return
+  const limit = carryLimit(world, pack, a)
+  const wanted: Record<string, number> = {}
+  let planned = 0
+  const plan = (item: string, qty: number) => {
+    const take = Math.min(qty, limit - planned)
+    if (take <= 0) return
+    wanted[item] = (wanted[item] ?? 0) + take
+    planned += take
+  }
+  const open = world.tasks
+    .filter((t) => !t.ownerId || t.ownerId === a.id)
+    .sort((x, y) => taskDef(pack, y.defId).priority - taskDef(pack, x.defId).priority)
+  for (const t of open)
+    for (const n of handNeeds(pack, t)) plan(n.item, t.item ? freeSpace(world, pack, t.facilityId, t.item) : n.qty)
+  if (here.prefill) plan(here.prefill, limit)
+
+  for (const { item, infinite } of here.stock) {
+    let take = Math.min(
+      (wanted[item] ?? 0) - carried(a, item),
+      available(world, pack, here.id, item),
+      pickupAllowance(world, pack, item),
+    )
+    if (take <= 0) continue
+    // Make room by putting down free supplies that no job needs.
+    for (const other of Object.keys(a.carry)) {
+      const spare = carried(a, other) - (wanted[other] ?? 0)
+      if (spare > 0 && isEndless(pack, other)) addTo(a.carry, other, -spare)
+    }
+    take = Math.min(take, limit - carriedTotal(a))
+    if (take <= 0) continue
+    if (!infinite) addTo(world.facilities.find((f) => f.id === here.id)!.stock, item, -take)
+    addTo(a.carry, item, take)
+  }
+}
+
+/** The job at the player's feet, if any. Beats a worker who has not started yet. */
+function taskInReach(ctx: Ctx, a: Actor): Task | null {
+  const { world, pack } = ctx
+  const rank = (t: Task) => [distanceSquared(a.pos, tileCentre(workSpot(pack, t))), -taskDef(pack, t.defId).priority]
+  const ready = world.tasks.filter(
+    (t) => !t.active && canReachFrom(a, workSpot(pack, t)) && !missingNeed(pack, t, a) && !blockedFor(world, pack, t, a),
+  )
+  ready.sort((x, y) => {
+    const [dx, px] = rank(x)
+    const [dy, py] = rank(y)
+    return dx - dy || px - py
+  })
+  return ready[0] ?? null
+}
+
+export function updatePlayer(ctx: Ctx): void {
+  const a = player(ctx.world)
+  const steering = a.steer.x !== 0 || a.steer.y !== 0
+  if (steering) {
+    a.dest = null
+    a.step = null
+    const current = findTask(ctx.world, a.taskId)
+    if (current && !current.active) release(ctx, a)
+    steer(ctx, a)
+  }
+  const current = findTask(ctx.world, a.taskId)
+  if (current?.active && !canReachFrom(a, workSpot(ctx.pack, current))) release(ctx, a)
+  if (!findTask(ctx.world, a.taskId)?.sourceId) grab(ctx, a)
+  if (!a.taskId) {
+    const task = taskInReach(ctx, a)
+    if (task) claim(ctx, task, a)
+  }
+  const task = findTask(ctx.world, a.taskId)
+  if (task) pursue(ctx, a, task)
+}
+

@@ -1,0 +1,213 @@
+import { describe, expect, it } from 'vitest'
+import type { World } from '../core/types'
+import { hire, kit, openTaskOf, type Kit } from './testKit'
+import { testPackInput, widgetPackInput } from './testPack'
+
+const FRONT = { x: 3, y: 2 }
+const BENCH = { x: 8, y: 2 }
+const RACK = { x: 2, y: 1 }
+const BAY = { x: 5, y: 2 }
+const STORE = { x: 7, y: 6 }
+const AWAY = { x: 6, y: 4 }
+const me = (w: World) => w.actors.find((a) => a.id === 'player')!
+const helper = (w: World) => w.actors.find((a) => a.kind === 'worker')!
+const place = (w: World, id: string) => w.facilities.find((f) => f.id === id)!
+
+/** Greets the first customer and waits for a job of this kind. */
+function untilTask(k: Kit, defId: string): void {
+  k.run(400, (w) => !!openTaskOf(w, 'greet'))
+  k.put('player', FRONT)
+  k.run(60, (w) => (w.counters['task.greet'] ?? 0) > 0)
+  k.put('player', AWAY)
+  if (!k.run(500, (w) => !!openTaskOf(w, defId))) throw new Error(`no ${defId} job appeared`)
+}
+
+describe('player work', () => {
+  it('T06 walking away resets progress, keeps supplies and pays nothing', () => {
+    const k = kit(testPackInput())
+    untilTask(k, 'reset')
+    k.put('player', STORE)
+    k.run(1)
+    expect(me(k.world()).carry).toEqual({ cloth: 2 })
+    k.put('player', BAY)
+    k.run(20)
+    expect(openTaskOf(k.world(), 'reset')).toMatchObject({ ownerId: 'player', active: true })
+    const wallet = k.world().wallet
+    k.sim.enqueue({ type: 'steer', x: 0, y: 1000 })
+    k.run(10)
+    expect(openTaskOf(k.world(), 'reset')).toMatchObject({ ownerId: null, active: false, progress: 0 })
+    expect(me(k.world()).carry).toEqual({ cloth: 2 })
+    expect(k.world().wallet).toBe(wallet)
+  })
+
+  it('finishing a job uses one supply and reopens the place', () => {
+    const k = kit(testPackInput())
+    untilTask(k, 'reset')
+    k.put('player', STORE)
+    k.run(1)
+    k.put('player', BAY)
+    k.run(60, (w) => (w.counters['task.reset'] ?? 0) === 1)
+    expect(me(k.world()).carry).toEqual({ cloth: 1 })
+    expect(place(k.world(), 'bay1').slots).toEqual(['free'])
+  })
+
+  it('goToTask fetches supplies on the way, and steering cancels it', () => {
+    const k = kit(testPackInput())
+    untilTask(k, 'reset')
+    k.sim.enqueue({ type: 'goToTask', taskId: openTaskOf(k.world(), 'reset')!.id })
+    k.run(5)
+    expect(me(k.world()).taskId).not.toBeNull()
+    k.sim.enqueue({ type: 'steer', x: 500, y: 0 })
+    k.run(1)
+    expect(me(k.world()).taskId).toBeNull()
+    k.sim.enqueue({ type: 'goToTask', taskId: openTaskOf(k.world(), 'reset')!.id })
+    expect(k.run(400, (w) => (w.counters['task.reset'] ?? 0) === 1)).toBe(true)
+  })
+
+  it('goToTask explains why it cannot start', () => {
+    const k = kit(testPackInput())
+    k.sim.enqueue({ type: 'goToTask', taskId: 'nope' })
+    k.run(1)
+    expect(k.events).toContainEqual(expect.objectContaining({ type: 'command', ok: false, reason: 'taskGone' }))
+  })
+})
+
+describe('worker automation', () => {
+  it('T10 a worker left alone does the matching jobs', () => {
+    const k = kit(testPackInput())
+    hire(k)
+    untilTask(k, 'reset')
+    expect(k.run(400, (w) => (w.counters['task.reset'] ?? 0) === 1)).toBe(true)
+    expect(place(k.world(), 'bay1').slots).toEqual(['free'])
+  })
+
+  it('T02 a job the worker has not started goes to a player who is already there, and is done once', () => {
+    const k = kit(testPackInput())
+    hire(k)
+    untilTask(k, 'reset')
+    k.run(100, (w) => openTaskOf(w, 'reset')?.ownerId === helper(w).id)
+    k.edit((w) => void (me(w).carry = { cloth: 1 }))
+    k.put('player', BAY)
+    k.run(1)
+    expect(openTaskOf(k.world(), 'reset')!.ownerId).toBe('player')
+    expect(helper(k.world()).taskId).toBeNull()
+    k.run(100, (w) => !openTaskOf(w, 'reset'))
+    expect(k.events.filter((e) => e.type === 'taskDone' && e.defId === 'reset')).toHaveLength(1)
+  })
+
+  it('two workers never share a job', () => {
+    const input = testPackInput()
+    input.upgrades![0].costs = [10, 10]
+    const k = kit(input)
+    hire(k)
+    k.sim.enqueue({ type: 'buy', upgradeId: 'helper', level: 1 })
+    untilTask(k, 'reset')
+    k.run(400, (w) => (w.counters['task.reset'] ?? 0) === 1)
+    expect(k.world().counters['task.reset']).toBe(1)
+  })
+
+  it('T11 a job behind a closed area waits without spinning, then gets done once it opens', () => {
+    const input = testPackInput()
+    const k = kit(input)
+    hire(k)
+    k.edit((w) => {
+      w.facilities.find((f) => f.id === 'bay2')!.slots = ['blocked']
+      w.facilities.find((f) => f.id === 'bay2')!.unlocked = true
+      w.tasks.push({
+        id: 'tx', key: 'slot:bay2:0', defId: 'reset', facilityId: 'bay2', slotIndex: 0, visitId: null, item: null,
+        createdTick: 0, ownerId: null, active: false, leaseUntil: 0, progress: 0, sourceId: null, intoId: null, retryTick: 0,
+      })
+    })
+    k.run(200)
+    expect(k.world().tasks.find((t) => t.id === 'tx')).toMatchObject({ ownerId: null })
+    k.sim.enqueue({ type: 'buy', upgradeId: 'annex', level: 0 })
+    expect(k.run(500, (w) => !w.tasks.some((t) => t.id === 'tx'))).toBe(true)
+  })
+})
+
+describe('stock and made-to-order items', () => {
+  it('T07 a delivery only hands over what fits', () => {
+    const k = kit(widgetPackInput())
+    k.edit((w) => {
+      place(w, 'bench').stock = { part: 1 }
+    })
+    k.run(1)
+    expect(openTaskOf(k.world(), 'refill')).toMatchObject({ item: 'part', facilityId: 'bench' })
+    k.edit((w) => {
+      place(w, 'bench').stock = { part: 3 }
+      me(w).carry = { part: 2 }
+    })
+    k.put('player', BENCH)
+    k.run(40, (w) => !openTaskOf(w, 'refill'))
+    expect(place(k.world(), 'bench').stock.part).toBe(4)
+    expect(me(k.world()).carry).toEqual({ part: 1 })
+  })
+
+  it('T19 an empty bench reports the reason, then recovers for free after restocking', () => {
+    const k = kit(widgetPackInput())
+    k.edit((w) => {
+      place(w, 'bench').stock = {}
+      w.wallet = 0
+    })
+    untilTask(k, 'make')
+    k.sim.enqueue({ type: 'goToTask', taskId: openTaskOf(k.world(), 'make')!.id })
+    k.run(1)
+    expect(k.events).toContainEqual(expect.objectContaining({ ok: false, reason: 'taskBlocked' }))
+    k.sim.enqueue({ type: 'goToTask', taskId: openTaskOf(k.world(), 'refill')!.id })
+    k.run(300, (w) => !openTaskOf(w, 'refill'))
+    k.sim.enqueue({ type: 'goToTask', taskId: openTaskOf(k.world(), 'make')!.id })
+    expect(k.run(300, (w) => (w.counters['task.make'] ?? 0) === 1)).toBe(true)
+  })
+
+  it('T21 an order is made from parts, carried over and paid once', () => {
+    const k = kit(widgetPackInput())
+    untilTask(k, 'make')
+    k.put('player', BENCH)
+    k.run(60, (w) => (w.counters['task.make'] ?? 0) === 1)
+    expect(place(k.world(), 'bench').stock.part).toBe(3)
+    expect(place(k.world(), 'rack').stock.widget).toBe(1)
+    k.put('player', RACK)
+    k.run(1)
+    expect(me(k.world()).carry).toEqual({ widget: 1 })
+    k.put('player', BAY)
+    k.run(60, (w) => (w.counters['visits.done'] ?? 0) === 1)
+    expect(me(k.world()).carry).toEqual({})
+    expect(k.events.filter((e) => e.type === 'paid')).toHaveLength(1)
+  })
+
+  it('two people cannot use the same last part', () => {
+    const k = kit(widgetPackInput())
+    hire(k)
+    k.edit((w) => void (place(w, 'bench').stock = { part: 1 }))
+    untilTask(k, 'make')
+    k.run(400)
+    // The invariant check on every tick would have caught a part being promised twice.
+    expect(place(k.world(), 'bench').stock.part ?? 0).toBeGreaterThanOrEqual(0)
+  })
+
+  it('throws away a made item when its customer leaves, even from the hands of the player', () => {
+    const k = kit(widgetPackInput())
+    untilTask(k, 'make')
+    k.put('player', BENCH)
+    k.run(60, (w) => (w.counters['task.make'] ?? 0) === 1)
+    k.put('player', RACK)
+    k.run(1)
+    expect(me(k.world()).carry).toEqual({ widget: 1 })
+    k.put('player', AWAY)
+    k.run(700, (w) => (w.counters['visits.lost'] ?? 0) > 0)
+    expect(k.events).toContainEqual({ type: 'wasted', item: 'widget', qty: 1 })
+    expect(me(k.world()).carry.widget).toBeUndefined()
+  })
+
+  it('swaps spare supplies for the ones a job needs', () => {
+    const k = kit(widgetPackInput())
+    k.edit((w) => {
+      place(w, 'bench').stock = {}
+      me(w).carry = { cloth: 2 }
+    })
+    k.run(1)
+    k.put('player', STORE)
+    k.run(1)
+    expect(me(k.world()).carry).toEqual({ part: 2 })
+  })
+})

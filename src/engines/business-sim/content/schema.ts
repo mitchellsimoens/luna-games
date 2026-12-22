@@ -1,0 +1,170 @@
+import { z } from 'zod'
+
+const id = z.string().regex(/^[a-z][a-zA-Z0-9.-]*$/, 'ids start with a lowercase letter')
+const whole = z.number().int().nonnegative()
+const positive = z.number().int().positive()
+const label = z.string().min(1).max(80)
+const tile = z.strictObject({ x: whole, y: whole })
+const size = z.strictObject({ w: positive, h: positive }).default({ w: 1, h: 1 })
+
+const mapSchema = z.strictObject({
+  /** '#' wall, ' ' outside, '.' and ':' floor, any zone character = floor once that zone opens. */
+  rows: z.array(z.string()).min(1).max(64),
+  zones: z.array(z.strictObject({ id, label, char: z.string().regex(/^[a-z]$/) })).default([]),
+  entrance: tile,
+  exit: tile,
+  decor: z
+    .array(z.strictObject({ prop: z.string(), at: tile, size, solid: z.boolean().default(true) }))
+    .default([]),
+})
+
+const itemSchema = z.strictObject({
+  id,
+  label,
+  icon: z.string(),
+  /** Made for one particular order: thrown away if that customer leaves. */
+  madeToOrder: z.boolean().default(false),
+})
+
+const stockSchema = z.strictObject({
+  item: id,
+  capacity: positive,
+  initial: whole.default(0),
+  /** An endless supply. Never runs out and never fills up. */
+  infinite: z.boolean().default(false),
+  restock: z.strictObject({ from: id, task: id, lowAt: whole }).optional(),
+})
+
+const facilitySchema = z.strictObject({
+  id,
+  label,
+  icon: z.string(),
+  prop: z.string(),
+  tags: z.array(id).default([]),
+  at: tile,
+  size,
+  solid: z.boolean().default(true),
+  unlocked: z.boolean().default(true),
+  /** Where staff stand to work here. */
+  work: tile,
+  /** Where customers stand or sit. */
+  slots: z.array(tile).default([]),
+  pose: z.enum(['stand', 'sit', 'lie']).default('stand'),
+  stock: z.array(stockSchema).default([]),
+  /** Item the player fills up on here even before a job needs it. */
+  prefill: id.optional(),
+})
+
+const taskSchema = z.strictObject({
+  id,
+  label,
+  icon: z.string(),
+  skill: id,
+  ticks: positive,
+  priority: whole.default(0),
+  needs: z
+    .array(z.strictObject({ item: id, qty: positive.default(1), from: z.enum(['hands', 'facility']) }))
+    .default([]),
+  makes: z.strictObject({ item: id, qty: positive.default(1), into: id }).optional(),
+})
+
+const next = { id, goto: id.optional() }
+const stageSchema = z.discriminatedUnion('kind', [
+  z.strictObject({ ...next, kind: z.literal('queue'), queue: id }),
+  z.strictObject({ ...next, kind: z.literal('reserve'), tag: id }),
+  z.strictObject({ ...next, kind: z.literal('walk') }),
+  /** `at` is a facility tag, or 'slot' for the place this customer has reserved. */
+  z.strictObject({ ...next, kind: z.literal('task'), task: id, at: id }),
+  z.strictObject({ ...next, kind: z.literal('wait'), ticks: positive }),
+  z.strictObject({ ...next, kind: z.literal('settle'), amount: positive, reason: label }),
+  z.strictObject({ ...next, kind: z.literal('release'), task: id.optional() }),
+  z.strictObject({
+    id,
+    kind: z.literal('choose'),
+    options: z
+      .array(
+        z.strictObject({
+          weight: positive,
+          goto: id,
+          /** Only offered while some open facility has this in stock. */
+          inStock: id.optional(),
+        }),
+      )
+      .min(1),
+  }),
+  z.strictObject({ id, kind: z.literal('leave') }),
+])
+
+const effectSchema = z.discriminatedUnion('kind', [
+  z.strictObject({ kind: z.literal('unlockFacility'), facility: id }),
+  z.strictObject({ kind: z.literal('openZone'), zone: id }),
+  z.strictObject({ kind: z.literal('hire'), role: id, at: tile }),
+  z.strictObject({
+    kind: z.literal('stat'),
+    stat: z.enum(['playerSpeed', 'workerSpeed', 'workSpeed', 'arrivals', 'playerCarry', 'workerCarry']),
+    /** Percent for speeds and arrivals; whole items for carrying. */
+    add: positive,
+  }),
+])
+
+const upgradeSchema = z.strictObject({
+  id,
+  label,
+  description: z.string().min(1).max(120),
+  icon: z.string(),
+  /** One price per level. */
+  costs: z.array(positive).min(1),
+  requires: z
+    .strictObject({
+      upgrades: z.array(id).default([]),
+      counters: z.record(z.string(), positive).default({}),
+    })
+    .default({ upgrades: [], counters: {} }),
+  effects: z.array(effectSchema).min(1),
+})
+
+export const packSchema = z.strictObject({
+  id,
+  schemaVersion: z.literal(1),
+  title: label,
+  currency: z.strictObject({ label, icon: z.string(), initial: whole }),
+  map: mapSchema,
+  player: z.strictObject({ start: tile, tilesPerMinute: positive, carry: positive, skills: z.array(id).min(1) }),
+  arrivals: z.strictObject({ everyTicks: positive, firstTick: whole, maxCustomers: positive }),
+  items: z.array(itemSchema).default([]),
+  facilities: z.array(facilitySchema).min(1),
+  queues: z.array(z.strictObject({ id, label, slots: z.array(tile).min(1) })).min(1),
+  tasks: z.array(taskSchema).min(1),
+  archetypes: z
+    .array(
+      z.strictObject({
+        id,
+        label,
+        weight: positive,
+        looks: z.array(whole).min(1),
+        patienceTicks: positive,
+        stages: z.array(stageSchema).min(1),
+      }),
+    )
+    .min(1),
+  roles: z
+    .array(z.strictObject({ id, label, icon: z.string(), skills: z.array(id).min(1), tilesPerMinute: positive, carry: positive, look: whole }))
+    .default([]),
+  upgrades: z.array(upgradeSchema).default([]),
+  goals: z.array(z.strictObject({ id, label, counter: z.string(), target: positive, reward: whole.default(0) })).default([]),
+  tips: z
+    .array(z.strictObject({ id, text: z.string().min(1).max(140), counter: z.string(), until: positive, facility: id.optional() }))
+    .default([]),
+})
+
+export type Pack = z.output<typeof packSchema>
+export type PackInput = z.input<typeof packSchema>
+export type FacilityDef = Pack['facilities'][number]
+export type StockDef = FacilityDef['stock'][number]
+export type ItemDef = Pack['items'][number]
+export type TaskDef = Pack['tasks'][number]
+export type ArchetypeDef = Pack['archetypes'][number]
+export type Stage = ArchetypeDef['stages'][number]
+export type RoleDef = Pack['roles'][number]
+export type UpgradeDef = Pack['upgrades'][number]
+export type StatId = Extract<UpgradeDef['effects'][number], { kind: 'stat' }>['stat']
