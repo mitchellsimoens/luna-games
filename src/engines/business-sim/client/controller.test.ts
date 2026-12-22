@@ -100,6 +100,19 @@ describe('GameController', () => {
     raf.run(5, 50)
     expect(controller.current().tick).toBeGreaterThan(tick)
   })
+  it('a picture rebuilt while the panel is open already has what was just bought', async () => {
+    const views = [fakeView(), fakeView()]
+    const createView = vi.fn(() => views[createView.mock.calls.length - 1])
+    const { controller } = make({ createView })
+    await controller.start(canvas)
+    controller.setPanelOpen(true)
+    controller.apply({ type: 'buy', upgradeId: 'annex', level: 0 })
+    canvas.dispatchEvent(new Event('webglcontextlost', { cancelable: true }))
+    canvas.dispatchEvent(new Event('webglcontextrestored'))
+    const [before, now] = vi.mocked(views[1].draw).mock.calls[0]
+    expect(before.zones).toEqual(['annex'])
+    expect(now.zones).toEqual(['annex'])
+  })
   it('says so when the device cannot draw 3D', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
     const { controller } = make({ createView: () => { throw new Error('no webgl') } })

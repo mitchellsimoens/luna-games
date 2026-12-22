@@ -105,11 +105,12 @@ export function createSceneView(canvas: HTMLCanvasElement, pack: Pack, kit: Scen
     eye.resize(w, h)
   }
 
-  /** Follows the player, but looks at a section while it rises, unless the player is being steered. */
+  /** Follows the player, but visits a section while it rises. The first steer ends the visit for good. */
   const look = (before: World, now: World, alpha: number, seconds: number) => {
     const from = before.actors.find((a) => a.kind === 'player')!
     const to = now.actors.find((a) => a.kind === 'player')!
-    const rising = to.steer.x === 0 && to.steer.y === 0 ? growth.rising() : null
+    if (to.steer.x !== 0 || to.steer.y !== 0) growth.lookAway()
+    const rising = growth.rising()
     const at = rising
       ? middleOf(pack, rising)
       : { x: (from.pos.x + (to.pos.x - from.pos.x) * alpha) / TILE, y: (from.pos.y + (to.pos.y - from.pos.y) * alpha) / TILE }

@@ -1,6 +1,7 @@
 import { Group, Mesh, MeshBasicMaterial, RingGeometry, type Object3D, type Scene, type Sprite } from 'three'
-import type { Pack } from '../content/schema'
-import { MAIN, placedDecor, sectionAt } from '../content/sections'
+import type { FacilityDef, Pack } from '../content/schema'
+import { MAIN, placedDecor, planTiles, sectionAt } from '../content/sections'
+import { sameTile } from '../core/grid'
 import type { Tile, World } from '../core/types'
 import type { Growth } from './growth'
 import type { IconSet } from './icons'
@@ -24,6 +25,12 @@ interface Home {
   tile: Tile
 }
 
+/** On a wall that two sections share, the side it is worked from decides. */
+function sectionOf(pack: Pack, { at, work }: FacilityDef): string {
+  const shared = planTiles(pack).some((t) => sameTile(t, at) && t.sections.length > 1)
+  return sectionAt(pack, shared ? work : at) ?? MAIN
+}
+
 /** Furniture, plus the signs that say what needs doing where. */
 export class FacilityLayer {
   private readonly group = new Group()
@@ -41,12 +48,11 @@ export class FacilityLayer {
     this.icons = icons
     const build = (prop: string, size: { w: number; h: number }): PropModel =>
       kit.props[prop]?.(size) ?? { object: box('#c9a9e0', [size.w * 0.8, 0.6, size.h * 0.8]) }
-    const homeOf = (tile: Tile): Home => ({ section: sectionAt(pack, tile) ?? MAIN, tile })
     for (const d of placedDecor(pack)) {
       const { object } = build(d.prop, d.size)
       object.position.set(d.at.x + d.size.w / 2, 0, d.at.y + d.size.h / 2)
       this.group.add(object)
-      this.decor.push({ object, home: homeOf(d.at) })
+      this.decor.push({ object, home: { section: d.section, tile: d.at } })
     }
     for (const f of pack.facilities) {
       const model = build(f.prop, f.size)
@@ -61,7 +67,7 @@ export class FacilityLayer {
       ring.rotation.x = -Math.PI / 2
       ring.position.set(f.work.x + 0.5, 0.02, f.work.y + 0.5)
       this.group.add(model.object, lock, job, ring)
-      this.spots.set(f.id, { model, lock, job, ring, home: homeOf(f.at) })
+      this.spots.set(f.id, { model, lock, job, ring, home: { section: sectionOf(pack, f), tile: f.at } })
     }
     this.pointer = icons.sprite(icons.bubble('👇'), 0.9)
     this.group.add(this.pointer)

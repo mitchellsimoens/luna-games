@@ -106,8 +106,8 @@ export function neighbours(pack: Pack, sectionId: string): string[] {
 export const sectionAt = (pack: Pack, t: Tile): string | null =>
   planTiles(pack).find((p) => p.x === t.x && p.y === t.y)?.sections[0] ?? null
 
-/** All decor in world coordinates. A section's own decor is written relative to its corner. */
-export const placedDecor = (pack: Pack): Decor[] => [
-  ...pack.map.decor,
-  ...pack.map.sections.flatMap((s) => s.decor.map((d) => ({ ...d, at: toWorld(s, d.at) }))),
+/** All decor in world coordinates, with its section. A section's own decor is written relative to its corner. */
+export const placedDecor = (pack: Pack): Array<Decor & { section: string }> => [
+  ...pack.map.decor.map((d) => ({ ...d, section: MAIN })),
+  ...pack.map.sections.flatMap((s) => s.decor.map((d) => ({ ...d, at: toWorld(s, d.at), section: s.id }))),
 ]

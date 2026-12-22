@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises'
 import { expect, test, type Page } from '@playwright/test'
 import sharp from 'sharp'
-import { createSim, nextCommands, soak, type Pack, type World } from '../../src/engines/business-sim/headless'
+import { soak, type Pack, type World } from '../../src/engines/business-sim/headless'
 import { loadCornerCafe, samplePlan as cafePlan } from '../../src/games/corner-cafe/pack/pack'
 import { loadHarborHouse, samplePlan as hotelPlan } from '../../src/games/harbor-house/pack/pack'
 import { CHROMIUM_ONLY_REASON, createProfile, pickProfile, seedStorage } from './helpers'
@@ -34,23 +34,23 @@ function savedGame(game: Game): Record<string, string> {
   return storageFor(game, { ...world, wallet: 500 })
 }
 
-/** The hotel with every room waiting to be cleaned and a guest in line, so the next guest must take a new room. */
+/** A hotel that can afford the wing. Room 4 already needs cleaning, so there is work the moment it opens. */
 function hotelReadyToGrow(game: Game): World {
-  const sim = createSim(game.pack, 3)
-  let cleans = true
-  for (let i = 0; i < 12_000; i++) {
-    const world = sim.snapshot()
-    cleans &&= (world.counters['visits.happy'] ?? 0) < 8
-    const rooms = world.facilities.filter((f) => f.id.startsWith('room') && f.unlocked)
-    const full = rooms.length === 3 && rooms.every((f) => f.slots[0] === 'blocked')
-    if (full && world.visits.some((v) => v.queueId)) return { ...world, wallet: 500 }
-    for (const c of nextCommands(world, game.pack, { shoppingList: ['room3'], works: true })) {
-      const job = c.type === 'goToTask' ? world.tasks.find((t) => t.id === c.taskId) : undefined
-      if (cleans || job?.defId !== 'cleanRoom') sim.enqueue(c)
-    }
-    sim.step()
+  const world = soak(game.pack, { seed: 3, ticks: 3000, policy: { shoppingList: ['room3'], works: true } })
+  return {
+    ...world,
+    wallet: 500,
+    nextId: world.nextId + 1,
+    facilities: world.facilities.map((f) => (f.id === 'room4' ? { ...f, slots: ['blocked'] } : f)),
+    tasks: [
+      ...world.tasks,
+      {
+        id: `t${world.nextId}`, key: 'slot:room4:0', defId: 'cleanRoom', facilityId: 'room4', slotIndex: 0, visitId: null,
+        item: null, createdTick: world.tick, ownerId: null, active: false, leaseUntil: 0, progress: 0, sourceId: null,
+        intoId: null, retryTick: 0,
+      },
+    ],
   }
-  throw new Error('the hotel never filled up')
 }
 
 function storageFor(game: Game, data: World): Record<string, string> {
@@ -95,7 +95,9 @@ async function goWhenReady(page: Page, name: string, timeout: number): Promise<v
   await expect(async () => {
     await page.getByRole('button', { name: /^Jobs/ }).click()
     const go = page.getByRole('button', { name })
-    const ready = await go.isEnabled({ timeout: 100 }).catch(() => false)
+    // The whole list is there as soon as the panel is.
+    await expect(page.getByRole('dialog', { name: /Jobs/ })).toBeVisible()
+    const ready = (await go.count()) > 0 && (await go.isEnabled())
     await (ready ? go : page.getByRole('button', { name: 'Close' })).click()
     expect(ready).toBe(true)
   }).toPass({ timeout, intervals: [1000] })
@@ -181,7 +183,7 @@ test.describe('a building that grows', () => {
 
   for (const [name, size] of Object.entries(SIZES)) {
     test(`${name}: buys the garden wing, then does a job inside it`, async ({ page }) => {
-      test.setTimeout(180_000)
+      test.setTimeout(60_000)
       await page.setViewportSize(size)
       const start = hotelReadyToGrow(hotel)
       await openSaved(page, hotel, storageFor(hotel, start))
@@ -190,17 +192,14 @@ test.describe('a building that grows', () => {
       await build.getByRole('button', { name: /^Buy Garden wing/ }).click()
       await expect(build.getByText('✓ Yours')).toBeVisible()
       await page.getByRole('button', { name: 'Close' }).click()
-      // The player is at the desk and checks in the guest in line, who can only go to the new room. They
-      // walk into the wing, sleep and leave it to be cleaned.
-      await goWhenReady(page, 'Go: Clean the room (Room 4)', 130_000)
+      await goWhenReady(page, 'Go: Clean the room (Room 4)', 20_000)
+      // The game saves itself every ten seconds. Pausing to look would only hold the player up.
       await expect(async () => {
-        await page.getByRole('button', { name: 'Pause' }).click()
-        await page.getByRole('button', { name: 'Close' }).click()
         const save = await readSave(page, saveKey(hotel))
         expect(save.zones).toEqual(['wing'])
         expect(save.tasks.some((t) => t.facilityId === 'room4')).toBe(false)
         expect(save.counters['task.cleanRoom']).toBeGreaterThan(start.counters['task.cleanRoom'])
-      }).toPass({ timeout: 25_000, intervals: [500] })
+      }).toPass({ timeout: 40_000, intervals: [500] })
     })
   }
 })

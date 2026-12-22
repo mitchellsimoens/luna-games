@@ -1,9 +1,9 @@
-import { Color, InstancedMesh, Matrix4, Scene, Sprite, Vector3 } from 'three'
+import { Color, InstancedMesh, Matrix4, type EventDispatcher, type Mesh, Scene, Sprite, Vector3 } from 'three'
 import { describe, expect, it } from 'vitest'
 import { loadPack } from '../content/validate'
 import { createSim } from '../systems/sim'
 import { testPackInput, threeSectionInput } from '../systems/testPack'
-import { clampTo, viewBounds } from './camera'
+import { clampTo, MIN_WIDTH, viewBounds } from './camera'
 import { FacilityLayer } from './facilities'
 import { Growth } from './growth'
 import { IconSet } from './icons'
@@ -85,7 +85,45 @@ describe('the floor and walls', () => {
   })
 })
 
+describe('taking the stage away', () => {
+  it('frees every shape, paint and instance buffer it made', () => {
+    const { stage } = stageWith([[], 0])
+    const freed: unknown[] = []
+    const made = new Set<EventDispatcher<{ dispose: object }>>()
+    for (const o of stage.object.children as Mesh[]) {
+      made.add(o.geometry as never)
+      made.add(o.material as never)
+      if (o instanceof InstancedMesh) made.add(o as never)
+    }
+    made.forEach((x) => x.addEventListener('dispose', () => freed.push(x)))
+    stage.dispose()
+    expect(new Set(freed)).toEqual(made)
+    expect(made.size).toBe(6)
+  })
+})
+
 describe('furniture', () => {
+  it('hides decor and facilities on a wall shared with the open building until their section opens', () => {
+    const shared = threeSectionInput()
+    shared.map.sections![0].decor = [{ prop: 'box', at: { x: 0, y: 1 } }]
+    const bay = shared.facilities.find((f) => f.id === 'bay2')!
+    bay.at = { x: 9, y: 5 }
+    bay.work = { x: 10, y: 5 }
+    const onWall = loadPack(shared)
+    const scene = new Scene()
+    const growth = new Growth(onWall, true)
+    const layer = new FacilityLayer(scene, onWall, kit, new IconSet())
+    const world = createSim(onWall, 1).snapshot()
+    const seen = () => scene.children[0].children.filter((o) => o.visible && o.position.x === 9.5).length
+    growth.update([], 0)
+    layer.draw(world, 0, growth)
+    layer.point(null)
+    expect(seen()).toBe(0)
+    growth.update(['annex'], 5)
+    layer.draw(world, 0, growth)
+    expect(seen()).toBe(2) // the decor, and the lock of the facility
+  })
+
   it('shows nothing at all in a closed section, not even locks', () => {
     const scene = new Scene()
     const growth = new Growth(pack, true)
@@ -115,7 +153,7 @@ describe('signs for sections', () => {
       expect.objectContaining({ id: 'yard', label: 'Yard', icon: 'Y', price: 'c 40' }),
     ])
     const [annex, yard] = signsFor(pack, [])
-    expect(annex.left).toBeGreaterThanOrEqual(10)
+    expect(annex.left).toBeGreaterThan(9.7)
     expect(yard.top).toBeGreaterThanOrEqual(8)
   })
 
@@ -128,6 +166,19 @@ describe('signs for sections', () => {
     expect(ids([])).toEqual(['annex'])
     expect(ids(['annex'])).toEqual(['yard'])
     expect(ids(['annex', 'yard'])).toEqual([])
+  })
+
+  it('can be read whole from the door on a narrow phone', () => {
+    const half = MIN_WIDTH / 2
+    const [annex, yard] = signsFor(pack, [])
+    // The nearest a player gets: the middle of the tile before the door.
+    expect(annex.right).toBeLessThanOrEqual(8.5 + half - 0.25)
+    expect(annex.left).toBeGreaterThanOrEqual(8.5 - half)
+    for (const x of [5.5, 6.5]) {
+      expect(yard.left).toBeGreaterThanOrEqual(x - half + 0.25)
+      expect(yard.right).toBeLessThanOrEqual(x + half - 0.25)
+    }
+    expect(yard.bottom - 6.5).toBeLessThan(5)
   })
 
   it('are drawn and taken away again', () => {

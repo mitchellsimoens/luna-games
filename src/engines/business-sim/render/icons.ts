@@ -2,9 +2,9 @@ import { CanvasTexture, Sprite, SpriteMaterial, SRGBColorSpace } from 'three'
 
 const SIZE = 128
 /** Size of a signboard in tiles, post included. */
-export const SIGN_WIDTH = 2.75
+export const SIGN_WIDTH = 2.6
 export const SIGN_HEIGHT = 2
-const BOARD = { width: SIGN_WIDTH * SIZE, height: SIGN_HEIGHT * SIZE, bottom: 206, text: 300 }
+const BOARD = { width: SIGN_WIDTH * SIZE, height: SIGN_HEIGHT * SIZE, bottom: 206, text: 284 }
 
 /** Draws icons and short words onto textures, one per distinct label. */
 export class IconSet {
@@ -97,9 +97,9 @@ function drawBoard(c: CanvasRenderingContext2D, icon: string, name: string, pric
   c.fillStyle = '#fffaf0'
   roundBox(c, 17, 17, width - 34, bottom - 30, 21)
   c.fillStyle = '#2b2430'
-  c.font = '600 52px Fredoka, sans-serif'
+  c.font = '600 50px Fredoka, sans-serif'
   const lines = c.measureText(name).width > BOARD.text ? inTwo(name) : [name]
-  const [size, first, gap, last] = lines.length > 1 ? [42, 48, 42, 148] : [52, 66, 0, 138]
+  const [size, first, gap, last] = lines.length > 1 ? [42, 48, 42, 148] : [50, 66, 0, 138]
   c.font = `600 ${size}px Fredoka, sans-serif`
   lines.forEach((line, i) => c.fillText(line, width / 2, first + i * gap, BOARD.text))
   c.font = '600 52px Fredoka, sans-serif'

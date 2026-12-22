@@ -187,7 +187,9 @@ export class GameController {
     if (!this.canvas) return false
     try {
       this.view = this.options.createView(this.canvas)
-      this.view.draw(this.previous, this.previous, 1, 0, false)
+      // Not `previous`: a purchase made while paused is only in the newest world.
+      const now = this.sim.snapshot()
+      this.view.draw(now, now, 1, 0, false)
       return true
     } catch (err) {
       console.error('The 3D view could not start', err)

@@ -80,7 +80,7 @@ describe('building sections', () => {
     const input = threeSectionInput()
     input.map.sections![1].decor = [{ prop: 'box', at: at(1, 2) }]
     const furnished = loadPack(input)
-    expect(placedDecor(furnished)).toEqual([{ prop: 'box', at: at(4, 9), size: { w: 1, h: 1 }, solid: true }])
+    expect(placedDecor(furnished)).toEqual([{ prop: 'box', at: at(4, 9), size: { w: 1, h: 1 }, solid: true, section: 'yard' }])
     expect(isWalkable(buildGrid(furnished, ['yard']), 4, 9)).toBe(false)
   })
 })

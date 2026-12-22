@@ -6,8 +6,10 @@ import type { Tile } from '../core/types'
 import { SQUEEZE } from './angle'
 import { SIGN_HEIGHT, SIGN_WIDTH, type IconSet } from './icons'
 
-/** Space between the wall and the sign. */
+/** Space between the wall and a sign below it. */
 const GAP = 0.1
+/** A sign beside a door reaches over the doorstep, so a narrow phone shows all of it from the door. */
+const OVERLAP = 0.1
 /** How far below the middle of a side door the post stands, so the board is level with the door. */
 const DROP = 1
 
@@ -42,7 +44,7 @@ function spot(pack: Pack, id: string, doors: Tile[]): Pick<SectionSign, 'left' |
   const wide = doors.filter((d) => Math.abs(d.x - door.x) + Math.abs(d.y - door.y) <= 1)
   const middle = (axis: 'x' | 'y') => wide.reduce((n, d) => n + d[axis] + 0.5, 0) / wide.length
   const tall = SIGN_HEIGHT / SQUEEZE
-  const x = middle('x') + way.x * (0.5 + GAP + SIGN_WIDTH / 2)
+  const x = middle('x') + way.x * (0.5 - OVERLAP + SIGN_WIDTH / 2)
   const bottom = middle('y') + (way.y > 0 ? 0.5 + GAP + tall : way.y < 0 ? -0.5 - GAP : DROP)
   return { left: x - SIGN_WIDTH / 2, right: x + SIGN_WIDTH / 2, top: bottom - tall, bottom }
 }

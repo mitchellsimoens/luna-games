@@ -5,7 +5,7 @@ import { CAMERA_OFFSET, SQUEEZE } from './angle'
 import { signsFor } from './signs'
 
 /** Tiles that must fit across a narrow screen, and up a short one. */
-const MIN_WIDTH = 8.6
+export const MIN_WIDTH = 8.6
 const MIN_HEIGHT = 12
 /** Tiles the view may slide past the edge, so the buttons on top never hide a corner. */
 const OVERSCROLL = 1.8
