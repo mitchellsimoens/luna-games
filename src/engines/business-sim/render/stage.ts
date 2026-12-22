@@ -1,66 +1,188 @@
-import { Color, Group, InstancedMesh, Matrix4, type BufferGeometry, BoxGeometry, MeshStandardMaterial } from 'three'
+import {
+  BoxGeometry,
+  Color,
+  Group,
+  InstancedMesh,
+  Matrix4,
+  Mesh,
+  MeshStandardMaterial,
+  PlaneGeometry,
+  Quaternion,
+  Vector3,
+} from 'three'
 import type { Pack } from '../content/schema'
-import { MAIN, openDoors, planTiles, type PlanTile } from '../content/sections'
+import { closedDoors, MAIN, mapSize, openDoors, planTiles, type PlanTile } from '../content/sections'
+import { sameTile } from '../core/grid'
+import type { Tile } from '../core/types'
+import type { Growth } from './growth'
 import type { SceneKit } from './kit'
 
 const WALL_HEIGHT = 0.62
+/** The ground lies a small step below the floor. */
+const GROUND = -0.08
+/** How deep a new section starts, so that nothing of it shows above the ground. */
+const DEPTH = 1
+/** Ground shown around the map, more than any screen can reach. */
+const AROUND = 60
+const DOOR_BOXES = 6
+
+type Triple = [number, number, number]
+/** `at` is the centre of the box. */
+interface Box {
+  at: Triple
+  size: Triple
+  color: Color
+}
 
 export interface Stage {
   object: Group
-  /** Sections that are not open yet look dim and unfurnished. */
-  setZones(open: readonly string[]): void
+  /** Closed sections are plain ground; new ones rise out of it. */
+  draw(open: readonly string[], growth: Growth): void
   dispose(): void
 }
 
-/** The floor and walls. Two draw calls whatever the size of the map. */
-export function buildStage(pack: Pack, kit: SceneKit): Stage {
-  const everyDoor = openDoors(pack, pack.map.sections.map((s) => s.id))
-  const isDoor = (t: PlanTile) => everyDoor.some((d) => d.x === t.x && d.y === t.y)
-  const floors = planTiles(pack).map((t) => ({ ...t, isWall: t.char === '#' && !isDoor(t) }))
-  const walls = floors.filter((t) => t.isWall)
-  const geometry: BufferGeometry = new BoxGeometry(1, 1, 1)
-  const floorPaint = new MeshStandardMaterial({ roughness: 0.95 })
-  const wallPaint = new MeshStandardMaterial({ roughness: 0.9 })
-  const floor = new InstancedMesh(geometry, floorPaint, floors.length)
-  const wall = new InstancedMesh(geometry, wallPaint, walls.length * 2)
-  floor.receiveShadow = true
-  wall.castShadow = wall.receiveShadow = true
+const shade = (color: string, by: number): Color => new Color(color).multiplyScalar(by)
 
+function palette(kit: SceneKit) {
+  return {
+    floor: kit.floor.map((c) => new Color(c)),
+    floorAlt: kit.floorAlt.map((c) => new Color(c)),
+    zoneFloor: kit.zoneFloor.map((c) => new Color(c)),
+    ground: [new Color(kit.ground), shade(kit.ground, 0.94)],
+    wall: new Color(kit.wall),
+    wallTop: new Color(kit.wallTop),
+    door: new Color(kit.door),
+    doorPanel: shade(kit.door, 0.72),
+  }
+}
+type Palette = ReturnType<typeof palette>
+
+const wallBoxes = (t: Tile, y: number, c: Palette): Box[] => [
+  { at: [t.x + 0.5, y + WALL_HEIGHT / 2, t.y + 0.5], size: [1, WALL_HEIGHT, 1], color: c.wall },
+  { at: [t.x + 0.5, y + WALL_HEIGHT + 0.035, t.y + 0.5], size: [1.04, 0.07, 1.04], color: c.wallTop },
+]
+
+/** A shut door leaf, thinner than the wall it stands in. `mate` is the other half of a double door. */
+function doorBoxes(t: Tile, y: number, along: 'x' | 'y', mate: Tile | undefined, c: Palette): Box[] {
+  const box = (side: number, height: number, across: number, size: Triple, color: Color): Box => {
+    const [dx, dz] = along === 'x' ? [side, across] : [across, side]
+    const [w, h, d] = size
+    return { at: [t.x + 0.5 + dx, y + height, t.y + 0.5 + dz], size: along === 'x' ? [w, h, d] : [d, h, w], color }
+  }
+  const toMate = mate ? Math.sign(mate[along] - t[along]) : 0
+  // The handle sits beside the gap between two leaves, or near one end of a single leaf.
+  const handle = toMate * 0.36 || 0.34
+  const posts = [-1, 1].filter((end) => end !== toMate)
+  return [
+    ...posts.map((end) => box(end * 0.45, WALL_HEIGHT / 2 + 0.02, 0, [0.12, WALL_HEIGHT + 0.04, 0.66], c.wallTop)),
+    box(0, 0.3, 0, [0.96, 0.6, 0.5], c.door),
+    box(-0.23, 0.61, 0, [0.34, 0.03, 0.3], c.doorPanel),
+    box(0.23, 0.61, 0, [0.34, 0.03, 0.3], c.doorPanel),
+    box(handle, 0.36, 0, [0.09, 0.09, 0.64], c.wallTop),
+  ]
+}
+
+function instanced(geometry: BoxGeometry, paint: MeshStandardMaterial, capacity: number): InstancedMesh {
+  const mesh = new InstancedMesh(geometry, paint, capacity)
+  mesh.receiveShadow = true
+  // Its boxes move, and some of it is always in view.
+  mesh.frustumCulled = false
+  return mesh
+}
+
+function write(mesh: InstancedMesh, boxes: readonly Box[]): void {
   const m = new Matrix4()
-  floors.forEach(({ x, y }, i) => floor.setMatrixAt(i, m.makeTranslation(x + 0.5, -0.5, y + 0.5)))
-  walls.forEach(({ x, y }, i) => {
-    m.makeScale(1, WALL_HEIGHT, 1).setPosition(x + 0.5, WALL_HEIGHT / 2, y + 0.5)
-    wall.setMatrixAt(i * 2, m)
-    wall.setColorAt(i * 2, new Color(kit.wall))
-    m.makeScale(1.04, 0.07, 1.04).setPosition(x + 0.5, WALL_HEIGHT + 0.035, y + 0.5)
-    wall.setMatrixAt(i * 2 + 1, m)
-    wall.setColorAt(i * 2 + 1, new Color(kit.wallTop))
+  const still = new Quaternion()
+  boxes.forEach(({ at, size, color }, i) => {
+    mesh.setMatrixAt(i, m.compose(new Vector3(...at), still, new Vector3(...size)))
+    mesh.setColorAt(i, color)
   })
+  mesh.count = boxes.length
+  mesh.instanceMatrix.needsUpdate = true
+  if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true
+}
 
-  let shown: string | null = null
+/** Works out every box of the building as it looks now. */
+function layOut(pack: Pack, open: readonly string[], growth: Growth, c: Palette): { floors: Box[]; walls: Box[] } {
+  const tiles = planTiles(pack)
+  const passages = openDoors(pack, open)
+  const shut = closedDoors(pack, open)
+  const has = (list: readonly Tile[], t: Tile) => list.some((d) => sameTile(d, t))
+  const isFloor = (x: number, y: number) => tiles.some((t) => t.x === x && t.y === y && t.char !== '#')
+  const floors: Box[] = []
+  const walls: Box[] = []
+  for (const t of tiles) {
+    const owners = t.sections.filter((s) => s === MAIN || open.includes(s))
+    const rise = Math.max(0, ...owners.map((s) => growth.rise(s, t)))
+    const tint = (t.x + t.y) % 2
+    if (rise === 0) {
+      floors.push({ at: [t.x + 0.5, GROUND - 0.49, t.y + 0.5], size: [1, 1, 1], color: c.ground[tint] })
+      continue
+    }
+    const y = (rise - 1) * DEPTH
+    const isWall = t.char === '#' && !has(passages, t)
+    floors.push({ at: [t.x + 0.5, y - 0.5, t.y + 0.5], size: [1, 1, 1], color: floorPaint(t, isWall, c)[tint] })
+    if (!isWall) continue
+    if (!has(shut, t)) walls.push(...wallBoxes(t, y, c))
+    else {
+      const along = isFloor(t.x - 1, t.y) || isFloor(t.x + 1, t.y) ? 'y' : 'x'
+      const mate = shut.find((d) => Math.abs(d.x - t.x) + Math.abs(d.y - t.y) === 1)
+      walls.push(...doorBoxes(t, y, along, mate, c))
+    }
+  }
+  return { floors, walls }
+}
+
+function floorPaint(t: PlanTile, isWall: boolean, c: Palette): Color[] {
+  if (!isWall && t.sections.some((s) => s !== MAIN)) return c.zoneFloor
+  return t.char === ':' ? c.floorAlt : c.floor
+}
+
+/** The ground around a building that can grow. One that cannot keeps the plain background. */
+function buildGround(pack: Pack, kit: SceneKit): Mesh<PlaneGeometry, MeshStandardMaterial> | null {
+  if (pack.map.sections.length === 0) return null
+  const { width, height } = mapSize(pack)
+  const ground = new Mesh(
+    new PlaneGeometry(width + AROUND, height + AROUND).rotateX(-Math.PI / 2),
+    new MeshStandardMaterial({ color: kit.ground, roughness: 1 }),
+  )
+  ground.position.set(width / 2, GROUND, height / 2)
+  ground.receiveShadow = true
+  return ground
+}
+
+/** The floor, walls, doors and ground. Three draw calls, whatever the size of the map. */
+export function buildStage(pack: Pack, kit: SceneKit): Stage {
+  const tiles = planTiles(pack)
+  const colors = palette(kit)
+  const geometry = new BoxGeometry(1, 1, 1)
+  const paint = new MeshStandardMaterial({ roughness: 0.92 })
+  const floor = instanced(geometry, paint, tiles.length)
+  const wall = instanced(geometry, paint, tiles.filter((t) => t.char === '#').length * DOOR_BOXES)
+  wall.castShadow = true
+  const ground = buildGround(pack, kit)
   const object = new Group()
   object.add(floor, wall)
+  if (ground) object.add(ground)
+
+  let shown: string | null = null
   return {
     object,
-    setZones(open) {
-      const key = open.join()
+    draw(open, growth) {
+      const key = open.map((s) => `${s}:${growth.progress(s)}`).join()
       if (key === shown) return
       shown = key
-      floors.forEach(({ x, y, char, isWall, sections }, i) => {
-        const extra = isWall ? [] : sections.filter((s) => s !== MAIN)
-        const pair = extra.length > 0 ? kit.zoneFloor : char === ':' ? kit.floorAlt : kit.floor
-        const color = new Color(pair[(x + y) % 2])
-        if (!extra.every((s) => open.includes(s))) color.multiplyScalar(0.55)
-        floor.setColorAt(i, color)
-      })
-      if (floor.instanceColor) floor.instanceColor.needsUpdate = true
+      const { floors, walls } = layOut(pack, open, growth, colors)
+      write(floor, floors)
+      write(wall, walls)
     },
     dispose() {
       geometry.dispose()
-      floorPaint.dispose()
-      wallPaint.dispose()
+      paint.dispose()
       floor.dispose()
       wall.dispose()
+      ground?.geometry.dispose()
+      ground?.material.dispose()
     },
   }
 }

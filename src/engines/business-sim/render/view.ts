@@ -3,26 +3,30 @@ import {
   Color,
   DirectionalLight,
   HemisphereLight,
-  OrthographicCamera,
   PCFShadowMap,
   Scene,
-  Vector3,
   WebGLRenderer,
   type Sprite,
 } from 'three'
 import type { Pack } from '../content/schema'
-import { mapSize } from '../content/sections'
-import { TILE, type SimEvent, type World } from '../core/types'
+import { mapSize, planTiles } from '../content/sections'
+import { TILE, type SimEvent, type Tile, type World } from '../core/types'
 import { ActorLayer } from './actors'
+import { FollowCamera, viewBounds, type Bounds } from './camera'
 import { FacilityLayer } from './facilities'
+import { Growth } from './growth'
 import { IconSet } from './icons'
 import type { SceneKit } from './kit'
 import { disposeShapes } from './shapes'
+import { SignLayer } from './signs'
 import { buildStage } from './stage'
 
 export interface SceneView {
-  /** `alpha` 0..1 blends from the previous tick to the current one. */
-  draw(before: World, now: World, alpha: number, seconds: number): void
+  /**
+   * `alpha` 0..1 blends from the previous tick to the current one. While `covered` by a panel, a new
+   * section waits to rise until it can be seen.
+   */
+  draw(before: World, now: World, alpha: number, seconds: number, covered: boolean): void
   /** Shows one-off effects such as coins floating up. Never affects the game. */
   play(events: readonly SimEvent[], world: World): void
   /** Forgets everyone on screen, for when a different game is loaded into the same scene. */
@@ -33,18 +37,29 @@ export interface SceneView {
 }
 
 const MAX_PIXEL_RATIO = 1.5
-/** Tiles that must fit across a narrow screen, and up a short one. */
-const MIN_WIDTH = 8.6
-const MIN_HEIGHT = 12
-/** Tiles the view may slide past the map's edge, so the buttons on top never hide a corner. */
-const OVERSCROLL = 1.8
-const CAMERA_OFFSET = new Vector3(0, 15, 13)
 const FLOAT_SECONDS = 1.3
 const MAX_FLOATS = 12
 
 interface Float {
   sprite: Sprite
   age: number
+}
+
+/** Worked out again only when a section opens. */
+function boundsFor(pack: Pack): (open: readonly string[]) => Bounds {
+  let key: string | null = null
+  let known: Bounds
+  return (open) => {
+    if (key !== open.join()) known = viewBounds(pack, open)
+    key = open.join()
+    return known
+  }
+}
+
+function middleOf(pack: Pack, section: string): Tile {
+  const tiles = planTiles(pack).filter((t) => t.sections.includes(section))
+  const middle = (all: number[]) => (Math.min(...all) + Math.max(...all) + 1) / 2
+  return { x: middle(tiles.map((t) => t.x)), y: middle(tiles.map((t) => t.y)) }
 }
 
 /** Throws when the device cannot make a WebGL 2 context. */
@@ -72,10 +87,13 @@ export function createSceneView(canvas: HTMLCanvasElement, pack: Pack, kit: Scen
   scene.add(stage.object)
   const facilities = new FacilityLayer(scene, pack, kit, icons)
   const actors = new ActorLayer(scene, pack, kit, icons)
-  const camera = new OrthographicCamera(-1, 1, 1, -1, 0.1, 80)
-  const focus = new Vector3(Number.NaN, 0, 0)
   const floats: Float[] = []
   const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
+
+  const signs = new SignLayer(scene, pack, icons)
+  const growth = new Growth(pack, !reducedMotion)
+  const eye = new FollowCamera(!reducedMotion)
+  const bounds = boundsFor(pack)
 
   let size = ''
   const resize = () => {
@@ -84,28 +102,18 @@ export function createSceneView(canvas: HTMLCanvasElement, pack: Pack, kit: Scen
     if (size === `${w}x${h}`) return
     size = `${w}x${h}`
     renderer.setSize(w, h, false)
-    const halfHeight = Math.max(MIN_HEIGHT / 2, (MIN_WIDTH / 2) * (h / w))
-    camera.top = halfHeight
-    camera.bottom = -halfHeight
-    camera.right = (halfHeight * w) / h
-    camera.left = -camera.right
-    camera.updateProjectionMatrix()
+    eye.resize(w, h)
   }
 
-  /** Centres on the player, but never drifts so far that the map leaves the screen. */
-  const follow = (x: number, z: number, seconds: number) => {
-    const clamp = (value: number, length: number, half: number, over: number) =>
-      half * 2 >= length + over * 2 ? length / 2 : Math.min(Math.max(value, half - over), length + over - half)
-    // The camera looks down at an angle, which squeezes the map from front to back.
-    const squeeze = CAMERA_OFFSET.y / CAMERA_OFFSET.length()
-    const tx = clamp(x, width, camera.right, 0.5)
-    const tz = clamp(z, height, camera.top / squeeze, OVERSCROLL)
-    const first = Number.isNaN(focus.x)
-    const blend = first || reducedMotion ? 1 : 1 - Math.exp(-seconds * 6)
-    focus.x = first ? tx : focus.x + (tx - focus.x) * blend
-    focus.z = first ? tz : focus.z + (tz - focus.z) * blend
-    camera.position.copy(focus).add(CAMERA_OFFSET)
-    camera.lookAt(focus)
+  /** Follows the player, but looks at a section while it rises, unless the player is being steered. */
+  const look = (before: World, now: World, alpha: number, seconds: number) => {
+    const from = before.actors.find((a) => a.kind === 'player')!
+    const to = now.actors.find((a) => a.kind === 'player')!
+    const rising = to.steer.x === 0 && to.steer.y === 0 ? growth.rising() : null
+    const at = rising
+      ? middleOf(pack, rising)
+      : { x: (from.pos.x + (to.pos.x - from.pos.x) * alpha) / TILE, y: (from.pos.y + (to.pos.y - from.pos.y) * alpha) / TILE }
+    eye.follow(at.x, at.y, bounds(now.zones), seconds)
   }
 
   const moveFloats = (seconds: number) => {
@@ -119,18 +127,18 @@ export function createSceneView(canvas: HTMLCanvasElement, pack: Pack, kit: Scen
   }
 
   return {
-    draw(before, now, alpha, seconds) {
+    draw(before, now, alpha, seconds, covered) {
       resize()
-      stage.setZones(now.zones)
-      facilities.draw(now, seconds)
+      growth.update(now.zones, covered ? 0 : seconds)
+      stage.draw(now.zones, growth)
+      signs.draw(now.zones)
+      facilities.draw(now, seconds, growth)
       actors.draw(before, now, alpha, seconds)
       const tip = now.tipsHidden ? undefined : pack.tips.find((t) => (now.counters[t.counter] ?? 0) < t.until)
       facilities.point(tip?.facility ?? null)
-      const from = before.actors.find((a) => a.kind === 'player')!.pos
-      const to = now.actors.find((a) => a.kind === 'player')!.pos
-      follow((from.x + (to.x - from.x) * alpha) / TILE, (from.y + (to.y - from.y) * alpha) / TILE, seconds)
+      look(before, now, alpha, seconds)
       moveFloats(seconds)
-      renderer.render(scene, camera)
+      renderer.render(scene, eye.camera)
     },
     play(events) {
       for (const e of events) {
@@ -145,12 +153,14 @@ export function createSceneView(canvas: HTMLCanvasElement, pack: Pack, kit: Scen
       actors.clear()
       floats.forEach((f) => scene.remove(f.sprite))
       floats.length = 0
-      focus.x = Number.NaN
+      eye.reset()
+      growth.reset()
     },
     stats: () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles }),
     dispose() {
       actors.dispose()
       facilities.dispose()
+      signs.dispose()
       stage.dispose()
       icons.dispose()
       sun.dispose()

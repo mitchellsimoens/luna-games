@@ -41,6 +41,10 @@ export function quote(world: World, pack: Pack, upgradeId: string): Quote | null
   return { upgrade, level, maxLevel: upgrade.costs.length, cost, problem, missingUpgrades, missingCounters }
 }
 
+/** Upgrades that open a section are sold apart from the rest: they make the building bigger. */
+export const upgradeGroup = (pack: Pack, upgrade: UpgradeDef): 'build' | 'other' =>
+  upgrade.effects.some((e) => e.kind === 'openZone' && pack.map.sections.some((s) => s.id === e.zone)) ? 'build' : 'other'
+
 /** Buys one level. `level` is the level the buyer saw, so a double tap cannot buy two. */
 export function buy(ctx: Ctx, command: Extract<Command, { type: 'buy' }>): RejectReason | null {
   const { world, pack, events } = ctx

@@ -75,6 +75,17 @@ describe('GameController', () => {
     controller.setPanelOpen(false)
     expect(controller.getState().paused).toBe(false)
   })
+  it('tells the view when a panel covers it, so nothing worth watching happens unseen', async () => {
+    const view = fakeView()
+    const { controller } = make({ createView: () => view })
+    await controller.start(canvas)
+    controller.setPanelOpen(true)
+    raf.run(1, 50)
+    expect(vi.mocked(view.draw).mock.lastCall?.[4]).toBe(true)
+    controller.setPanelOpen(false)
+    raf.run(1, 50)
+    expect(vi.mocked(view.draw).mock.lastCall?.[4]).toBe(false)
+  })
   it('T17 rebuilds the view after losing graphics, keeping the game', async () => {
     const createView = vi.fn(fakeView)
     const { controller } = make({ createView })

@@ -4,7 +4,7 @@ import type { Tile } from '../core/types'
 import { threeSectionInput } from '../systems/testPack'
 import { buildGrid } from './packGrid'
 import { packSchema, type PackInput } from './schema'
-import { closedDoors, mapSize, neighbours, openDoors, placedDecor, planTiles, sectionAt } from './sections'
+import { closedDoors, doorsInto, mapSize, neighbours, openDoors, placedDecor, planTiles, sectionAt } from './sections'
 import { ownableSections } from './sectionChecks'
 import { loadPack, PackError } from './validate'
 
@@ -55,6 +55,15 @@ describe('building sections', () => {
     expect(canWalk(['annex', 'yard'], at(9, 8))).toBe(true)
     expect(canWalk(['annex', 'yard'], at(0, 4))).toBe(false)
     expect(canWalk(['annex', 'yard'], at(9, 3))).toBe(false)
+  })
+
+  it('finds the doors that lead from the open building into a closed section', () => {
+    expect(doorsInto(pack, 'yard', [])).toEqual([at(5, 7), at(6, 7)])
+    expect(doorsInto(pack, 'yard', ['annex'])).toEqual([at(5, 7), at(6, 7), at(9, 8)])
+    expect(doorsInto(pack, 'yard', ['yard'])).toEqual([])
+    const apart = threeSectionInput()
+    apart.map.doors!.splice(1, 1)
+    expect(doorsInto(packSchema.parse(apart), 'yard', [])).toEqual([])
   })
 
   it('knows which sections join and where each tile belongs', () => {

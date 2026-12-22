@@ -156,6 +156,8 @@ export const sceneKit: SceneKit = {
   zoneFloor: ['#f8ead2', '#efdcbd'],
   wall: '#dc8a68',
   wallTop: '#fffaf0',
+  ground: '#b9c988',
+  door: WOOD,
   props: { counter, machine, pantry, case: pastryCase, shelf, table, plant, menu, rug },
   player: look('#c98a5e', '#2b1c16', '#3f7d6b', COCOA, 'bun', CREAM),
   staff: [

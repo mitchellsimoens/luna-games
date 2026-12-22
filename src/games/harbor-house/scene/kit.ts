@@ -135,6 +135,8 @@ export const sceneKit: SceneKit = {
   zoneFloor: ['#d9e8c4', '#cde0b5'],
   wall: '#8fbdb9',
   wallTop: '#fbf4e6',
+  ground: '#a5cd94',
+  door: TIMBER,
   props: { bed, desk, closet, hamper, plant, bench, rug },
   player: look('#e8b48c', '#5a3422', '#e2725b', NAVY, 'bun', LINEN),
   staff: [

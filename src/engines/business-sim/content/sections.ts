@@ -90,6 +90,12 @@ export const openDoors = (pack: Pack, open: readonly string[]): Tile[] =>
 export const closedDoors = (pack: Pack, open: readonly string[]): Tile[] =>
   layoutOf(pack).doors.filter((d) => openSides(d.sections, open) === 1).map((d) => d.tile)
 
+/** Door tiles that would lead from the open building into this section. None once it is open itself. */
+export const doorsInto = (pack: Pack, sectionId: string, open: readonly string[]): Tile[] =>
+  open.includes(sectionId)
+    ? []
+    : layoutOf(pack).doors.filter((d) => d.sections.includes(sectionId) && openSides(d.sections, open) > 0).map((d) => d.tile)
+
 /** The sections that share a door with this one. */
 export function neighbours(pack: Pack, sectionId: string): string[] {
   const met = layoutOf(pack).doors.filter((d) => d.sections.includes(sectionId)).flatMap((d) => d.sections)

@@ -1,8 +1,8 @@
-import { useRef, useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import type { Pack } from '../content/schema'
 import { TICKS_PER_SECOND, type World } from '../core/types'
 import { player } from '../systems/context'
-import { quote } from '../systems/economy'
+import { quote, upgradeGroup, type Quote } from '../systems/economy'
 import { SaveError } from '../systems/sim'
 import { blockedFor } from '../systems/tasks'
 import type { GameController } from './controller'
@@ -48,49 +48,70 @@ export function JobsPanel({ world, pack, onGo }: PanelBodyProps & { onGo(taskId:
   )
 }
 
-export function UpgradesPanel({ world, pack, onBuy }: PanelBodyProps & { onBuy(id: string, level: number): void }) {
+interface UpgradesProps extends PanelBodyProps {
+  onBuy(id: string, level: number): void
+}
+
+export function UpgradesPanel({ world, pack, onBuy }: UpgradesProps) {
+  const id = useId()
   const quotes = pack.upgrades.map((u) => quote(world, pack, u.id)!)
   const order = { null: 0, tooExpensive: 0, locked: 1, alreadyBought: 2 }
   quotes.sort((a, b) => order[a.problem ?? 'null'] - order[b.problem ?? 'null'])
+  const build = quotes.filter((q) => upgradeGroup(pack, q.upgrade) === 'build')
+  const other = quotes.filter((q) => upgradeGroup(pack, q.upgrade) === 'other')
+  const rows = (group: Quote[]) => group.map((q) => <UpgradeRow key={q.upgrade.id} q={q} world={world} pack={pack} onBuy={onBuy} />)
   return (
     <>
       <p className="biz-balance">
         You have <strong>{pack.currency.icon} {world.wallet}</strong> {pack.currency.label}
       </p>
-      <ul className="biz-list">
-        {quotes.map((q) => {
-          const done = q.problem === 'alreadyBought'
-          const short = q.cost !== null && q.problem === 'tooExpensive' ? q.cost - world.wallet : 0
-          return (
-            <li key={q.upgrade.id} className="biz-row" data-state={q.problem ?? 'ready'}>
-              <span className="biz-row-icon" aria-hidden="true">{q.upgrade.icon}</span>
-              <span className="biz-row-text">
-                <strong>
-                  {q.upgrade.label}
-                  {q.maxLevel > 1 && <span className="biz-level"> level {q.level} of {q.maxLevel}</span>}
-                </strong>
-                <small>{q.upgrade.description}</small>
-                {q.problem === 'locked' && <small className="biz-why">🔒 {lockedText(q, pack)}</small>}
-                {short > 0 && <small className="biz-why">{short} more {pack.currency.label} needed</small>}
-              </span>
-              {done ? (
-                <span className="biz-owned">✓ Yours</span>
-              ) : (
-                <button
-                  type="button"
-                  className="biz-button"
-                  disabled={q.problem !== null}
-                  aria-label={`Buy ${q.upgrade.label} for ${q.cost} ${pack.currency.label}`}
-                  onClick={() => onBuy(q.upgrade.id, q.level)}
-                >
-                  <span aria-hidden="true">{pack.currency.icon}</span> {q.cost}
-                </button>
-              )}
-            </li>
-          )
-        })}
-      </ul>
+      {build.length === 0 ? (
+        <ul className="biz-list">{rows(other)}</ul>
+      ) : (
+        <>
+          <h3 id={`${id}-build`} className="biz-group">Build</h3>
+          <ul className="biz-list" aria-labelledby={`${id}-build`}>{rows(build)}</ul>
+          {other.length > 0 && (
+            <>
+              <h3 id={`${id}-more`} className="biz-group">More upgrades</h3>
+              <ul className="biz-list" aria-labelledby={`${id}-more`}>{rows(other)}</ul>
+            </>
+          )}
+        </>
+      )}
     </>
+  )
+}
+
+function UpgradeRow({ q, world, pack, onBuy }: UpgradesProps & { q: Quote }) {
+  const done = q.problem === 'alreadyBought'
+  const short = q.cost !== null && q.problem === 'tooExpensive' ? q.cost - world.wallet : 0
+  return (
+    <li className="biz-row" data-state={q.problem ?? 'ready'}>
+      <span className="biz-row-icon" aria-hidden="true">{q.upgrade.icon}</span>
+      <span className="biz-row-text">
+        <strong>
+          {q.upgrade.label}
+          {q.maxLevel > 1 && <span className="biz-level"> level {q.level} of {q.maxLevel}</span>}
+        </strong>
+        <small>{q.upgrade.description}</small>
+        {q.problem === 'locked' && <small className="biz-why">🔒 {lockedText(q, pack)}</small>}
+        {short > 0 && <small className="biz-why">{short} more {pack.currency.label} needed</small>}
+      </span>
+      {done ? (
+        <span className="biz-owned">✓ Yours</span>
+      ) : (
+        <button
+          type="button"
+          className="biz-button"
+          disabled={q.problem !== null}
+          aria-label={`Buy ${q.upgrade.label} for ${q.cost} ${pack.currency.label}`}
+          onClick={() => onBuy(q.upgrade.id, q.level)}
+        >
+          <span aria-hidden="true">{pack.currency.icon}</span> {q.cost}
+        </button>
+      )}
+    </li>
   )
 }
 

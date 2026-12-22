@@ -187,7 +187,7 @@ export class GameController {
     if (!this.canvas) return false
     try {
       this.view = this.options.createView(this.canvas)
-      this.view.draw(this.previous, this.previous, 1, 0)
+      this.view.draw(this.previous, this.previous, 1, 0, false)
       return true
     } catch (err) {
       console.error('The 3D view could not start', err)
@@ -254,7 +254,7 @@ export class GameController {
     this.lastTime = time
     if (this.pauses.size === 0) this.advance(elapsed)
     if (this.pauses.has('graphics') || this.pauses.has('hidden')) return
-    this.view?.draw(this.previous, this.sim.snapshot(), this.pauses.size > 0 ? 1 : this.owed / TICK_MS, elapsed / 1000)
+    this.view?.draw(this.previous, this.sim.snapshot(), this.pauses.size > 0 ? 1 : this.owed / TICK_MS, elapsed / 1000, this.pauses.has('panel'))
   }
 
   private advance(elapsed: number): void {

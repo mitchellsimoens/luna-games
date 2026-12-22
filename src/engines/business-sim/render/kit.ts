@@ -27,6 +27,10 @@ export interface SceneKit {
   zoneFloor: [string, string]
   wall: string
   wallTop: string
+  /** What is around the building, and where a section could still be built. */
+  ground: string
+  /** A door that leads to a section which is not open yet. */
+  door: string
   props: Record<string, PropBuilder>
   player: Look
   staff: Look[]

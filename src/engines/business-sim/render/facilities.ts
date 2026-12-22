@@ -1,22 +1,34 @@
-import { Group, Mesh, MeshBasicMaterial, RingGeometry, type Scene, type Sprite } from 'three'
+import { Group, Mesh, MeshBasicMaterial, RingGeometry, type Object3D, type Scene, type Sprite } from 'three'
 import type { Pack } from '../content/schema'
-import { placedDecor } from '../content/sections'
-import type { World } from '../core/types'
+import { MAIN, placedDecor, sectionAt } from '../content/sections'
+import type { Tile, World } from '../core/types'
+import type { Growth } from './growth'
 import type { IconSet } from './icons'
 import type { PropModel, SceneKit } from './kit'
 import { box } from './shapes'
+
+/** Tall enough to hide any furniture under the floor before it rises. */
+const DEPTH = 2
 
 interface Spot {
   model: PropModel
   lock: Sprite
   job: Sprite
   ring: Mesh
+  home: Home
+}
+
+/** Which section something stands in, and where. */
+interface Home {
+  section: string
+  tile: Tile
 }
 
 /** Furniture, plus the signs that say what needs doing where. */
 export class FacilityLayer {
   private readonly group = new Group()
   private readonly spots = new Map<string, Spot>()
+  private readonly decor: Array<{ object: Object3D; home: Home }> = []
   private readonly ringShape = new RingGeometry(0.3, 0.42, 32)
   private readonly ringPaint = new MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.75, depthWrite: false })
   private readonly pointer: Sprite
@@ -29,10 +41,12 @@ export class FacilityLayer {
     this.icons = icons
     const build = (prop: string, size: { w: number; h: number }): PropModel =>
       kit.props[prop]?.(size) ?? { object: box('#c9a9e0', [size.w * 0.8, 0.6, size.h * 0.8]) }
+    const homeOf = (tile: Tile): Home => ({ section: sectionAt(pack, tile) ?? MAIN, tile })
     for (const d of placedDecor(pack)) {
       const { object } = build(d.prop, d.size)
       object.position.set(d.at.x + d.size.w / 2, 0, d.at.y + d.size.h / 2)
       this.group.add(object)
+      this.decor.push({ object, home: homeOf(d.at) })
     }
     for (const f of pack.facilities) {
       const model = build(f.prop, f.size)
@@ -47,22 +61,32 @@ export class FacilityLayer {
       ring.rotation.x = -Math.PI / 2
       ring.position.set(f.work.x + 0.5, 0.02, f.work.y + 0.5)
       this.group.add(model.object, lock, job, ring)
-      this.spots.set(f.id, { model, lock, job, ring })
+      this.spots.set(f.id, { model, lock, job, ring, home: homeOf(f.at) })
     }
     this.pointer = icons.sprite(icons.bubble('👇'), 0.9)
     this.group.add(this.pointer)
     scene.add(this.group)
   }
 
-  draw(world: World, seconds: number): void {
+  /** Puts something at the height its section has risen to, or hides it while that is closed. */
+  private raise(object: Object3D, { section, tile }: Home, growth: Growth): number {
+    const rise = growth.rise(section, tile)
+    object.position.y = (rise - 1) * DEPTH
+    object.visible = rise > 0
+    return rise
+  }
+
+  draw(world: World, seconds: number, growth: Growth): void {
+    this.decor.forEach(({ object, home }) => this.raise(object, home, growth))
     this.time += seconds
     const bounce = Math.sin(this.time * 5) * 0.07
     for (const state of world.facilities) {
       const spot = this.spots.get(state.id)
       if (!spot) continue
       const { model, lock, job, ring } = spot
-      model.object.visible = state.unlocked
-      lock.visible = !state.unlocked
+      const rise = this.raise(model.object, spot.home, growth)
+      model.object.visible &&= state.unlocked
+      lock.visible = !state.unlocked && rise === 1
       model.update?.(state)
       const open = world.tasks.filter((t) => t.facilityId === state.id && !t.active)
       // The most important job at this spot decides the sign.

@@ -2,6 +2,7 @@ import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { SceneKit } from '../render/kit'
+import { upgradeGroup } from '../systems/economy'
 import { BusinessGame, type BusinessGameProps } from './BusinessGame'
 import { exportText } from './saveSession'
 import { fakeView, frames, memoryStore, testPack, worldAt } from './testHelpers'
@@ -43,6 +44,28 @@ describe('BusinessGame', () => {
     await user.click(within(panel).getByRole('button', { name: 'Close' }))
     await user.click(screen.getByRole('button', { name: 'Team' }))
     expect(screen.getByText('Waiting for a job')).toBeInTheDocument()
+  })
+
+  it('T30 lists what makes the building bigger first, under its own heading', async () => {
+    const { user } = await open()
+    await user.click(screen.getByRole('button', { name: /^Upgrades/ }))
+    const panel = screen.getByRole('dialog', { name: /Upgrades/ })
+    expect(within(panel).getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual(['Build', 'More upgrades'])
+    const names = (list: string) =>
+      within(within(panel).getByRole('list', { name: list })).getAllByRole('listitem').map((li) => li.querySelector('strong')?.firstChild?.textContent)
+    expect(names('Build')).toEqual(['Annex'])
+    expect(names('More upgrades')).toEqual(['Helper', 'Shoes', 'Bay 2'])
+    await user.click(within(panel).getByRole('button', { name: 'Buy Annex for 40 credits' }))
+    expect(within(within(panel).getByRole('list', { name: 'Build' })).getByText('✓ Yours')).toBeInTheDocument()
+  })
+
+  it('needs no headings when nothing can be built', async () => {
+    const pack = testPack()
+    const { user } = await open(null, { pack: { ...pack, upgrades: pack.upgrades.filter((u) => upgradeGroup(pack, u) === 'other') } })
+    await user.click(screen.getByRole('button', { name: /^Upgrades/ }))
+    const panel = screen.getByRole('dialog', { name: /Upgrades/ })
+    expect(within(panel).queryAllByRole('heading', { level: 3 })).toEqual([])
+    expect(within(panel).getAllByRole('listitem')).toHaveLength(3)
   })
 
   it('sends the player to a job from the list, using only the keyboard', async () => {

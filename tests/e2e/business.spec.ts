@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises'
 import { expect, test, type Page } from '@playwright/test'
 import sharp from 'sharp'
-import { soak, type Pack, type World } from '../../src/engines/business-sim/headless'
+import { createSim, nextCommands, soak, type Pack, type World } from '../../src/engines/business-sim/headless'
 import { loadCornerCafe, samplePlan as cafePlan } from '../../src/games/corner-cafe/pack/pack'
 import { loadHarborHouse, samplePlan as hotelPlan } from '../../src/games/harbor-house/pack/pack'
 import { CHROMIUM_ONLY_REASON, createProfile, pickProfile, seedStorage } from './helpers'
@@ -31,7 +31,29 @@ async function readSave(page: Page, key: string): Promise<World> {
 /** A save made by really playing for a minute, with money to spend. */
 function savedGame(game: Game): Record<string, string> {
   const world = soak(game.pack, { seed: 3, ticks: 1200, policy: { shoppingList: [], works: true } })
-  const data = { ...world, wallet: 500 }
+  return storageFor(game, { ...world, wallet: 500 })
+}
+
+/** The hotel with every room waiting to be cleaned and a guest in line, so the next guest must take a new room. */
+function hotelReadyToGrow(game: Game): World {
+  const sim = createSim(game.pack, 3)
+  let cleans = true
+  for (let i = 0; i < 12_000; i++) {
+    const world = sim.snapshot()
+    cleans &&= (world.counters['visits.happy'] ?? 0) < 8
+    const rooms = world.facilities.filter((f) => f.id.startsWith('room') && f.unlocked)
+    const full = rooms.length === 3 && rooms.every((f) => f.slots[0] === 'blocked')
+    if (full && world.visits.some((v) => v.queueId)) return { ...world, wallet: 500 }
+    for (const c of nextCommands(world, game.pack, { shoppingList: ['room3'], works: true })) {
+      const job = c.type === 'goToTask' ? world.tasks.find((t) => t.id === c.taskId) : undefined
+      if (cleans || job?.defId !== 'cleanRoom') sim.enqueue(c)
+    }
+    sim.step()
+  }
+  throw new Error('the hotel never filled up')
+}
+
+function storageFor(game: Game, data: World): Record<string, string> {
   return {
     'luna.v1.profiles': JSON.stringify({
       schemaVersion: 1,
@@ -46,8 +68,8 @@ async function openGame(page: Page, game: Game, verb: 'Play' | 'Continue'): Prom
   await expect(playing(page)).toBeVisible({ timeout: 20_000 })
 }
 
-async function openSaved(page: Page, game: Game): Promise<void> {
-  await seedStorage(page, savedGame(game))
+async function openSaved(page: Page, game: Game, entries = savedGame(game)): Promise<void> {
+  await seedStorage(page, entries)
   await page.goto('/')
   await pickProfile(page, 'Luna')
   await openGame(page, game, 'Continue')
@@ -66,6 +88,17 @@ async function doNextJob(page: Page): Promise<void> {
   const go = page.locator('.biz-panel .biz-button:enabled').first()
   if (await go.isVisible()) await go.click()
   else await page.getByRole('button', { name: 'Close' }).click()
+}
+
+/** Presses a job's Go button once it is there. The list pauses the game, so it is closed between looks. */
+async function goWhenReady(page: Page, name: string, timeout: number): Promise<void> {
+  await expect(async () => {
+    await page.getByRole('button', { name: /^Jobs/ }).click()
+    const go = page.getByRole('button', { name })
+    const ready = await go.isEnabled({ timeout: 100 }).catch(() => false)
+    await (ready ? go : page.getByRole('button', { name: 'Close' })).click()
+    expect(ready).toBe(true)
+  }).toPass({ timeout, intervals: [1000] })
 }
 
 for (const game of GAMES) {
@@ -141,6 +174,36 @@ for (const game of GAMES) {
     })
   })
 }
+
+test.describe('a building that grows', () => {
+  const [hotel] = GAMES
+  test.skip(({ browserName }) => browserName !== 'chromium', CHROMIUM_ONLY_REASON)
+
+  for (const [name, size] of Object.entries(SIZES)) {
+    test(`${name}: buys the garden wing, then does a job inside it`, async ({ page }) => {
+      test.setTimeout(180_000)
+      await page.setViewportSize(size)
+      const start = hotelReadyToGrow(hotel)
+      await openSaved(page, hotel, storageFor(hotel, start))
+      await page.getByRole('button', { name: /^Upgrades/ }).click()
+      const build = page.getByRole('list', { name: 'Build' })
+      await build.getByRole('button', { name: /^Buy Garden wing/ }).click()
+      await expect(build.getByText('✓ Yours')).toBeVisible()
+      await page.getByRole('button', { name: 'Close' }).click()
+      // The player is at the desk and checks in the guest in line, who can only go to the new room. They
+      // walk into the wing, sleep and leave it to be cleaned.
+      await goWhenReady(page, 'Go: Clean the room (Room 4)', 130_000)
+      await expect(async () => {
+        await page.getByRole('button', { name: 'Pause' }).click()
+        await page.getByRole('button', { name: 'Close' }).click()
+        const save = await readSave(page, saveKey(hotel))
+        expect(save.zones).toEqual(['wing'])
+        expect(save.tasks.some((t) => t.facilityId === 'room4')).toBe(false)
+        expect(save.counters['task.cleanRoom']).toBeGreaterThan(start.counters['task.cleanRoom'])
+      }).toPass({ timeout: 25_000, intervals: [500] })
+    })
+  }
+})
 
 test.describe('controls and lifecycle', () => {
   const [hotel] = GAMES
