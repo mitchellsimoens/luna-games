@@ -1,5 +1,6 @@
 import { Group, Mesh, MeshBasicMaterial, RingGeometry, type Scene, type Sprite } from 'three'
 import type { Pack } from '../content/schema'
+import { placedDecor } from '../content/sections'
 import type { World } from '../core/types'
 import type { IconSet } from './icons'
 import type { PropModel, SceneKit } from './kit'
@@ -28,7 +29,7 @@ export class FacilityLayer {
     this.icons = icons
     const build = (prop: string, size: { w: number; h: number }): PropModel =>
       kit.props[prop]?.(size) ?? { object: box('#c9a9e0', [size.w * 0.8, 0.6, size.h * 0.8]) }
-    for (const d of pack.map.decor) {
+    for (const d of placedDecor(pack)) {
       const { object } = build(d.prop, d.size)
       object.position.set(d.at.x + d.size.w / 2, 0, d.at.y + d.size.h / 2)
       this.group.add(object)

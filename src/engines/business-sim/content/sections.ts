@@ -1,0 +1,103 @@
+import type { Tile } from '../core/types'
+import type { Decor, Door, Pack } from './schema'
+
+/** The part of the building that is always open. */
+export const MAIN = 'main'
+
+export type PlanTile = { x: number; y: number; char: string; sections: string[] }
+
+/** One floor plan. The main section is one too, so every rule below treats all sections alike. */
+export interface Plan {
+  id: string
+  at: Tile
+  rows: string[]
+  doors: Door[]
+}
+
+interface Layout {
+  tiles: PlanTile[]
+  /** Every door tile, with the sections that have a door there. */
+  doors: Array<{ tile: Tile; sections: string[] }>
+  width: number
+  height: number
+}
+
+export const plansOf = (pack: Pack): Plan[] => [
+  { id: MAIN, at: { x: 0, y: 0 }, rows: pack.map.rows, doors: pack.map.doors },
+  ...pack.map.sections,
+]
+
+export const toWorld = (plan: { at: Tile }, t: Tile): Tile => ({ x: plan.at.x + t.x, y: plan.at.y + t.y })
+
+/** The tiles one plan covers, in world coordinates. A space is not part of the section. */
+export const tilesOf = (plan: Plan): Array<Tile & { char: string }> =>
+  plan.rows.flatMap((row, y) =>
+    [...row].flatMap((char, x) => (char === ' ' ? [] : [{ ...toWorld(plan, { x, y }), char }])),
+  )
+
+function buildLayout(pack: Pack): Layout {
+  const plans = plansOf(pack)
+  const width = Math.max(...plans.flatMap((p) => p.rows.map((r) => p.at.x + r.length)))
+  const height = Math.max(...plans.map((p) => p.at.y + p.rows.length))
+  const tiles = new Map<number, PlanTile>()
+  const doors = new Map<number, Layout['doors'][number]>()
+  for (const plan of plans) {
+    for (const { x, y, char } of tilesOf(plan)) {
+      const shared = tiles.get(y * width + x)
+      if (shared) shared.sections.push(plan.id)
+      else tiles.set(y * width + x, { x, y, char, sections: [plan.id] })
+    }
+    for (const tile of plan.doors.flatMap((d) => d.tiles.map((t) => toWorld(plan, t)))) {
+      const met = doors.get(tile.y * width + tile.x)
+      if (met) met.sections.push(plan.id)
+      else doors.set(tile.y * width + tile.x, { tile, sections: [plan.id] })
+    }
+  }
+  return { tiles: [...tiles.values()], doors: [...doors.values()], width, height }
+}
+
+/** A map never changes once loaded, and the walkable grid is rebuilt often. */
+const layouts = new WeakMap<Pack['map'], Layout>()
+
+function layoutOf(pack: Pack): Layout {
+  const known = layouts.get(pack.map)
+  if (known) return known
+  const layout = buildLayout(pack)
+  layouts.set(pack.map, layout)
+  return layout
+}
+
+/** Every tile of the building in world coordinates, with shared walls merged. */
+export const planTiles = (pack: Pack): PlanTile[] => layoutOf(pack).tiles
+
+export function mapSize(pack: Pack): { width: number; height: number } {
+  const { width, height } = layoutOf(pack)
+  return { width, height }
+}
+
+const openSides = (sections: string[], open: readonly string[]): number =>
+  sections.filter((s) => s === MAIN || open.includes(s)).length
+
+/** Door tiles that are floor now, because the sections on both sides are open. */
+export const openDoors = (pack: Pack, open: readonly string[]): Tile[] =>
+  layoutOf(pack).doors.filter((d) => openSides(d.sections, open) > 1).map((d) => d.tile)
+
+/** Door tiles of an open section that are still wall: the other side is closed, or not there at all. */
+export const closedDoors = (pack: Pack, open: readonly string[]): Tile[] =>
+  layoutOf(pack).doors.filter((d) => openSides(d.sections, open) === 1).map((d) => d.tile)
+
+/** The sections that share a door with this one. */
+export function neighbours(pack: Pack, sectionId: string): string[] {
+  const met = layoutOf(pack).doors.filter((d) => d.sections.includes(sectionId)).flatMap((d) => d.sections)
+  return [...new Set(met)].filter((s) => s !== sectionId)
+}
+
+/** The section a tile belongs to. A shared wall counts as the main section's, or else the first listed. */
+export const sectionAt = (pack: Pack, t: Tile): string | null =>
+  planTiles(pack).find((p) => p.x === t.x && p.y === t.y)?.sections[0] ?? null
+
+/** All decor in world coordinates. A section's own decor is written relative to its corner. */
+export const placedDecor = (pack: Pack): Decor[] => [
+  ...pack.map.decor,
+  ...pack.map.sections.flatMap((s) => s.decor.map((d) => ({ ...d, at: toWorld(s, d.at) }))),
+]

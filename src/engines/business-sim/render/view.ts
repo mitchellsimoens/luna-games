@@ -11,6 +11,7 @@ import {
   type Sprite,
 } from 'three'
 import type { Pack } from '../content/schema'
+import { mapSize } from '../content/sections'
 import { TILE, type SimEvent, type World } from '../core/types'
 import { ActorLayer } from './actors'
 import { FacilityLayer } from './facilities'
@@ -55,8 +56,7 @@ export function createSceneView(canvas: HTMLCanvasElement, pack: Pack, kit: Scen
 
   const scene = new Scene()
   scene.background = new Color(kit.background)
-  const width = Math.max(...pack.map.rows.map((r) => r.length))
-  const height = pack.map.rows.length
+  const { width, height } = mapSize(pack)
   const sun = new DirectionalLight('#fff3dc', 2.1)
   sun.position.set(width / 2 - 6, 14, height / 2 + 5)
   sun.target.position.set(width / 2, 0, height / 2)

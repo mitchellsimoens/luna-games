@@ -1,7 +1,8 @@
-import { distanceField, distanceSquared, tileCentre, tileIndex, type Grid } from '../core/grid'
-import { REACH, type Tile } from '../core/types'
-import { buildGrid } from './packGrid'
+import { distanceSquared, tileCentre } from '../core/grid'
+import { REACH } from '../core/types'
 import { packSchema, type ArchetypeDef, type Pack } from './schema'
+import { badPlans, badSales, requirementChain, unreachable } from './sectionChecks'
+import { MAIN } from './sections'
 
 export class PackError extends Error {
   readonly problems: string[]
@@ -25,9 +26,10 @@ export function loadPack(raw: unknown): Pack {
     ...badReferences(pack),
     ...pack.archetypes.flatMap((a) => badStages(pack, a)),
     ...badUnlocks(pack),
+    ...badPlans(pack),
   ]
-  // Reachability needs sound references first.
-  if (problems.length === 0) problems.push(...unreachable(pack))
+  // Reachability needs sound references and plans first.
+  if (problems.length === 0) problems.push(...badSales(pack), ...unreachable(pack))
   if (problems.length > 0) throw new PackError(problems)
   return pack
 }
@@ -43,7 +45,7 @@ function duplicateIds(pack: Pack): string[] {
     upgrade: pack.upgrades,
     goal: pack.goals,
     tip: pack.tips,
-    zone: pack.map.zones,
+    section: [{ id: MAIN }, ...pack.map.sections],
   }
   return Object.entries(groups).flatMap(([kind, defs]) => {
     const ids = defs.map((d) => d.id)
@@ -121,7 +123,7 @@ function badReferences(pack: Pack): string[] {
     for (const r of u.requires.upgrades) need(has(pack.upgrades, r), `upgrade "${u.id}" requires unknown upgrade "${r}"`)
     for (const e of u.effects) {
       if (e.kind === 'unlockFacility') need(has(pack.facilities, e.facility), `upgrade "${u.id}" unlocks unknown facility "${e.facility}"`)
-      if (e.kind === 'openZone') need(has(pack.map.zones, e.zone), `upgrade "${u.id}" opens unknown zone "${e.zone}"`)
+      if (e.kind === 'openZone') need(has(pack.map.sections, e.zone), `upgrade "${u.id}" opens unknown section "${e.zone}"`)
       if (e.kind === 'hire') need(has(pack.roles, e.role), `upgrade "${u.id}" hires unknown role "${e.role}"`)
     }
   }
@@ -188,19 +190,6 @@ function badStages(pack: Pack, archetype: ArchetypeDef): string[] {
   return out
 }
 
-/** Every upgrade reachable by following `requires`, itself included. Null when it loops. */
-function requirementChain(pack: Pack, id: string, trail: string[] = []): string[] | null {
-  if (trail.includes(id)) return null
-  const upgrade = pack.upgrades.find((u) => u.id === id)
-  const chain = [id]
-  for (const r of upgrade?.requires.upgrades ?? []) {
-    const more = requirementChain(pack, r, [...trail, id])
-    if (!more) return null
-    chain.push(...more)
-  }
-  return chain
-}
-
 function badUnlocks(pack: Pack): string[] {
   const out = pack.upgrades
     .filter((u) => requirementChain(pack, u.id) === null)
@@ -208,40 +197,6 @@ function badUnlocks(pack: Pack): string[] {
   for (const f of pack.facilities) {
     const sellers = pack.upgrades.filter((u) => u.effects.some((e) => e.kind === 'unlockFacility' && e.facility === f.id))
     if (!f.unlocked && sellers.length === 0) out.push(`facility "${f.id}" can never be unlocked`)
-  }
-  return out
-}
-
-function unreachable(pack: Pack): string[] {
-  const out: string[] = []
-  const check = (grid: Grid, spots: Array<[string, Tile]>) => {
-    const field = distanceField(grid, pack.map.entrance)
-    for (const [name, t] of spots) {
-      const inside = t.x < grid.width && t.y < grid.height
-      if (!inside || field[tileIndex(grid, t)] < 0) out.push(`${name} at ${t.x},${t.y} cannot be reached from the entrance`)
-    }
-  }
-  const spotsOf = (f: Pack['facilities'][number]): Array<[string, Tile]> => [
-    [`facility "${f.id}" work spot`, f.work],
-    ...f.slots.map((s): [string, Tile] => [`facility "${f.id}" customer spot`, s]),
-  ]
-  check(buildGrid(pack, []), [
-    ['the exit', pack.map.exit],
-    ['the player start', pack.player.start],
-    ...pack.queues.flatMap((q) => q.slots.map((s): [string, Tile] => [`queue "${q.id}" spot`, s])),
-    ...pack.facilities.filter((f) => f.unlocked).flatMap(spotsOf),
-  ])
-  for (const u of pack.upgrades) {
-    const chain = requirementChain(pack, u.id) ?? []
-    const zones = pack.upgrades
-      .filter((x) => chain.includes(x.id))
-      .flatMap((x) => x.effects.flatMap((e) => (e.kind === 'openZone' ? [e.zone] : [])))
-    const spots = u.effects.flatMap((e): Array<[string, Tile]> => {
-      if (e.kind === 'hire') return [[`the "${e.role}" starting spot`, e.at]]
-      if (e.kind !== 'unlockFacility') return []
-      return spotsOf(pack.facilities.find((f) => f.id === e.facility)!)
-    })
-    check(buildGrid(pack, zones), spots)
   }
   return out
 }

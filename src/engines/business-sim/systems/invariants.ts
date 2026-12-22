@@ -25,7 +25,7 @@ function badReferences(world: World, pack: Pack): string[] {
     item: ids(pack.items),
     archetype: ids(pack.archetypes),
     role: ids(pack.roles),
-    zone: ids(pack.map.zones),
+    zone: ids(pack.map.sections),
     upgrade: ids(pack.upgrades),
     queue: ids(pack.queues),
   }

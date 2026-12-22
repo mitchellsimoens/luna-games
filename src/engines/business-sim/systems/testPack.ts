@@ -18,13 +18,20 @@ export function testPackInput(): PackInput {
         '##########',
         '#........#',
         '#........#',
-        '#........#aa#',
-        '#.........aa#',
-        '#........#aa#',
-        '#........####',
+        '#........#',
+        '#........#',
+        '#........#',
+        '#........#',
         '##########',
-      ].map((r) => r.padEnd(13, ' ')),
-      zones: [{ id: 'annex', label: 'Annex', char: 'a' }],
+      ],
+      doors: [{ id: 'east', tiles: [{ x: 9, y: 4 }] }],
+      sections: [
+        {
+          id: 'annex', label: 'Annex', icon: 'A', at: { x: 9, y: 2 },
+          rows: ['####', '#..#', '#..#', '#..#', '####'],
+          doors: [{ id: 'west', tiles: [{ x: 0, y: 2 }] }],
+        },
+      ],
       entrance: { x: 1, y: 6 },
       exit: { x: 2, y: 6 },
     },
@@ -93,6 +100,47 @@ export function testPackInput(): PackInput {
       { id: 'team', label: 'Hire', counter: 'hired', target: 1 },
     ],
     tips: [{ id: 'move', text: 'Walk around', counter: 'moved', until: 1 }],
+  }
+}
+
+/**
+ * The test business with a second buyable section. The annex and the yard each join the main
+ * section and each other, so either can be bought first. The main section's `spare` door leads nowhere.
+ */
+export function threeSectionInput(): PackInput {
+  const base = testPackInput()
+  return {
+    ...base,
+    map: {
+      ...base.map,
+      doors: [
+        { id: 'east', tiles: [{ x: 9, y: 4 }] },
+        { id: 'south', tiles: [{ x: 5, y: 7 }, { x: 6, y: 7 }] },
+        { id: 'spare', tiles: [{ x: 0, y: 4 }] },
+      ],
+      sections: [
+        {
+          id: 'annex', label: 'Annex', icon: 'A', at: { x: 9, y: 2 },
+          rows: ['####', '#..#', '#..#', '#..#', '#..#', '#..#', '#..#', '#..#', '####'],
+          doors: [
+            { id: 'west', tiles: [{ x: 0, y: 2 }] },
+            { id: 'low', tiles: [{ x: 0, y: 6 }] },
+          ],
+        },
+        {
+          id: 'yard', label: 'Yard', icon: 'Y', at: { x: 3, y: 7 },
+          rows: ['#######', '#:::::#', '#:::::#', '#######'],
+          doors: [
+            { id: 'north', tiles: [{ x: 2, y: 0 }, { x: 3, y: 0 }] },
+            { id: 'side', tiles: [{ x: 6, y: 1 }] },
+          ],
+        },
+      ],
+    },
+    upgrades: [
+      ...base.upgrades!,
+      { id: 'yard', label: 'Yard', description: 'Outside', icon: 'Y', costs: [40], effects: [{ kind: 'openZone', zone: 'yard' }] },
+    ],
   }
 }
 

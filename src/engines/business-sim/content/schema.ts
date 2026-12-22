@@ -7,15 +7,38 @@ const label = z.string().min(1).max(80)
 const tile = z.strictObject({ x: whole, y: whole })
 const size = z.strictObject({ w: positive, h: positive }).default({ w: 1, h: 1 })
 
+/** '#' wall, ' ' outside, '.' and ':' floor. */
+const rows = z.array(z.string().regex(/^[# .:]*$/, "a floor plan uses only '#', ' ', '.' and ':'")).min(1).max(64)
+const decorSchema = z.strictObject({ prop: z.string(), at: tile, size, solid: z.boolean().default(true) })
+/** Wall tiles that become floor once the sections on both sides are open. */
+const doorSchema = z.strictObject({ id, tiles: z.array(tile).min(1).max(2) })
+
+/**
+ * A part of the building that is bought whole. Its rows, doors and decor are measured from `at`;
+ * everything outside `map.sections` uses world coordinates. It shares walls with its neighbours,
+ * and joins them where both have a door on the same tiles.
+ */
+const sectionSchema = z.strictObject({
+  id,
+  label,
+  icon: z.string(),
+  at: tile,
+  rows,
+  doors: z.array(doorSchema).default([]),
+  decor: z.array(decorSchema).default([]),
+})
+
+/** Every combination of sections is checked when a pack loads, and each section doubles their number. */
+const MAX_SECTIONS = 8
+
 const mapSchema = z.strictObject({
-  /** '#' wall, ' ' outside, '.' and ':' floor, any zone character = floor once that zone opens. */
-  rows: z.array(z.string()).min(1).max(64),
-  zones: z.array(z.strictObject({ id, label, char: z.string().regex(/^[a-z]$/) })).default([]),
+  /** The main section, at 0,0 and always open. */
+  rows,
+  doors: z.array(doorSchema).default([]),
+  sections: z.array(sectionSchema).max(MAX_SECTIONS, `a building can have at most ${MAX_SECTIONS} extra sections`).default([]),
   entrance: tile,
   exit: tile,
-  decor: z
-    .array(z.strictObject({ prop: z.string(), at: tile, size, solid: z.boolean().default(true) }))
-    .default([]),
+  decor: z.array(decorSchema).default([]),
 })
 
 const itemSchema = z.strictObject({
@@ -163,6 +186,9 @@ export const packSchema = z.strictObject({
 
 export type Pack = z.output<typeof packSchema>
 export type PackInput = z.input<typeof packSchema>
+export type Section = Pack['map']['sections'][number]
+export type Door = Section['doors'][number]
+export type Decor = Section['decor'][number]
 export type FacilityDef = Pack['facilities'][number]
 export type StockDef = FacilityDef['stock'][number]
 export type ItemDef = Pack['items'][number]
