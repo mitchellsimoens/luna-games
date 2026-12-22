@@ -1,0 +1,5 @@
+.corner-cafe-card { display: grid; grid-template-columns: auto 1fr; gap: var(--space-2); align-items: center; padding: var(--space-3); }
+.corner-cafe-text h2 { font-size: 1.6rem; }
+.corner-cafe-text p { margin: 0.25rem 0 0; color: var(--ink-soft); }
+.corner-cafe-card .btn { grid-column: 1 / -1; }
+.corner-cafe-art { display: grid; place-items: center; width: 4.5rem; height: 4.5rem; border-radius: 16px; font-size: 2.4rem; background: repeating-linear-gradient(90deg, #c9613f 0 0.75rem, #fff4e0 0.75rem 1.5rem); border: var(--chip-border); box-shadow: var(--chip-shadow); }

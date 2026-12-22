@@ -1,0 +1,167 @@
+import { Group, Mesh, MeshBasicMaterial, PlaneGeometry, type Scene, type Sprite } from 'three'
+import type { Pack } from '../content/schema'
+import { TILE, type Actor, type Task, type Visit, type World } from '../core/types'
+import type { IconSet } from './icons'
+import type { SceneKit } from './kit'
+import { buildPerson, type Person, type Pose } from './person'
+import { box } from './shapes'
+
+interface Figure {
+  person: Person
+  mood: Sprite
+  bar: Group
+  fill: Mesh
+  angle: number
+  carrying: string
+}
+
+const barGeometry = new PlaneGeometry(1, 1)
+const BAR_WIDTH = 0.9
+
+/** Keeps one figure per actor and moves it smoothly between ticks. */
+export class ActorLayer {
+  private readonly figures = new Map<string, Figure>()
+  private readonly back = new MeshBasicMaterial({ color: '#3b3347', depthTest: false, transparent: true, opacity: 0.8 })
+  private readonly front = new MeshBasicMaterial({ color: '#5fd38a', depthTest: false, transparent: true })
+  private readonly scene: Scene
+  private readonly pack: Pack
+  private readonly kit: SceneKit
+  private readonly icons: IconSet
+
+  constructor(scene: Scene, pack: Pack, kit: SceneKit, icons: IconSet) {
+    this.scene = scene
+    this.pack = pack
+    this.kit = kit
+    this.icons = icons
+  }
+
+  draw(before: World, now: World, alpha: number, seconds: number): void {
+    const earlier = new Map(before.actors.map((a) => [a.id, a]))
+    const visits = new Map(now.visits.map((v) => [v.actorId, v]))
+    const alive = new Set<string>()
+    for (const a of now.actors) {
+      alive.add(a.id)
+      const f = this.figures.get(a.id) ?? this.add(a)
+      const from = earlier.get(a.id)?.pos ?? a.pos
+      const x = (from.x + (a.pos.x - from.x) * alpha) / TILE
+      const z = (from.y + (a.pos.y - from.y) * alpha) / TILE
+      const moving = from.x !== a.pos.x || from.y !== a.pos.y
+      const task = now.tasks.find((t) => t.id === a.taskId)
+      const visit = visits.get(a.id)
+      const pose = this.pose(a, moving, task, visit, now)
+      this.place(f, a, x, z, pose, seconds, task)
+      f.person.animate(pose, seconds)
+      this.showCarry(f, a)
+      this.showProgress(f, task)
+      this.showMood(f, visit, now, pose)
+    }
+    for (const [id, f] of this.figures) {
+      if (alive.has(id)) continue
+      this.scene.remove(f.person.object)
+      this.figures.delete(id)
+    }
+  }
+
+  dispose(): void {
+    this.figures.forEach((f) => this.scene.remove(f.person.object))
+    this.figures.clear()
+    this.back.dispose()
+    this.front.dispose()
+    barGeometry.dispose()
+  }
+
+  private add(a: Actor): Figure {
+    const looks = a.kind === 'player' ? [this.kit.player] : a.kind === 'worker' ? this.kit.staff : this.kit.customers
+    const person = buildPerson(looks[a.look % looks.length])
+    const mood = this.icons.sprite(this.icons.bubble('🙂'), 0.62)
+    mood.position.y = 1.65
+    const bar = new Group()
+    const back = new Mesh(barGeometry, this.back)
+    back.scale.set(BAR_WIDTH + 0.08, 0.2, 1)
+    const fill = new Mesh(barGeometry, this.front)
+    back.renderOrder = 11
+    fill.renderOrder = 12
+    bar.add(back, fill)
+    bar.position.y = 1.55
+    person.object.add(mood, bar)
+    this.scene.add(person.object)
+    const figure = { person, mood, bar, fill, angle: 0, carrying: '' }
+    this.figures.set(a.id, figure)
+    return figure
+  }
+
+  private pose(a: Actor, moving: boolean, task: Task | undefined, visit: Visit | undefined, world: World): Pose {
+    if (moving) return 'walk'
+    if (task?.active) return 'work'
+    if (visit?.slot) {
+      const status = world.facilities.find((f) => f.id === visit.slot!.facilityId)?.slots[visit.slot.index]
+      if (status === 'inUse') return this.facility(visit.slot.facilityId)?.pose ?? 'stand'
+    }
+    return a.kind === 'player' && (a.steer.x !== 0 || a.steer.y !== 0) ? 'walk' : 'stand'
+  }
+
+  private facility = (id: string) => this.pack.facilities.find((f) => f.id === id)
+
+  private place(f: Figure, a: Actor, x: number, z: number, pose: Pose, seconds: number, task: Task | undefined): void {
+    const o = f.person.object
+    o.position.set(x, 0, z)
+    let toward = Math.atan2(a.facing.x, a.facing.y)
+    // Face the furniture being worked at or sat at.
+    const slot = this.facility(task?.active ? task.facilityId : '')
+    const seat = pose === 'sit' || pose === 'lie' ? this.nearest(x, z) : undefined
+    const look = slot ?? seat
+    if (look) {
+      const cx = look.at.x + look.size.w / 2
+      const cz = look.at.y + look.size.h / 2
+      if (pose === 'lie') {
+        o.position.set(cx, 0, look.at.y + look.size.h - 0.35)
+        toward = 0
+      } else toward = Math.atan2(cx - x, cz - z)
+    }
+    const turn = Math.atan2(Math.sin(toward - f.angle), Math.cos(toward - f.angle))
+    f.angle = pose === 'lie' ? 0 : f.angle + turn * Math.min(1, seconds * 12)
+    o.rotation.y = f.angle
+    // Signs stay flat to the camera while the body turns under them.
+    f.bar.rotation.set(-0.9, -f.angle, 0, 'YXZ')
+  }
+
+  private nearest(x: number, z: number) {
+    return this.pack.facilities.find((f) => f.slots.some((s) => Math.abs(s.x + 0.5 - x) < 0.1 && Math.abs(s.y + 0.5 - z) < 0.1))
+  }
+
+  private showCarry(f: Figure, a: Actor): void {
+    const items = Object.entries(a.carry).flatMap(([item, qty]) => Array.from({ length: Math.min(qty, 6) }, () => item))
+    const key = items.join()
+    if (key === f.carrying) return
+    f.carrying = key
+    f.person.hands.clear()
+    items.forEach((item, i) =>
+      f.person.hands.add(box(this.kit.items[item] ?? '#ffffff', [0.34, 0.11, 0.26], [0, i * 0.125, 0])),
+    )
+  }
+
+  private showProgress(f: Figure, task: Task | undefined): void {
+    f.bar.visible = task?.active ?? false
+    if (!task?.active) return
+    const total = (this.pack.tasks.find((t) => t.id === task.defId)?.ticks ?? 1) * 100
+    const share = Math.max(0.02, Math.min(1, task.progress / total))
+    f.fill.scale.set(BAR_WIDTH * share, 0.13, 1)
+    f.fill.position.set((BAR_WIDTH * (share - 1)) / 2, 0, 0.01)
+  }
+
+  private showMood(f: Figure, visit: Visit | undefined, world: World, pose: Pose): void {
+    const icon = visit ? moodIcon(visit, world, pose) : null
+    f.mood.visible = icon !== null
+    if (icon) f.mood.material = this.icons.bubble(icon)
+  }
+}
+
+/** Different faces, not just different colours, show how long somebody has left. */
+function moodIcon(v: Visit, world: World, pose: Pose): string | null {
+  if (pose === 'lie') return '💤'
+  if (v.status === 'leaving') return v.patience <= 0 ? '💨' : '💛'
+  const share = v.patience / v.maxPatience
+  const waiting = v.queueId !== null || world.tasks.some((t) => t.id === v.taskId && !t.active)
+  if (!waiting) return null
+  return share > 0.66 ? '🙂' : share > 0.4 ? '😐' : share > 0.18 ? '😟' : '😠'
+}

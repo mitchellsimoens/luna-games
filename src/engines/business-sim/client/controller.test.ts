@@ -1,0 +1,181 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { World } from '../core/types'
+import { GameController } from './controller'
+import { fakeLocks, fakeView, frames, memoryStore, testPack, worldAt } from './testHelpers'
+
+let raf: ReturnType<typeof frames>
+let canvas: HTMLCanvasElement
+let running: GameController[] = []
+
+beforeEach(() => {
+  raf = frames()
+  canvas = document.createElement('canvas')
+})
+afterEach(() => {
+  running.forEach((c) => c.stop())
+  running = []
+  vi.unstubAllGlobals()
+  vi.restoreAllMocks()
+})
+
+function make(over: Partial<ConstructorParameters<typeof GameController>[0]> = {}, saved: unknown = null) {
+  const memory = memoryStore(saved)
+  const controller = new GameController({
+    pack: testPack(), store: memory.store, lockName: 'game', seed: 1, createView: fakeView, locks: fakeLocks(), ...over,
+  })
+  running.push(controller)
+  return { controller, data: memory.data }
+}
+const setHidden = (hidden: boolean) => {
+  vi.spyOn(document, 'visibilityState', 'get').mockReturnValue(hidden ? 'hidden' : 'visible')
+  document.dispatchEvent(new Event('visibilitychange'))
+}
+const key = (type: string, code: string) => window.dispatchEvent(new KeyboardEvent(type, { code }))
+const steerOf = (c: GameController) => c.current().actors[0].steer
+
+describe('GameController', () => {
+  it('runs 20 ticks a second at any frame rate', async () => {
+    for (const fps of [30, 60, 144]) {
+      const { controller } = make()
+      await controller.start(canvas)
+      raf.run(1, 0)
+      raf.run(fps * 2, 1000 / fps)
+      expect(Math.abs(controller.current().tick - 40)).toBeLessThanOrEqual(1)
+      controller.stop()
+    }
+  })
+  it('skips time after a long stall instead of racing to catch up', async () => {
+    const { controller } = make()
+    await controller.start(canvas)
+    raf.run(1, 0)
+    raf.run(1, 60_000)
+    expect(controller.current().tick).toBe(5)
+  })
+  it('T16 pauses and saves when hidden, and carries on when shown', async () => {
+    const { controller, data } = make()
+    await controller.start(canvas)
+    raf.run(20, 50)
+    setHidden(true)
+    const tick = controller.current().tick
+    expect((data.main as World).tick).toBe(tick)
+    raf.run(50, 50)
+    expect(controller.current().tick).toBe(tick)
+    setHidden(false)
+    raf.run(5, 50)
+    expect(controller.current().tick).toBeGreaterThan(tick)
+    expect(controller.current().tick).toBeLessThanOrEqual(tick + 5)
+  })
+  it('stays paused until every reason to pause has gone', async () => {
+    const { controller } = make()
+    await controller.start(canvas)
+    controller.setPanelOpen(true)
+    setHidden(true)
+    setHidden(false)
+    expect(controller.getState().paused).toBe(true)
+    controller.setPanelOpen(false)
+    expect(controller.getState().paused).toBe(false)
+  })
+  it('T17 rebuilds the view after losing graphics, keeping the game', async () => {
+    const createView = vi.fn(fakeView)
+    const { controller } = make({ createView })
+    await controller.start(canvas)
+    raf.run(20, 50)
+    canvas.dispatchEvent(new Event('webglcontextlost', { cancelable: true }))
+    const tick = controller.current().tick
+    raf.run(20, 50)
+    expect(controller.current().tick).toBe(tick)
+    canvas.dispatchEvent(new Event('webglcontextrestored'))
+    expect(createView).toHaveBeenCalledTimes(2)
+    raf.run(5, 50)
+    expect(controller.current().tick).toBeGreaterThan(tick)
+  })
+  it('says so when the device cannot draw 3D', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const { controller } = make({ createView: () => { throw new Error('no webgl') } })
+    await controller.start(canvas)
+    expect(controller.getState().phase).toBe('noGraphics')
+  })
+  it('T25 stops the player on key up, on losing focus and when a panel opens', async () => {
+    const { controller } = make()
+    await controller.start(canvas)
+    const stops: Array<() => void> = [
+      () => key('keyup', 'ArrowRight'),
+      () => window.dispatchEvent(new Event('blur')),
+      () => controller.setPanelOpen(true),
+    ]
+    for (const stop of stops) {
+      key('keydown', 'ArrowRight')
+      raf.run(3, 50)
+      expect(steerOf(controller)).toEqual({ x: 1000, y: 0 })
+      stop()
+      controller.setPanelOpen(false)
+      raf.run(3, 50)
+      expect(steerOf(controller)).toEqual({ x: 0, y: 0 })
+      key('keyup', 'ArrowRight')
+    }
+  })
+  it('steers by dragging and stops when the touch is cancelled', async () => {
+    const { controller } = make()
+    await controller.start(canvas)
+    const touch = (type: string, x: number, y: number) =>
+      canvas.dispatchEvent(Object.assign(new MouseEvent(type, { clientX: x, clientY: y }), { pointerId: 7 }))
+    touch('pointerdown', 100, 100)
+    touch('pointermove', 103, 100)
+    raf.run(2, 50)
+    expect(steerOf(controller)).toEqual({ x: 0, y: 0 })
+    touch('pointermove', 100, 300)
+    raf.run(2, 50)
+    expect(steerOf(controller)).toEqual({ x: 0, y: 1000 })
+    expect(controller.getState().joystick).toMatchObject({ originX: 100, knobY: 48 })
+    touch('pointercancel', 100, 300)
+    raf.run(2, 50)
+    expect(steerOf(controller)).toEqual({ x: 0, y: 0 })
+    expect(controller.getState().joystick).toBeNull()
+  })
+  it('T13 saves a purchase at once, and reloading keeps it without charging again', async () => {
+    const { controller, data } = make()
+    await controller.start(canvas)
+    controller.setPanelOpen(true)
+    controller.apply({ type: 'buy', upgradeId: 'shoes', level: 0 })
+    controller.apply({ type: 'buy', upgradeId: 'shoes', level: 0 })
+    expect(data.main).toMatchObject({ wallet: 70, levels: { shoes: 1 } })
+    const again = make({}, data.main).controller
+    await again.start(document.createElement('canvas'))
+    expect(again.current()).toMatchObject({ wallet: 70, levels: { shoes: 1 } })
+  })
+  it('T14 a second tab waits, then takes over without losing progress', async () => {
+    const locks = fakeLocks()
+    const memory = memoryStore()
+    const first = make({ locks, store: memory.store }).controller
+    const second = make({ locks, store: memory.store }).controller
+    await first.start(canvas)
+    raf.run(300, 50)
+    await second.start(document.createElement('canvas'))
+    expect(second.getState().phase).toBe('otherTab')
+    second.playHere()
+    await vi.waitFor(() => expect(second.getState().phase).toBe('playing'))
+    await vi.waitFor(() => expect(first.getState().phase).toBe('otherTab'))
+    expect(second.current().tick).toBeGreaterThanOrEqual(200)
+    const saved = (memory.data.main as World).tick
+    first.saveNow()
+    expect((memory.data.main as World).tick).toBe(saved)
+  })
+  it('survives being started, stopped and started again at once, as React does in development', async () => {
+    const { controller } = make()
+    void controller.start(canvas)
+    controller.stop()
+    await controller.start(canvas)
+    expect(controller.getState().phase).toBe('playing')
+  })
+  it('reports goals and can start over', async () => {
+    const world = worldAt(1)
+    const { controller } = make({}, { ...world, counters: { 'visits.done': 1 } })
+    const onGoal = vi.fn()
+    controller.setOnGoal(onGoal)
+    await controller.start(canvas)
+    raf.run(3, 50)
+    expect(onGoal).toHaveBeenCalledExactlyOnceWith('first')
+    controller.replaceWorld(null)
+    expect(controller.current()).toMatchObject({ tick: 0, wallet: 100, goalsDone: [] })
+  })
+})

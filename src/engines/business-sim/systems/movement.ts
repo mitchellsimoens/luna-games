@@ -45,6 +45,7 @@ export function walk(ctx: Ctx, a: Actor): boolean {
     const gap = Math.sqrt(dx * dx + dy * dy)
     if (gap > 0) a.facing = { x: Math.round((dx * TILE) / gap), y: Math.round((dy * TILE) / gap) }
     if (gap <= budget) {
+      if (a.kind === 'player') count(world, 'moved')
       a.pos = target
       a.step = null
       budget -= Math.ceil(gap)

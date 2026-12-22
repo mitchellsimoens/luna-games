@@ -1,0 +1,174 @@
+import { Group, type Mesh } from 'three'
+import { ball, box, cylinder, fuse, type PropBuilder, type SceneKit } from '../../../engines/business-sim'
+
+const CREAM = '#fff4e0'
+const TERRACOTTA = '#c9613f'
+const TERRACOTTA_DARK = '#9c452b'
+const WOOD = '#b98556'
+const STEEL = '#b9c4c9'
+const COCOA = '#6d4230'
+
+/** Parts that never change, drawn as one. */
+const solid = (...parts: Mesh[]) => fuse(parts)
+const group = (...parts: Parameters<Group['add']>) => new Group().add(...parts)
+
+/** Shows up to `parts.length` things, one per item in stock. */
+const showCount = (parts: { visible: boolean }[], count: number) => parts.forEach((p, i) => (p.visible = i < count))
+
+const counter: PropBuilder = ({ w }) => ({
+  object: solid(
+    box(TERRACOTTA, [w * 0.96, 0.6, 0.7]),
+    box(CREAM, [w, 0.08, 0.84], [0, 0.6, 0]),
+    box(COCOA, [0.42, 0.3, 0.3], [w * 0.22, 0.68, 0]),
+    box('#9fd8c5', [0.32, 0.18, 0.04], [w * 0.22, 0.76, -0.16]),
+  ),
+})
+
+const machine: PropBuilder = () => {
+  const beans = [0, 1, 2].map((i) => box('#5b3a29', [0.22, 0.07, 0.22], [-0.2, 1.06 + i * 0.075, -0.1]))
+  const cocoa = [0, 1, 2].map((i) => box('#c07a4b', [0.22, 0.07, 0.22], [0.2, 1.06 + i * 0.075, -0.1]))
+  return {
+    object: group(
+      solid(
+        box(WOOD, [0.96, 0.5, 0.8]),
+        box(STEEL, [0.8, 0.55, 0.56], [0, 0.5, -0.06]),
+        box(TERRACOTTA, [0.82, 0.12, 0.58], [0, 0.94, -0.06]),
+        box('#4b5560', [0.56, 0.26, 0.04], [0, 0.56, 0.23]),
+        cylinder(CREAM, 0.08, 0.13, [0, 0.52, 0.3]),
+      ),
+      ...beans,
+      ...cocoa,
+    ),
+    update({ stock }) {
+      showCount(beans, Math.ceil((stock.coffeeMix ?? 0) / 2))
+      showCount(cocoa, Math.ceil((stock.cocoaMix ?? 0) / 2))
+    },
+  }
+}
+
+const pantry: PropBuilder = ({ w }) => ({
+  object: solid(
+    box(WOOD, [w * 0.96, 1.2, 0.2], [0, 0, -0.35]),
+    ...[0.05, 0.5, 0.95].map((y) => box('#94663f', [w * 0.96, 0.05, 0.7], [0, y, 0])),
+    box('#8b5a3c', [0.4, 0.34, 0.4], [-0.6, 0.1, 0.05]),
+    box('#d9a066', [0.42, 0.3, 0.4], [0.1, 0.1, 0.05]),
+    box(CREAM, [0.4, 0.3, 0.38], [0.62, 0.1, 0.05]),
+    ball('#8b5a3c', 0.19, [-0.5, 0.72, 0.05]),
+    cylinder('#9fd8c5', 0.13, 0.3, [0.05, 0.55, 0.05]),
+    cylinder(TERRACOTTA, 0.13, 0.3, [0.5, 0.55, 0.05]),
+  ),
+})
+
+const pastryCase: PropBuilder = ({ w }) => {
+  const pastries = [-0.7, -0.35, 0, 0.35, 0.7].map((x) => ball('#e0a04f', 0.14, [x, 0.72, 0.08], 0.65))
+  return {
+    object: group(
+      solid(
+        box(TERRACOTTA, [w * 0.96, 0.5, 0.78]),
+        box(CREAM, [w * 0.98, 0.09, 0.82], [0, 0.5, 0]),
+        box(WOOD, [w * 0.96, 0.05, 0.4], [0, 1.0, -0.2]),
+        box(WOOD, [0.05, 0.5, 0.4], [-w * 0.46, 0.55, -0.2]),
+        box(WOOD, [0.05, 0.5, 0.4], [w * 0.46, 0.55, -0.2]),
+      ),
+      ...pastries,
+    ),
+    update: ({ stock }) => showCount(pastries, stock.pastry ?? 0),
+  }
+}
+
+const shelf: PropBuilder = ({ w }) => {
+  const cups = (color: string, z: number) => [-1, -0.35, 0.3, 0.95].map((x) => cylinder(color, 0.09, 0.2, [x, 0.68, z], 0.12))
+  const coffee = cups('#fffdf8', -0.16)
+  const cocoa = cups('#e6b18f', 0.18)
+  return {
+    object: group(solid(box(WOOD, [w * 0.97, 0.6, 0.66]), box(CREAM, [w, 0.08, 0.82], [0, 0.6, 0])), ...coffee, ...cocoa),
+    update({ stock }) {
+      showCount(coffee, stock.coffee ?? 0)
+      showCount(cocoa, stock.cocoa ?? 0)
+    },
+  }
+}
+
+/** A tidy table with flowers, or one with crumbs and a cup left behind. */
+const table: PropBuilder = () => {
+  const flowers = solid(cylinder('#9fd8c5', 0.06, 0.14, [0, 0.58, 0]), ball('#f2788f', 0.09, [0, 0.8, 0]))
+  const mess = solid(
+    cylinder('#fffdf8', 0.09, 0.14, [0.14, 0.58, 0.08]),
+    cylinder('#fffdf8', 0.17, 0.02, [-0.13, 0.58, -0.08]),
+    ball('#c98a4b', 0.04, [-0.05, 0.6, 0.2]),
+    ball('#c98a4b', 0.035, [0.2, 0.6, -0.18]),
+  )
+  mess.visible = false
+  const stool = (x: number) => [cylinder(COCOA, 0.05, 0.26, [x, 0, 0]), cylinder(TERRACOTTA, 0.24, 0.07, [x, 0.26, 0])]
+  return {
+    object: group(
+      solid(cylinder(COCOA, 0.07, 0.5), cylinder(CREAM, 0.42, 0.07, [0, 0.5, 0]), ...stool(-0.98), ...stool(0.98)),
+      flowers,
+      mess,
+    ),
+    update(state) {
+      mess.visible = state.slots.includes('blocked')
+      flowers.visible = !mess.visible
+    },
+  }
+}
+
+const plant: PropBuilder = () => ({
+  object: solid(
+    cylinder(TERRACOTTA, 0.19, 0.34, [0, 0, 0], 0.25),
+    ball('#6c9a5b', 0.3, [0, 0.66, 0], 1.2),
+    ball('#86b573', 0.2, [0.14, 0.9, 0.06]),
+  ),
+})
+const menu: PropBuilder = () => ({
+  object: solid(
+    box(WOOD, [0.72, 1.0, 0.1]),
+    box('#3c4a44', [0.58, 0.8, 0.03], [0, 0.12, 0.06]),
+    ...[0.72, 0.54, 0.36].map((y, i) => box(CREAM, [0.4 - i * 0.07, 0.04, 0.02], [0, y, 0.08])),
+  ),
+})
+const rug: PropBuilder = ({ w, h }) => {
+  const layers = [box(TERRACOTTA_DARK, [w * 0.94, 0.012, h * 0.94]), box('#e6a07f', [w * 0.86, 0.018, h * 0.86])]
+  layers.forEach((l) => (l.castShadow = false))
+  return { object: group(...layers) }
+}
+
+const look = (
+  skin: string,
+  hair: string,
+  top: string,
+  bottom: string,
+  hairStyle: SceneKit['player']['hairStyle'],
+  apron?: string,
+) => ({
+  skin,
+  hair,
+  top,
+  bottom,
+  hairStyle,
+  apron,
+})
+
+export const sceneKit: SceneKit = {
+  background: '#f3dcc0',
+  floor: ['#f8ead2', '#efdcbd'],
+  floorAlt: ['#d8ddd6', '#cbd2ca'],
+  zoneFloor: ['#f8ead2', '#efdcbd'],
+  wall: '#dc8a68',
+  wallTop: '#fffaf0',
+  props: { counter, machine, pantry, case: pastryCase, shelf, table, plant, menu, rug },
+  player: look('#c98a5e', '#2b1c16', '#3f7d6b', COCOA, 'bun', CREAM),
+  staff: [
+    look('#f2c9a5', '#6b3f2a', TERRACOTTA, COCOA, 'cap', CREAM),
+    look('#5f3b28', '#17110f', '#e9b949', COCOA, 'long', CREAM),
+  ],
+  customers: [
+    look('#f2c9a5', '#8a5a34', '#5b7db1', '#39424e', 'short'),
+    look('#8d5a3b', '#1f1714', '#d95d6a', '#39424e', 'bun'),
+    look('#e8b48c', '#d8a04a', '#7d8f69', '#54443a', 'cap'),
+    look('#d79a6c', '#3a2418', '#8d6bb0', '#3f4a5a', 'long'),
+    look('#5f3b28', '#17110f', '#f0b35a', '#4b5a48', 'short'),
+    look('#f2c9a5', '#b9b4ae', '#6ea6a8', '#5a4a5c', 'long'),
+  ],
+  items: { coffeeMix: '#6b4631', cocoaMix: '#c07a4b', pastry: '#e0a04f', coffee: '#fffdf8', cocoa: '#e6b18f' },
+}

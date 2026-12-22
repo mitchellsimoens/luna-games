@@ -1,0 +1,36 @@
+import type { Object3D } from 'three'
+import type { FacilityState } from '../core/types'
+
+export interface PropModel {
+  object: Object3D
+  /** Shows the facility's state, such as mess or low stock. */
+  update?(state: FacilityState): void
+}
+/** Builds a prop centred on its tiles, standing on y = 0. One tile is one unit. */
+export type PropBuilder = (size: { w: number; h: number }) => PropModel
+
+export interface Look {
+  skin: string
+  hair: string
+  top: string
+  bottom: string
+  hairStyle: 'short' | 'long' | 'bun' | 'cap'
+  /** Staff wear an apron so they stand out from customers. */
+  apron?: string
+}
+
+/** Everything a game supplies about how it looks. */
+export interface SceneKit {
+  background: string
+  floor: [string, string]
+  floorAlt: [string, string]
+  zoneFloor: [string, string]
+  wall: string
+  wallTop: string
+  props: Record<string, PropBuilder>
+  player: Look
+  staff: Look[]
+  customers: Look[]
+  /** Colour of each item when carried. */
+  items: Record<string, string>
+}

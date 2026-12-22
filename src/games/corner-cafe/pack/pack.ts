@@ -23,7 +23,7 @@ export const cornerCafeInput: PackInput = {
   schemaVersion: 1,
   title: 'Corner Café',
   words: { customer: 'customer', customers: 'customers' },
-  currency: { label: 'coins', icon: '🪙', initial: 10 },
+  currency: { label: 'coins', icon: '💰', initial: 10 },
   map,
   player: { start: { x: 6, y: 5 }, tilesPerMinute: 180, carry: 3, skills: ['counter', 'make', 'serve', 'stock'] },
   arrivals: { everyTicks: 10 * SECOND, firstTick: 1 * SECOND, maxCustomers: 14 },

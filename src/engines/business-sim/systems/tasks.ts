@@ -105,11 +105,11 @@ export function collect(ctx: Ctx, task: Task, a: Actor): boolean {
   for (const item of Object.keys(a.carry)) if (item !== need.item && isEndless(pack, item)) delete a.carry[item]
   // This task's own promise is about to be kept.
   task.sourceId = null
-  const room = carryLimit(world, pack, a) - carriedTotal(a)
+  const space = carryLimit(world, pack, a) - carriedTotal(a)
   const endless = available(world, pack, sourceId, need.item) === Number.MAX_SAFE_INTEGER
-  const useful = task.item ? freeSpace(world, pack, task.facilityId, task.item) : room
-  const qty = endless ? Math.max(Math.min(room, useful), need.qty) : need.qty - carried(a, need.item)
-  if (qty > room || available(world, pack, sourceId, need.item) < qty) return false
+  const useful = task.item ? freeSpace(world, pack, task.facilityId, task.item) : space
+  const qty = endless ? Math.max(Math.min(space, useful), need.qty) : need.qty - carried(a, need.item)
+  if (qty > space || available(world, pack, sourceId, need.item) < qty) return false
   if (!endless) addTo(facility(world, sourceId).stock, need.item, -qty)
   addTo(a.carry, need.item, qty)
   return true

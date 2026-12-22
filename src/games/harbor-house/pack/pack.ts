@@ -23,7 +23,7 @@ export const harborHouseInput: PackInput = {
   schemaVersion: 1,
   title: 'Harbor House',
   words: { customer: 'guest', customers: 'guests' },
-  currency: { label: 'coins', icon: '🪙', initial: 40 },
+  currency: { label: 'coins', icon: '💰', initial: 40 },
   map,
   player: { start: { x: 9, y: 6 }, tilesPerMinute: 180, carry: 2, skills: ['welcome', 'clean'] },
   arrivals: { everyTicks: 17 * SECOND, firstTick: 1 * SECOND, maxCustomers: 14 },

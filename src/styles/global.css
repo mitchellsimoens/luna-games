@@ -96,3 +96,7 @@ button {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Storage notes over a full-screen game. */
+.game-notice { position: fixed; z-index: 5; inset: auto 0 6rem; display: grid; justify-items: center; pointer-events: none; }
+.game-notice > * { pointer-events: auto; }
