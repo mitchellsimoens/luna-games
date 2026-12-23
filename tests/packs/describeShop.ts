@@ -29,14 +29,18 @@ export function describeEarlySection(input: PackInput, section: string): void {
 
     it('is not needed by a save that has it already: the game loads, plays on and sells what was skipped', () => {
       const rich = wealthy(input)
-      // The shop as it was, when this section could be bought sooner. What it stands in must still be open.
-      const eased = { ...rich, upgrades: rich.upgrades.map((u) => (u.id === section ? { ...u, requires: { upgrades: [], counters: {} } } : u)) }
-      const old = run({ p: eased, ticks: MINUTE, buy: [section] })
-      expect(Object.keys(old.levels)).toEqual([section])
-      expect(smallest.length).toBeGreaterThan(0)
+      const isSection = (id: string) => pack.upgrades.find((u) => u.id === id)!.effects.some((e) => e.kind === 'openZone')
+      // The shop as it was, when this section could be bought sooner. The sections on the way to it must still be open.
+      const onTheWay = smallest.filter(isSection)
+      const had = [...new Set(onTheWay.flatMap((id) => [...neededFor(pack, id), id]))]
+      const skipped = smallest.filter((id) => !had.includes(id))
+      const eased = { ...rich, upgrades: rich.upgrades.map((u) => (u.id === section ? { ...u, requires: { upgrades: onTheWay, counters: {} } } : u)) }
+      const old = run({ p: eased, ticks: MINUTE, buy: [...had, section] })
+      expect(Object.keys(old.levels).sort()).toEqual([...had, section].sort())
+      expect(skipped.length).toBeGreaterThan(0)
       const loaded = parseWorld(JSON.parse(JSON.stringify(old)), rich)
       expect(loaded).toEqual(old)
-      const end = run({ p: rich, from: loaded, ticks: 5 * MINUTE, buy: smallest })
+      const end = run({ p: rich, from: loaded, ticks: 5 * MINUTE, buy: skipped })
       expect(end.zones).toEqual(old.zones)
       expect(Object.keys(end.levels).sort()).toEqual([section, ...smallest].sort())
       expect(count(end, 'visits.done')).toBeGreaterThan(count(old, 'visits.done') + 5)

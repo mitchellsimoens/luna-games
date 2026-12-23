@@ -66,7 +66,7 @@ Luna played both games and liked them. She wants to put sheets down, hire someon
 
 ## 6. New sections
 
-**Hotel: East rooms.** Through the far side of the garden wing: a hall and three bedrooms. The section comes with one room ready; the other two are separate purchases. **(call)**
+**Hotel: East rooms.** Through the far side of the garden wing: a hall and three bedrooms. The section comes with one room ready; the other two are separate purchases. **(call)** It needs a room helper first (added after the final review).
 
 **Hotel: Restaurant (Mitchell).** Through the lobby's right wall, extending down beside and below it. A kitchen with a stove, and four tables. It does not need the garden wing. It does need a room helper, a front desk helper and Quick hands (added after the final review).
 - After checking out, about half the guests want a meal, but only while the restaurant is open and has a free table. Everyone else leaves as they do now.

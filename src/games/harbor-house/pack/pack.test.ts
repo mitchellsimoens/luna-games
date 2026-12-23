@@ -77,8 +77,8 @@ describe('the east rooms', () => {
   const upgrade = (id: string) => pack.upgrades.find((u) => u.id === id)!
   const opens = (id: string) => upgrade(id).effects.flatMap((e) => (e.kind === 'unlockFacility' ? [e.facility] : []))
 
-  it('open through the garden wing with one room ready, and two more to buy', () => {
-    expect(upgrade('east').requires.upgrades).toEqual(['wing'])
+  it('open through the garden wing, once there is a room helper, with one room ready and two more to buy', () => {
+    expect(upgrade('east').requires.upgrades).toEqual(['wing', 'attendant'])
     expect(NEW.filter((id) => opens('east').includes(id))).toEqual(['room6'])
     for (const id of ['room7', 'room8']) {
       expect(upgrade(id).requires.upgrades).toEqual(['east'])

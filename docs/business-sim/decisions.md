@@ -74,6 +74,8 @@ Built on 2026-12-22 from the [sections design](../superpowers/specs/2026-12-22-b
 | Drivers do not lose patience in line, only at the window | Cars cannot pass each other, so a car in the middle has no way out |
 | Cars come on their own clock, on top of people who walk in | Buying the drive-thru must not make the café emptier |
 | The restaurant needs a room helper, a front desk helper and Quick hands, but no other section. The front desk helper needs only Room 3, no longer the garden wing | With nothing but happy guests required, buying it early cut happy guests by more than half. With the two helpers alone they still fell from 105 to 86 in 25 minutes; with Quick hands as well, from 107 to 103 |
+| The East rooms need a room helper as well as the garden wing | With nobody hired, opening them cut happy guests from 51 to 42 and 13.5% were lost. With a room helper happy guests rise from 106 to 109, and 1.3% are lost |
+| The garden wing can still be opened with nobody hired. Accepted | It is already sold that way on the live site. It costs a player who then hires nobody some happy guests, 58 to 51, and 8.0% are lost instead of 4.9%, over the 5% aim. Hiring a room helper brings that down to 0.7% |
 | The bigger dining room needs two more tables, a barista, a cashier and a waitress | It brings twice as many people. With a cashier alone, 41% of customers were lost. With a barista too it was 4%, but anybody who also had both street signs made fewer people happy than before |
 | Somebody who bought a section under the older, easier rules keeps it | Requirements are looked at only when buying |
 | A place added later to an upgrade that a save already owns is open when that save loads | The player could never buy the upgrade again |
@@ -148,7 +150,7 @@ Scripted player, real prices, 30 minutes of game time, 24 seeds for each buying 
 | --- | --- | --- | --- | --- | --- |
 | Sample order | 5.3 | 11.7 | 15.2 | 20.6 | 0% and 0% |
 | Sections first | 2.9 | 8.4 | 10.5 | 19.6 | 0% and 0% |
-| Sections first, last one first | 2.9 | 9.9 | 5.5 | 19.4 | 0% and 0% |
+| Sections first, last one first | 2.9 | 10.0 | 6.3 | 19.4 | 0% and 0% |
 | Sections last | 14.9 | 17.3 | 19.4 | 24.5 | 0% and 0% |
 
 | Corner Café | Bigger dining room | Drive-thru | Everything bought | Customers lost, median and 90th percentile |
@@ -158,17 +160,17 @@ Scripted player, real prices, 30 minutes of game time, 24 seeds for each buying 
 | Sections first, last one first | 14.3 | 9.2 | 19.4 | 0% and 0.3% |
 | Sections last | 18.1 | 19.8 | 19.8 | 0% and 0.3% |
 
-**Opening sections before hiring misses the aim of losing fewer than 5%.** The restaurant, the bigger dining room and the drive-thru therefore need helpers first. The garden wing and the East rooms do not, so a player can still do it there. The orders above hide this, because they go on to hire. Below, the player buys the list and then nothing more: 25 minutes, 24 seeds, averages.
+**Opening sections before hiring misses the aim of losing fewer than 5%.** Every section therefore needs helpers first, except the garden wing, where this is accepted. The orders above hide it, because they go on to hire. Below, the player buys the list and then nothing more: 25 minutes, 24 seeds, averages.
 
 | Bought | Happy, without and with the last one | Lost, without and with |
 | --- | --- | --- |
 | Room 3, then the garden wing | 58 and 51 | 4.9% and 8.0% |
-| Room 3 and the garden wing, then the East rooms | 51 and 42 | 8.0% and 13.5% |
+| What the East rooms need, then the East rooms | 106 and 109 | 0.7% and 1.3% |
 | What the restaurant needs, then the restaurant | 107 and 103 | 0% and 0% |
 | What the dining room needs, then the dining room | 130 and 225 | 2.7% and 1.6% |
 | What the drive-thru needs, then the drive-thru | 146 and 156 | 0.1% and 0.1% |
 
-`tests/packs/describeShop.ts` checks the last three. It works out what each one needs from `requires`, so it follows a change to the rules.
+`tests/packs/describeShop.ts` checks all but the first. It works out what each one needs from `requires`, so it follows a change to the rules.
 
 Most draw calls in one frame, café full with everything open, 1440 x 900, production build: 127. The limit is 200, and a browser test checks it.
 

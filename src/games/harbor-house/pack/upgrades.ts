@@ -51,7 +51,8 @@ export const upgrades: PackInput['upgrades'] = [
   },
   {
     id: 'east', label: 'East rooms', description: 'A new hall past the garden wing, with Room 6 ready to use.', icon: '🌅',
-    costs: [420], requires: { upgrades: ['wing'] },
+    // More guests come. With nobody hired, one in seven would give up.
+    costs: [420], requires: { upgrades: ['wing', 'attendant'] },
     effects: [
       { kind: 'openZone', zone: 'east' },
       { kind: 'unlockFacility', facility: 'room6' },
