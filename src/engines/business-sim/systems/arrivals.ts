@@ -4,6 +4,7 @@ import { distanceSquared, tileCentre } from '../core/grid'
 import { randomInt, weightedIndex } from '../core/rng'
 import { TILE, type Actor, type Visit, type World } from '../core/types'
 import { laneOf, newId, type Ctx } from './context'
+import { rushArrivals } from './rush'
 import { statBonus } from './stats'
 import { enterStage } from './visits'
 
@@ -28,7 +29,8 @@ const startIsTaken = (world: World, pack: Pack, { lane }: ArchetypeDef): boolean
 
 /** Between 75% and 125% of the usual gap. */
 function nextGap(world: World, pack: Pack, everyTicks: number): number {
-  const every = Math.floor((everyTicks * 100) / (100 + statBonus(world, pack, 'arrivals')))
+  const bonus = statBonus(world, pack, 'arrivals') + rushArrivals(world, pack)
+  const every = Math.floor((everyTicks * 100) / (100 + bonus))
   return Math.max(1, Math.floor((every * (75 + randomInt(world, 51))) / 100))
 }
 

@@ -12,3 +12,4 @@ export { currentGoal, currentTip, quote, upgradeGroup, type Quote } from './syst
 export { goalNow, type GoalNow } from './systems/endless'
 export { nextCommands, type Policy } from './systems/policy'
 export { soak } from './systems/soak'
+export { rushNow, type RushNow } from './systems/rush'

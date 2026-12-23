@@ -8,6 +8,7 @@ import { GameController } from './controller'
 import type { CloseUps } from './closeUp'
 import { Panel } from './Panel'
 import { JobsPanel, PausePanel, TeamPanel, UpgradesPanel } from './panels'
+import { RushBanner } from './RushBanner'
 import type { SaveStore } from './saveSession'
 import './business-game.css'
 
@@ -101,6 +102,7 @@ export function BusinessGame(props: BusinessGameProps) {
             <span aria-hidden="true">Ⅱ</span>
           </button>
         </header>
+        <div className="biz-stack">
         <div className="biz-goal">
           {goal ? (
             <>
@@ -120,10 +122,12 @@ export function BusinessGame(props: BusinessGameProps) {
           )}
         </div>
         {tip && phase === 'playing' && <p className="biz-tip" role="status">💡 {tip.text}</p>}
+        <RushBanner world={world} pack={pack} />
         <div className="biz-toasts" role="log" aria-label="News">
           {state.toasts.map((t) => (
             <p key={t.id} className="biz-toast"><span aria-hidden="true">{t.icon}</span> {t.text}</p>
           ))}
+        </div>
         </div>
         {state.joystick && (
           <div className="biz-stick" aria-hidden="true" style={{ translate: `${state.joystick.originX}px ${state.joystick.originY}px` }}>

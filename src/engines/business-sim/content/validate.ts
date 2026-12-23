@@ -16,7 +16,7 @@ export class PackError extends Error {
   }
 }
 
-const COUNTERS = ['visits.done', 'visits.happy', 'visits.lost', 'visits.leftEarly', 'earned', 'hired', 'bought', 'moved', 'putBack']
+const COUNTERS = ['visits.done', 'visits.happy', 'visits.lost', 'visits.leftEarly', 'earned', 'hired', 'bought', 'moved', 'putBack', 'rushes', 'rushes.clean', 'tips']
 
 /** Parses and checks a pack. Throws PackError listing every problem found. */
 export function loadPack(raw: unknown): Pack {
@@ -113,7 +113,12 @@ function badReferences(pack: Pack): string[] {
     ...pack.upgrades.map((u) => `buy.${u.id}`),
   ])
   out.push(...badEndless(pack, counters))
+  need(
+    !pack.rush || pack.rush.warnTicks < pack.rush.everyTicks,
+    'the rush warns no sooner than it starts: "warnTicks" must be less than "everyTicks"',
+  )
   const counterUse = [
+    ...Object.entries(pack.rush?.after ?? {}).map(([c, n]) => ['the rush', c, n] as const),
     ...pack.goals.map((g) => [`goal "${g.id}"`, g.counter, g.target] as const),
     ...pack.tips.map((t) => [`tip "${t.id}"`, t.counter, t.until] as const),
     ...pack.upgrades.flatMap((u) =>

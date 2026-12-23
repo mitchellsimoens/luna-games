@@ -7,6 +7,7 @@ import { buy, updateGoals } from './economy'
 import { updateEndless } from './endless'
 import { checkInvariants } from './invariants'
 import { addMissingContent, createWorld, dropLostMarks, moveOutOfWalls } from './setup'
+import { updateRush } from './rush'
 import { updatePlayer, updateWorkers } from './staff'
 import { blockedFor, claim, openRestocks } from './tasks'
 import { updateVisits } from './visits'
@@ -77,6 +78,7 @@ function tick(ctx: Ctx, commands: readonly Command[]): void {
     const reason = apply(ctx, command)
     ctx.events.push(reason ? { type: 'command', ok: false, command, reason } : { type: 'command', ok: true, command })
   }
+  updateRush(ctx)
   spawnCustomers(ctx)
   updateVisits(ctx)
   openRestocks(ctx)
