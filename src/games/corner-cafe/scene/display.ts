@@ -63,7 +63,8 @@ const cupcake: Front = (w, main, cream) => [
 const gingerbread: Front = (w, main, icing) => [
   box(main, [w * 0.94, 0.56, 0.64]),
   box(icing, [w * 0.96, 0.05, 0.7]),
-  ...Array.from({ length: 11 }, (_, i) => ball(icing, 0.065, [((i + 0.5) / 11 - 0.5) * w * 0.94, 0.55 - (i % 2) * 0.03, 0.32])),
+  // Icing piped along the front edge of the top.
+  ...Array.from({ length: 11 }, (_, i) => ball(icing, 0.075, [((i + 0.5) / 11 - 0.5) * w * 0.94, 0.63 - (i % 2) * 0.05, 0.36])),
   ...[-0.8, -0.45, 0.45, 0.8].map((x, i) => ball(['#e0453c', '#6fb98f', '#ffd23f', '#f48fb1'][i], 0.065, [x * (w / 2) * 0.9, 0.13, 0.33], 0.9)),
   ...ends(w, (x, s) => [
     ...[0, 1, 2, 3, 4].map((i) => cylinder(i % 2 ? icing : '#e0453c', 0.05, 0.1, [x, 0.65 + i * 0.1, 0])),
@@ -75,6 +76,13 @@ const gingerbread: Front = (w, main, icing) => [
 
 const fronts: Record<string, Front> = { classic, candy, cupcake, gingerbread }
 
+/** The top is most of what the camera sees of it. */
+const tops: Record<string, (main: string, trim: string) => string> = {
+  classic: (_main, trim) => trim,
+  candy: (main) => main,
+  gingerbread: (main) => main,
+}
+
 /** Both sides have glass, so a customer may stand on either. */
 export const bakeryCounter: PropBuilder = ({ w }, paint) => {
   const { id, main, trim } = chosen(paint, TERRACOTTA, CREAM)
@@ -82,7 +90,7 @@ export const bakeryCounter: PropBuilder = ({ w }, paint) => {
     object: solid(
       ...(fronts[id] ?? classic)(w, main, trim),
       ...SIDES.flatMap((side) => window(w, side)),
-      box(id === 'classic' ? trim : CREAM, [w * 0.98, 0.09, 0.72], [0, 0.56, 0]),
+      box(tops[id]?.(main, trim) ?? CREAM, [w * 0.98, 0.09, 0.72], [0, 0.56, 0]),
       ...parcel(-0.38, 0.65, 0),
       // The bell: ring for your box.
       cylinder(COCOA, 0.15, 0.025, [0.46, 0.65, 0]),

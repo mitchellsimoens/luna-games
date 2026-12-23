@@ -20,11 +20,11 @@ const prize = (id: string, label: string, goal: string, bonus: number, main: str
 const tables: Part = {
   id: 'tables', label: 'Tables', paints: 'prop', props: ['table'],
   options: [
-    free('classic', 'Café table', '#c9613f', '#fff4e0'),
+    free('classic', 'Classic', '#c9613f', '#fff4e0'),
     free('picnic', 'Picnic', '#e0453c', '#c99257'),
     free('tea', 'Tea party', '#f59ab5', '#8fd0c0'),
     prize('toadstool', 'Toadstools', 'happy20', 7, '#e0453c', '#f6e7c8'),
-    buy('booth', 'Diner booth', 150, 7, '#d8434f', '#8fd8d2'),
+    buy('booth', 'Booth', 150, 7, '#d8434f', '#8fd8d2'),
     prize('cupcake', 'Cupcake', 'happy50', 7, '#f48fb1', '#b9794a'),
   ],
 }
