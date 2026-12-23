@@ -2,6 +2,7 @@ import type { Pack } from '../content/schema'
 import { hashState } from '../core/hash'
 import type { Command, RejectReason, SimEvent, World } from '../core/types'
 import { spawnCustomers } from './arrivals'
+import { restoreMoney } from './cash'
 import { createNav, findTask, player, type Ctx } from './context'
 import { buy, updateGoals } from './economy'
 import { updateEndless } from './endless'
@@ -38,7 +39,7 @@ export class SaveError extends Error {
 export function parseWorld(raw: unknown, pack: Pack): World {
   const parsed = worldSchema.safeParse(raw)
   if (!parsed.success) throw new SaveError(parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`))
-  const world = moveOutOfWalls(addMissingContent(dropLostMarks(parsed.data), pack), pack)
+  const world = restoreMoney(moveOutOfWalls(addMissingContent(dropLostMarks(parsed.data), pack), pack), pack)
   const problems = checkInvariants(world, pack)
   if (problems.length > 0) throw new SaveError(problems)
   return world

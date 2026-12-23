@@ -10,7 +10,7 @@ const LEASE_TICKS = 60 * TICKS_PER_SECOND
 type NewTask = Pick<Task, 'key' | 'defId' | 'facilityId'> & Partial<Pick<Task, 'slotIndex' | 'visitId' | 'item'>>
 
 /** Adds a job unless the same one is already open. Returns the open job either way. */
-export function openTask(ctx: Ctx, input: NewTask): Task {
+export function openTask(ctx: Pick<Ctx, 'world'>, input: NewTask): Task {
   const { world } = ctx
   const existing = world.tasks.find((t) => t.key === input.key)
   if (existing) return existing

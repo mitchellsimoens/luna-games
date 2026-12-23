@@ -1,5 +1,6 @@
 import type { Pack } from '../content/schema'
 import type { Command, World } from '../core/types'
+import { moneyOrder } from './cash'
 import { findTask, player, taskDef } from './context'
 import { quote } from './economy'
 import { blockedFor } from './tasks'
@@ -32,6 +33,7 @@ export function nextCommands(world: World, pack: Pack, policy: Policy): Command[
   const open = world.tasks
     .filter((t) => !t.ownerId && !blockedFor(world, pack, t, me))
     .sort((a, b) => taskDef(pack, b.defId).priority - taskDef(pack, a.defId).priority || a.createdTick - b.createdTick)
-  if (open[0]) out.push({ type: 'goToTask', taskId: open[0].id })
+  const [next] = moneyOrder(world, open, q?.cost ?? null)
+  if (next) out.push({ type: 'goToTask', taskId: next.id })
   return out
 }

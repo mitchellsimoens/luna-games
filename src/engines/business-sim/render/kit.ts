@@ -26,6 +26,14 @@ export interface VehicleLook {
   trim: string
 }
 
+/** Colours of money left lying about. */
+export interface MoneyLook {
+  note: string
+  /** The paper band around a bundle of notes. */
+  band: string
+  coin: string
+}
+
 /** Everything a game supplies about how it looks. */
 export interface SceneKit {
   background: string
@@ -48,4 +56,6 @@ export interface SceneKit {
   vehicles?: VehicleLook[]
   /** Colour of each item when carried. */
   items: Record<string, string>
+  /** Green notes and gold coins when missing. */
+  money?: MoneyLook
 }

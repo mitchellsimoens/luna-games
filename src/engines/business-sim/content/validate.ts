@@ -1,5 +1,6 @@
 import { distanceSquared, tileCentre } from '../core/grid'
 import { REACH } from '../core/types'
+import { badCash } from './cashChecks'
 import { badEndless } from './endlessChecks'
 import { badJourneys } from './journeyChecks'
 import { badDrives, badLaneUse } from './laneChecks'
@@ -31,6 +32,7 @@ export function loadPack(raw: unknown): Pack {
     ...pack.archetypes.flatMap((a) => badJourneys(pack, a)),
     ...badLaneUse(pack),
     ...badOrders(pack),
+    ...badCash(pack),
     ...badUnlocks(pack),
     ...badPlans(pack),
   ]
