@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
+import { neededFor } from '../../../../scripts/orders'
 import { count, run } from '../../../../tests/packs/run'
 import { standAside } from '../../../../tests/packs/standAside'
 import { saveFile, type SavedGame } from '../../../../tests/saves/files'
@@ -26,12 +27,12 @@ const isEating = (p: Pack, v: World['visits'][number]) => v.status === 'active' 
 const tables = (w: World) => w.facilities.filter((f) => TABLES.includes(f.id)).flatMap((f) => f.slots)
 const mealPay = (events: SimEvent[]) => events.filter((e) => e.type === 'paid' && /:eat-/.test(e.id))
 
-/** The hotel with money to spend, and nothing to earn before it may be. `everyoneEats` leaves out the choice to go home while there is a table. */
+/** The hotel with money to spend, and a restaurant that needs nothing else first. `everyoneEats` leaves out the choice to go home while there is a table. */
 function hotel({ everyoneEats = false, gap = 17 * TICKS_PER_SECOND } = {}): Pack {
   const input = structuredClone(harborHouseInput) as PackInput
   input.currency.initial = 5000
   input.arrivals.everyTicks = gap
-  input.upgrades = input.upgrades!.map((u) => ({ ...u, requires: { ...u.requires, counters: {} } }))
+  input.upgrades = input.upgrades!.map((u) => ({ ...u, requires: u.id === 'restaurant' ? {} : { ...u.requires, counters: {} } }))
   if (everyoneEats)
     for (const s of input.archetypes.flatMap((a) => a.stages))
       if (s.kind === 'choose') s.options = s.options.map((o) => (o.whileFree ? { ...o, weight: 1_000_000 } : o))
@@ -42,8 +43,10 @@ describe('the restaurant', () => {
   const upgrade = (id: string) => pack.upgrades.find((u) => u.id === id)!
 
   it('is a section of its own off the lobby, sold with everything a meal needs', () => {
-    const { requires, effects } = upgrade('restaurant')
-    expect(requires.upgrades).toEqual([])
+    const { effects } = upgrade('restaurant')
+    // It does not need the garden wing, or any other section.
+    const opensSection = (id: string) => upgrade(id).effects.some((e) => e.kind === 'openZone')
+    expect(neededFor(pack, 'restaurant').filter(opensSection)).toEqual([])
     expect(effects).toContainEqual({ kind: 'openZone', zone: 'restaurant' })
     const opened = effects.flatMap((e) => (e.kind === 'unlockFacility' ? [e.facility] : []))
     expect(opened.sort()).toEqual([...TABLES, 'pass', 'stove'].sort())

@@ -34,7 +34,9 @@ export const upgrades: PackInput['upgrades'] = [
   },
   {
     id: 'dining', label: 'Bigger dining room', description: 'A whole new room with four more tables. Many more people stop by.', icon: '🍰',
-    costs: [380], requires: { upgrades: ['tables'] },
+    // Twice as many people come. One of each helper, as for the drive-thru: with a cashier alone, two in five
+    // customers give up, and with no waitress a player who also has the street signs does worse than before.
+    costs: [380], requires: { upgrades: ['tables', 'barista', 'cashier', 'server'] },
     effects: [
       { kind: 'openZone', zone: 'dining' },
       ...['table5', 'table6', 'table7', 'table8'].map((facility) => ({ kind: 'unlockFacility' as const, facility })),

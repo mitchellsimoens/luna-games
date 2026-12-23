@@ -16,12 +16,14 @@ const open = (page: Page, game: Game, world: World) => openSaved(page, game, sto
 const paidBy = (w: World, visitId: string, reason: string) =>
   w.ledger.filter((e) => e.id.startsWith(`pay:${visitId}:`) && e.reason === reason)
 
-test.beforeEach(() => test.setTimeout(120_000))
+const TEST_TIME = 120_000
+test.beforeEach(() => test.setTimeout(TEST_TIME))
 
 test('stopping at the hamper puts the extra sheets back', async ({ page }) => {
   await open(page, hotel, hotelWithSpareSheets())
   expect(playerOf(await look(page, hotel)).carry, 'before walking to the hamper').toEqual({ linen: 2 })
-  const told = expect(page.getByText('You put back: clean sheets')).toBeAttached({ timeout: 30_000 })
+  // Starts before the walk so the message cannot come and go unseen. The walk may take as long as the test has.
+  const told = expect(page.getByText('You put back: clean sheets')).toBeAttached({ timeout: TEST_TIME })
   await walkTo(page, hotel, hotel.pack.facilities.find((f) => f.id === 'hamper')!.work)
   await told
   const after = await look(page, hotel)
@@ -86,14 +88,16 @@ test('the drive-thru is bought, and a car is served at the window and drives off
   expect(count(gone, 'visits.done.driver')).toBeGreaterThanOrEqual(1)
 })
 
-/** What each recorded save can buy next, and a tile inside it. */
+/** The section each recorded save can open next, what it must get first, and a tile inside it. */
 const GROWN = [
-  { game: hotel, label: 'Restaurant', section: 'restaurant', inside: { x: 10, y: 9 } },
-  { game: cafe, label: 'Bigger dining room', section: 'dining', inside: { x: 14, y: 8 } },
-] as const
+  { game: hotel, first: [], label: 'Restaurant', section: 'restaurant', inside: { x: 10, y: 9 } },
+  { game: cafe, first: ['Hire a cashier'], label: 'Bigger dining room', section: 'dining', inside: { x: 14, y: 8 } },
+]
 
-for (const { game, label, section, inside } of GROWN)
+for (const { game, first, label, section, inside } of GROWN)
   test(`${game.title}: a save from the live game opens with everything in it, and can grow`, async ({ page }) => {
+    // The café has to earn the last coins for its dining room.
+    test.setTimeout(TEST_TIME * 2)
     const { world: saved } = JSON.parse(readFileSync(saveFile(game.id, 't16800'), 'utf8')) as SavedGame
     await open(page, game, saved)
     const opened = await look(page, game)
@@ -107,10 +111,9 @@ for (const { game, label, section, inside } of GROWN)
     for (const [counter, n] of Object.entries(saved.counters)) expect(count(opened, counter), counter).toBeGreaterThanOrEqual(n)
     for (const a of saved.actors.filter((x) => x.kind === 'worker')) expect(opened.actors).toContainEqual(expect.objectContaining({ id: a.id, role: a.role }))
 
+    for (const helper of first) await buy(page, helper)
     const price = game.pack.upgrades.find((u) => u.label === label)!.costs[0]
-    // Nobody else takes orders in the café's save. The player goes on by themselves once at the counter.
-    if (opened.wallet < price) await walkTo(page, game, game.pack.facilities.find((f) => f.id === 'counter')!.work)
-    await savedUntil(page, game, `${price} coins`, (w) => w.wallet >= price, 80_000)
+    await savedUntil(page, game, `${price} coins`, (w) => w.wallet >= price, TEST_TIME)
     await buy(page, label)
     const now = await walkTo(page, game, inside)
     expect(now.zones).toEqual([...saved.zones, section])
@@ -142,12 +145,24 @@ const mostDrawCalls = (page: Page, frames: number) =>
     return most
   }, frames)
 
+/** The full café is really on the screen, not a new one. One or two people may have left since. */
+function expectBusy(now: World, saved: World): void {
+  expect(now.tick).toBeGreaterThanOrEqual(saved.tick)
+  expect(now.levels, 'everything is bought').toEqual(Object.fromEntries(cafe.pack.upgrades.map((u) => [u.id, u.costs.length])))
+  expect([...now.zones].sort(), 'every section is open').toEqual(cafe.pack.map.sections.map((s) => s.id).sort())
+  const cars = now.visits.filter((v) => v.archetype === 'driver').length
+  expect(cars, 'cars').toBeGreaterThanOrEqual(3)
+  expect(now.visits.length - cars, 'people').toBeGreaterThanOrEqual(10)
+}
+
 for (const [place, tile] of [['counter', { x: 6, y: 3 }], ['dining room', { x: 16, y: 8 }], ['drive-thru', { x: 17, y: 3 }]] as const)
   test(`the full café with everything open draws in under 200 calls, seen from the ${place}`, async ({ page }, testInfo) => {
     test.skip(!onlyChromium(testInfo), 'The number of draw calls does not depend on the browser; the widest view has the most.')
     await page.setViewportSize({ width: 1440, height: 900 })
     await countDrawCalls(page)
-    await open(page, cafe, busyCafe(tile))
+    const saved = busyCafe(tile)
+    await open(page, cafe, saved)
+    expectBusy(await look(page, cafe), saved)
     const most = await mostDrawCalls(page, 150)
     testInfo.annotations.push({ type: 'draw calls', description: String(most) })
     await page.screenshot({ path: testInfo.outputPath('busy.png') })

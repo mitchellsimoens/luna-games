@@ -41,7 +41,7 @@ export const upgrades: PackInput['upgrades'] = [
   },
   {
     id: 'host', label: 'Hire a front desk helper', description: 'Checks guests in for you.', icon: '🛎️',
-    costs: [260], requires: { upgrades: ['wing'] },
+    costs: [260], requires: { upgrades: ['room3'] },
     effects: [{ kind: 'hire', role: 'host', at: { x: 5, y: 6 } }],
   },
   {
@@ -70,7 +70,9 @@ export const upgrades: PackInput['upgrades'] = [
   },
   {
     id: 'restaurant', label: 'Restaurant', description: 'Guests can stay for spaghetti or pancakes before they go home.', icon: '🍽️',
-    costs: [360], requires: { counters: { 'visits.happy': 10 } },
+    // Meals are a lot of walking on top of the rooms. A player without these three loses happy guests to them:
+    // one in five with the helpers alone, and two in five with no room helper.
+    costs: [360], requires: { upgrades: ['attendant', 'host', 'training'], counters: { 'visits.happy': 10 } },
     effects: [
       { kind: 'openZone', zone: 'restaurant' },
       ...restaurantPlaces.map((f) => ({ kind: 'unlockFacility' as const, facility: f.id })),

@@ -1,4 +1,5 @@
 import { expect } from '@playwright/test'
+import { neededFor } from '../../scripts/orders'
 import { count, run } from '../packs/run'
 import { placePlayer } from '../packs/standAside'
 import { soak, TICKS_PER_SECOND, type Tile, type World } from '../../src/engines/business-sim/headless'
@@ -52,8 +53,9 @@ export const isEating = (w: World, visitId: string) => stageOf(w, visitId)?.kind
 export function hotelWithHungryGuest() {
   const order = (w: World) => w.tasks.find((t) => t.defId.startsWith('cook-') && !t.ownerId)
   const start = soak(hotel.pack, { seed: 3, ticks: 4800, policy: { shoppingList: ['room3', 'attendant'], works: true } })
+  const first = neededFor(hotel.pack, 'restaurant').filter((id) => !start.levels[id])
   const world = run({
-    p: hotel.pack, from: { ...start, wallet: 1000 }, ticks: 10 * MINUTE, buy: ['restaurant'], until: (w) => order(w) !== undefined,
+    p: hotel.pack, from: { ...start, wallet: 2000 }, ticks: 10 * MINUTE, buy: [...first, 'restaurant'], until: (w) => order(w) !== undefined,
   })
   expect(world.zones, 'open sections in the prepared save').toEqual(['restaurant'])
   const task = order(world)
