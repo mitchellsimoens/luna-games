@@ -2,8 +2,8 @@
  * The pack as it is for the layouts a game has chosen: the same, with some facilities moved. Everything
  * that needs to know where something stands looks it up here.
  */
-import type { Counts } from '../core/types'
-import type { DecorSpot, FacilityDef, Pack } from './schema'
+import type { Counts, World } from '../core/types'
+import type { DecorPart, DecorSpot, FacilityDef, Pack } from './schema'
 
 export const layoutKey = (spotId: string): string => `layout.${spotId}`
 
@@ -42,4 +42,15 @@ export function effectivePack(pack: Pack, counters: Counts): Pack {
     origins.set(moved, base)
   }
   return moved
+}
+
+export const styleKey = (spotId: string, partId: string): string => `style.${spotId}.${partId}`
+
+export const partOf = (pack: Pack, partId: string): DecorPart | undefined => pack.decorating?.parts.find((p) => p.id === partId)
+export const spotOf = (pack: Pack, spotId: string): DecorSpot | undefined => pack.decorating?.spots.find((s) => s.id === spotId)
+
+/** The option in use. A saved number that no longer exists counts as the first. */
+export function styleOf(world: World, spot: DecorSpot, partId: string, pack: Pack): number {
+  const n = world.counters[styleKey(spot.id, partId)] ?? 0
+  return n < (partOf(pack, partId)?.options.length ?? 0) ? n : 0
 }

@@ -1,4 +1,5 @@
 import { Group, Mesh, MeshBasicMaterial, PlaneGeometry, type Scene, type Sprite } from 'three'
+import { effectivePack } from '../content/layouts'
 import type { Pack } from '../content/schema'
 import { isScored } from '../core/scored'
 import { TILE, type Actor, type Task, type Visit, type World } from '../core/types'
@@ -28,7 +29,7 @@ export class ActorLayer {
   private readonly back = new MeshBasicMaterial({ color: '#3b3347', depthTest: false, transparent: true, opacity: 0.8 })
   private readonly front = new MeshBasicMaterial({ color: '#5fd38a', depthTest: false, transparent: true })
   private readonly scene: Scene
-  private readonly pack: Pack
+  private pack: Pack
   private readonly kit: SceneKit
   private readonly icons: IconSet
 
@@ -40,6 +41,8 @@ export class ActorLayer {
   }
 
   draw(before: World, now: World, alpha: number, seconds: number): void {
+    // People face and lie on furniture, which a layout may have moved.
+    this.pack = effectivePack(this.pack, now.counters)
     const earlier = new Map(before.actors.map((a) => [a.id, a]))
     const visits = new Map(now.visits.map((v) => [v.actorId, v]))
     const alive = new Set<string>()
@@ -139,12 +142,14 @@ export class ActorLayer {
       const cx = look.at.x + look.size.w / 2
       const cz = look.at.y + look.size.h / 2
       if (pose === 'lie') {
-        o.position.set(cx, 0, look.at.y + look.size.h - 0.35)
-        toward = 0
+        // Head to the north, or to the west on furniture turned sideways.
+        const sideways = look.size.w > look.size.h
+        o.position.set(sideways ? look.at.x + look.size.w - 0.35 : cx, 0, sideways ? cz : look.at.y + look.size.h - 0.35)
+        toward = sideways ? Math.PI / 2 : 0
       } else toward = Math.atan2(cx - x, cz - z)
     }
     const turn = Math.atan2(Math.sin(toward - f.angle), Math.cos(toward - f.angle))
-    f.angle = pose === 'lie' ? 0 : f.angle + turn * Math.min(1, seconds * 12)
+    f.angle = pose === 'lie' ? toward : f.angle + turn * Math.min(1, seconds * 12)
     o.rotation.y = f.angle
     // Signs stay flat to the camera while the body turns under them.
     f.bar.rotation.set(-0.9, -f.angle, 0, 'YXZ')

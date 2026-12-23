@@ -16,6 +16,7 @@ import { sameTile } from '../core/grid'
 import type { Tile } from '../core/types'
 import type { Growth } from './growth'
 import type { SceneKit } from './kit'
+import { mostFaces, NO_SURFACES, type Surfaces, type WallFace } from './restyle'
 
 const WALL_HEIGHT = 0.62
 /** The ground lies a small step below the floor. */
@@ -25,6 +26,7 @@ const DEPTH = 1
 /** Ground shown around the map, more than any screen can reach. */
 const AROUND = 60
 const DOOR_BOXES = 6
+const FACE_BOXES = 3
 const LANE_COLOR = '#8d8a96'
 
 type Triple = [number, number, number]
@@ -38,7 +40,7 @@ interface Box {
 export interface Stage {
   object: Group
   /** Closed sections are plain ground; new ones rise out of it. */
-  draw(open: readonly string[], growth: Growth): void
+  draw(open: readonly string[], growth: Growth, chosen?: Surfaces): void
   dispose(): void
 }
 
@@ -63,6 +65,23 @@ const wallBoxes = (t: Tile, y: number, c: Palette): Box[] => [
   { at: [t.x + 0.5, y + WALL_HEIGHT / 2, t.y + 0.5], size: [1, WALL_HEIGHT, 1], color: c.wall },
   { at: [t.x + 0.5, y + WALL_HEIGHT + 0.035, t.y + 0.5], size: [1.04, 0.07, 1.04], color: c.wallTop },
 ]
+
+/** The chosen colour on the inner side of a wall: a face, a stripe along it and a rim on top. */
+function faceBoxes({ tile, side, colors }: WallFace, y: number): Box[] {
+  const main = new Color(colors[0])
+  const trim = colors[1] ? new Color(colors[1]) : main.clone().multiplyScalar(0.8)
+  /** `into` is how far from the edge of the floor tile, inward being positive. */
+  const along = (into: number, height: number, tall: number, deep: number, color: Color): Box => ({
+    at: [tile.x + 0.5 + side.x * (0.5 - into), y + height, tile.y + 0.5 + side.y * (0.5 - into)],
+    size: side.x === 0 ? [1, tall, deep] : [deep, tall, 1],
+    color,
+  })
+  return [
+    along(0.02, WALL_HEIGHT / 2, WALL_HEIGHT, 0.05, main),
+    along(0.05, WALL_HEIGHT * 0.62, 0.09, 0.03, trim),
+    along(-0.08, WALL_HEIGHT + 0.09, 0.05, 0.2, main),
+  ]
+}
 
 /** A shut door leaf, thinner than the wall it stands in. `mate` is the other half of a double door. */
 function doorBoxes(t: Tile, y: number, along: 'x' | 'y', mate: Tile | undefined, c: Palette): Box[] {
@@ -105,7 +124,7 @@ function write(mesh: InstancedMesh, boxes: readonly Box[]): void {
 }
 
 /** Works out every box of the building as it looks now. */
-function layOut(pack: Pack, open: readonly string[], growth: Growth, c: Palette): { floors: Box[]; walls: Box[] } {
+function layOut(pack: Pack, open: readonly string[], growth: Growth, c: Palette, chosen: Surfaces): { floors: Box[]; walls: Box[] } {
   const tiles = planTiles(pack)
   const passages = openDoors(pack, open)
   const shut = closedDoors(pack, open)
@@ -123,7 +142,9 @@ function layOut(pack: Pack, open: readonly string[], growth: Growth, c: Palette)
     }
     const y = (rise - 1) * DEPTH
     const isWall = t.char === '#' && !has(passages, t)
-    floors.push({ at: [t.x + 0.5, y - 0.5, t.y + 0.5], size: [1, 1, 1], color: floorPaint(t, isWall, c)[tint] })
+    const picked = chosen.floors.get(`${t.x},${t.y}`)
+    const color = picked ? new Color(picked[tint] ?? picked[0]) : floorPaint(t, isWall, c)[tint]
+    floors.push({ at: [t.x + 0.5, y - 0.5, t.y + 0.5], size: [1, 1, 1], color })
     if (!isWall) continue
     if (!has(shut, t)) walls.push(...wallBoxes(t, y, c))
     else {
@@ -131,6 +152,12 @@ function layOut(pack: Pack, open: readonly string[], growth: Growth, c: Palette)
       const mate = shut.find((d) => Math.abs(d.x - t.x) + Math.abs(d.y - t.y) === 1)
       walls.push(...doorBoxes(t, y, along, mate, c))
     }
+  }
+  // Inner faces go in with the walls, so they cost no draw call of their own.
+  for (const face of chosen.walls) {
+    const t = tiles.find((x) => x.x === face.tile.x && x.y === face.tile.y)!
+    const rise = Math.max(0, ...t.sections.filter((s) => s === MAIN || open.includes(s)).map((s) => growth.rise(s, t)))
+    if (rise > 0) walls.push(...faceBoxes(face, (rise - 1) * DEPTH))
   }
   return { floors, walls }
 }
@@ -161,7 +188,7 @@ export function buildStage(pack: Pack, kit: SceneKit): Stage {
   const geometry = new BoxGeometry(1, 1, 1)
   const paint = new MeshStandardMaterial({ roughness: 0.92 })
   const floor = instanced(geometry, paint, tiles.length)
-  const wall = instanced(geometry, paint, tiles.filter((t) => t.char === '#').length * DOOR_BOXES)
+  const wall = instanced(geometry, paint, tiles.filter((t) => t.char === '#').length * DOOR_BOXES + mostFaces(pack) * FACE_BOXES)
   wall.castShadow = true
   const ground = buildGround(pack, kit)
   const object = new Group()
@@ -171,11 +198,11 @@ export function buildStage(pack: Pack, kit: SceneKit): Stage {
   let shown: string | null = null
   return {
     object,
-    draw(open, growth) {
-      const key = open.map((s) => `${s}:${growth.progress(s)}`).join()
+    draw(open, growth, chosen = NO_SURFACES) {
+      const key = `${open.map((s) => `${s}:${growth.progress(s)}`).join()}|${chosen.key}`
       if (key === shown) return
       shown = key
-      const { floors, walls } = layOut(pack, open, growth, colors)
+      const { floors, walls } = layOut(pack, open, growth, colors, chosen)
       write(floor, floors)
       write(wall, walls)
     },

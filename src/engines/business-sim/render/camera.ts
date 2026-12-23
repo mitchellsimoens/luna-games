@@ -55,15 +55,20 @@ export class FollowCamera {
     camera.updateProjectionMatrix()
   }
 
-  /** Centres on this spot, but never drifts so far that the building leaves the screen. */
-  follow(x: number, z: number, bounds: Bounds, seconds: number): void {
+  /** Centres on this spot, but never drifts so far that the building leaves the screen. With no bounds it goes where told. */
+  follow(x: number, z: number, bounds: Bounds | null, seconds: number, zoom = 1): void {
     const { camera, focus } = this
-    const tx = clampTo(x, bounds.left, bounds.right, camera.right, SIDE_OVERSCROLL)
-    const tz = clampTo(z, bounds.top, bounds.bottom, camera.top / SQUEEZE, OVERSCROLL)
+    const tx = bounds ? clampTo(x, bounds.left, bounds.right, camera.right, SIDE_OVERSCROLL) : x
+    const tz = bounds ? clampTo(z, bounds.top, bounds.bottom, camera.top / SQUEEZE, OVERSCROLL) : z
     const first = Number.isNaN(focus.x)
     const blend = first || !this.glides ? 1 : 1 - Math.exp(-seconds * 6)
     focus.x = first ? tx : focus.x + (tx - focus.x) * blend
     focus.z = first ? tz : focus.z + (tz - focus.z) * blend
+    const closer = first ? zoom : camera.zoom + (zoom - camera.zoom) * blend
+    if (closer !== camera.zoom) {
+      camera.zoom = closer
+      camera.updateProjectionMatrix()
+    }
     camera.position.copy(focus).add(CAMERA_OFFSET)
     camera.lookAt(focus)
   }

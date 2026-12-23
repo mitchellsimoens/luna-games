@@ -2,25 +2,15 @@
  * What the player has chosen lives in counters, because the shape of a save is frozen:
  * `style.<spot>.<part>` and `layout.<spot>` are indexes, `owned.<part>.<option>` is 1 once bought.
  */
-import { effectivePack, layoutIndex, layoutKey } from '../content/layouts'
-import type { DecorPart, DecorSpot, Pack } from '../content/schema'
+import { effectivePack, layoutIndex, layoutKey, partOf, spotOf, styleKey, styleOf } from '../content/layouts'
+import type { DecorSpot, Pack } from '../content/schema'
 import { tileOf } from '../core/grid'
 import type { Command, RejectReason, World } from '../core/types'
 import { count, facility, type Ctx } from './context'
 import { post } from './economy'
 import { moveOutOfWalls } from './setup'
 
-export const styleKey = (spotId: string, partId: string): string => `style.${spotId}.${partId}`
 const ownedKey = (partId: string, optionId: string): string => `owned.${partId}.${optionId}`
-
-export const partOf = (pack: Pack, partId: string): DecorPart | undefined => pack.decorating?.parts.find((p) => p.id === partId)
-export const spotOf = (pack: Pack, spotId: string): DecorSpot | undefined => pack.decorating?.spots.find((s) => s.id === spotId)
-
-/** The option in use. A saved number that no longer exists counts as the first. */
-export function styleOf(world: World, spot: DecorSpot, partId: string, pack: Pack): number {
-  const n = world.counters[styleKey(spot.id, partId)] ?? 0
-  return n < (partOf(pack, partId)?.options.length ?? 0) ? n : 0
-}
 
 export const spotOpen = (world: World, spot: DecorSpot): boolean => facility(world, spot.facilities[0]).unlocked
 
