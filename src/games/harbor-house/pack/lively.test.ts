@@ -99,8 +99,8 @@ describe('the pace for a child', () => {
       expect(x.working.happy, `${name} happy`).toBeGreaterThan(1.1 * x.idle.happy)
     }
     expect(share(first.working), 'before there is a team').toBeLessThanOrEqual(share(first.idle) / 2)
-    // Helpers work at full speed, so with all of them hired the player tips the balance.
-    expect(share(full.working), 'with a team').toBeLessThanOrEqual(0.75 * share(full.idle))
+    // Bathrooms add work and only the player moves the money, so with a full team they matter even more.
+    expect(share(full.working), 'with a team').toBeLessThanOrEqual(0.5 * share(full.idle))
     for (const at of hired) expect(at).toBeLessThan(6 * MINUTE)
   }, 120_000)
 })

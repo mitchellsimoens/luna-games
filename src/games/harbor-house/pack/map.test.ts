@@ -3,6 +3,12 @@ import { describeSections } from '../../../../tests/packs/describeSections'
 import { buildGrid } from '../../../engines/business-sim/headless'
 import { loadHarborHouse } from './pack'
 
+/** Without the bathrooms, which were added to the rooms long after the recording. */
+const asRecorded = () => {
+  const pack = loadHarborHouse()
+  return { ...pack, facilities: pack.facilities.filter((f) => !f.partnerTask) }
+}
+
 /** Recorded from the map as it was before the garden wing became a section. 'o' can be walked on. */
 const CLOSED = [
   'xxxxxxxxxxxxxxxxx',
@@ -38,7 +44,7 @@ describe('the garden wing', () => {
     ['closed', [], CLOSED],
     ['open', ['wing'], OPEN],
   ])('leaves exactly the same tiles to walk on when %s', (_name, open, expected) => {
-    const { width, walkable } = buildGrid(loadHarborHouse(), open)
+    const { width, walkable } = buildGrid(asRecorded(), open)
     const marks = walkable.map((w) => (w ? 'o' : 'x')).join('')
     const rows = marks.match(new RegExp(`.{${width}}`, 'g'))!
     // Sections added since then lie to the right or below, and are closed here.

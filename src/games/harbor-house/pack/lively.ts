@@ -1,4 +1,5 @@
 import type { PackInput } from '../../../engines/business-sim/headless'
+import { bathExtra } from './bathrooms'
 
 const SECOND = 20
 
@@ -7,14 +8,14 @@ const SECOND = 20
  * rooms are cleaned decides how many of the crowd get one.
  */
 export const dayGuest: PackInput['archetypes'][number] = {
-  id: 'dayGuest', label: 'Day guest', weight: 8, looks: [0, 1, 2, 3], patienceTicks: 55 * SECOND, rushOnly: true,
+  id: 'dayGuest', label: 'Day guest', weight: 8, looks: [0, 1, 2, 3], patienceTicks: 70 * SECOND, rushOnly: true,
   stages: [
     { id: 'line', kind: 'queue', queue: 'arrivals' },
     { id: 'book', kind: 'reserve', tag: 'room' },
     { id: 'checkIn', kind: 'task', task: 'checkIn', at: 'desk' },
     { id: 'toRoom', kind: 'walk' },
     { id: 'nap', kind: 'wait', ticks: 8 * SECOND },
-    { id: 'pay', kind: 'settle', amount: 12, reason: 'Nap' },
+    { id: 'pay', kind: 'settle', amount: 12, reason: 'Nap', leaves: true, extra: bathExtra(5) },
     { id: 'checkOut', kind: 'release', task: 'cleanRoom' },
     { id: 'goHome', kind: 'leave' },
   ],
@@ -36,6 +37,8 @@ export const endlessGoals: NonNullable<PackInput['endlessGoals']> = [
   { id: 'moreCoins', label: 'Earn {n} more coins', counter: 'earned', target: 500, grow: 250, most: 2000, reward: 80 },
   { id: 'moreExplorers', label: 'Look after {n} more explorers', counter: 'visits.done.explorer', target: 5, grow: 2, most: 15, reward: 60 },
   { id: 'moreMeals', label: 'Clear {n} more tables after a meal', counter: 'task.clearTable', target: 5, grow: 3, most: 20, reward: 70, needs: ['restaurant'] },
+  { id: 'moreBaths', label: 'Clean {n} more bathrooms', counter: 'task.cleanBath', target: 10, grow: 5, most: 40, reward: 60, needs: ['bathMain'] },
+  { id: 'moreBanking', label: 'Take money to the register {n} more times', counter: 'task.bankMoney', target: 10, grow: 5, most: 40, reward: 60 },
   { id: 'moreRushes', label: 'Get through {n} more full houses', counter: 'rushes', target: 1, grow: 1, most: 3, reward: 90 },
   { id: 'moreTips', label: 'Collect {n} coins in tips', counter: 'tips', target: 50, grow: 25, most: 200, reward: 70 },
 ]

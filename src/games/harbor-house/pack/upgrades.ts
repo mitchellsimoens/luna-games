@@ -4,7 +4,7 @@ import { restaurantPlaces } from './meals'
 /** Nothing can be bought before the first guest, so the starting coins do not skip the opening. */
 const afterFirstGuest = { counters: { 'visits.done': 1 } }
 
-export const upgrades: PackInput['upgrades'] = [
+export const upgrades: NonNullable<PackInput['upgrades']> = [
   {
     id: 'room3', label: 'Room 3', description: 'One more room, so more guests can stay.', icon: '🛏️',
     costs: [90], requires: afterFirstGuest,
