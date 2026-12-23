@@ -30,7 +30,7 @@ export const cornerCafeInput: PackInput = {
   currency: { label: 'coins', icon: '💰', initial: 10 },
   map,
   player: { start: { x: 6, y: 5 }, tilesPerMinute: 180, carry: 3, skills: ['counter', 'make', 'serve', 'stock', 'bake'] },
-  arrivals: { everyTicks: 26 * SECOND, firstTick: 1 * SECOND, maxCustomers: 20 },
+  arrivals: { everyTicks: 24 * SECOND, firstTick: 1 * SECOND, maxCustomers: 20 },
   items: [
     { id: 'coffeeMix', label: 'Coffee beans', icon: '🫘' },
     { id: 'cocoaMix', label: 'Cocoa powder', icon: '🍫' },
@@ -115,5 +115,5 @@ export const loadCornerCafe = () => loadPack(cornerCafeInput)
 /** A sensible buying order, used to check pacing without a person playing. */
 export const samplePlan = [
   'bakery', 'shoes', 'barista', 'sign', 'cashier', 'muffins', 'machine2', 'server', 'lemonade', 'tables', 'donuts', 'sign', 'soda',
-  'shoes', 'dining', 'driveThru', 'server', 'barista',
+  'shoes', 'dining', 'driveThru', 'server', 'barista', 'newspaper',
 ]

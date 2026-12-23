@@ -44,7 +44,7 @@ export const upgrades: PackInput['upgrades'] = [
     effects: [
       { kind: 'openZone', zone: 'dining' },
       ...['table5', 'table6', 'table7', 'table8'].map((facility) => ({ kind: 'unlockFacility' as const, facility })),
-      { kind: 'stat', stat: 'arrivals', add: 950 },
+      { kind: 'stat', stat: 'arrivals', add: 350 },
     ],
   },
   {
@@ -55,4 +55,11 @@ export const upgrades: PackInput['upgrades'] = [
     effects: [{ kind: 'openZone', zone: 'driveThru' }, { kind: 'unlockFacility', facility: 'window' }],
   },
   ...menuUpgrades,
+  {
+    // The really big crowds are something to choose, once there is a team for them. So a café that was
+    // saved before they existed does not get them overnight.
+    id: 'newspaper', label: 'In the newspaper', description: 'A story about your café! Huge crowds will come, so get your whole team ready.', icon: '📰',
+    costs: [500], requires: { upgrades: ['dining'], counters: { hired: 5 } },
+    effects: [{ kind: 'stat', stat: 'arrivals', add: 750 }],
+  },
 ]

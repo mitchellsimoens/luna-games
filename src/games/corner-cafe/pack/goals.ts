@@ -25,11 +25,12 @@ export const goals: PackInput['goals'] = [
   goal('soda', 'Sell 5 sodas', 'task.serve-soda', 5, 40),
   goal('dining', 'Open the bigger dining room', 'buy.dining', 1, 80),
   goal('driveThru', 'Open the drive-thru', 'buy.driveThru', 1, 80),
+  goal('newspaper', 'Get your café in the newspaper', 'buy.newspaper', 1, 100),
   goal('cars10', 'Serve 10 cars', 'visits.done.driver', 10, 80),
   goal('happy100', 'Make 100 customers happy', 'visits.happy', 100, 120),
-  goal('boxes25', 'Pack 25 boxes', 'task.packBox', 25, 100),
+  goal('boxes20', 'Pack 20 boxes', 'task.packBox', 20, 100),
   goal('happy200', 'Make 200 customers happy', 'visits.happy', 200, 200),
-  goal('boxes40', 'Pack 40 boxes', 'task.packBox', 40, 150),
+  goal('boxes35', 'Pack 35 boxes', 'task.packBox', 35, 150),
   goal('ice100', 'Ice 100 treats', 'made', 100, 150),
   goal('rushes5', 'Get through 5 rushes', 'rushes', 5, 120),
 ]
@@ -55,5 +56,6 @@ export const endlessGoals: PackInput['endlessGoals'] = [
 export const rush: PackInput['rush'] = {
   label: 'Morning rush', icon: '☕',
   everyTicks: 210 * SECOND, warnTicks: 15 * SECOND, lastTicks: 75 * SECOND,
-  arrivals: 400, tipPercent: 50, cleanReward: 60, after: { hired: 1 },
+  // The first ones are small: whoever has one helper, in a new café or an old save, can get through them.
+  arrivals: 500, first: 200, grow: 60, tipPercent: 50, cleanReward: 60, after: { hired: 1 },
 }

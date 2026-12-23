@@ -78,7 +78,7 @@ export function cafeReadyForCars(): World {
 export function busyCafe(tile: Tile): World {
   const cars = (w: World) => w.visits.filter((v) => v.archetype === 'driver').length
   const full = (w: World) => w.visits.length - cars(w) >= 12 && cars(w) >= 4
-  const start = soak(cafe.pack, { seed: 3, ticks: 25 * MINUTE, policy: { shoppingList: cafe.plan, works: true } })
+  const start = soak(cafe.pack, { seed: 3, ticks: 35 * MINUTE, policy: { shoppingList: cafe.plan, works: true } })
   expect(start.counters.bought, 'upgrades in the prepared save').toBe(cafe.plan.length)
   // A rush: people and cars come much faster than in the real game, and the player does nothing.
   const rush = {

@@ -28,7 +28,7 @@ export const harborHouseInput: PackInput = {
   currency: { label: 'coins', icon: '💰', initial: 40 },
   map,
   player: { start: { x: 9, y: 6 }, tilesPerMinute: 180, carry: 2, skills: ['welcome', 'clean', 'cook', 'serve'] },
-  arrivals: { everyTicks: 21 * SECOND, firstTick: 1 * SECOND, maxCustomers: 24 },
+  arrivals: { everyTicks: 24 * SECOND, firstTick: 1 * SECOND, maxCustomers: 24 },
   items: [{ id: 'linen', label: 'Clean sheets', icon: '🧺' }, ...mealItems],
   facilities: [
     {

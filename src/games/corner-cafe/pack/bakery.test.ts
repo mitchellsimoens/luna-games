@@ -184,9 +184,9 @@ describe('the goals', () => {
     ['donuts', 'made.donut', 5],
     ['lemonade', 'task.serve-lemonade', 5],
     ['soda', 'task.serve-soda', 5],
-    ['boxes25', 'task.packBox', 25],
+    ['boxes20', 'task.packBox', 20],
     ['rush', 'rushes', 1],
-    ['boxes40', 'task.packBox', 40],
+    ['boxes35', 'task.packBox', 35],
     ['ice100', 'made', 100],
     ['rushes5', 'rushes', 5],
   ])('%s counts %s up to %i', (id, counter, target) => {
@@ -212,7 +212,7 @@ describe('the goals', () => {
 describe('the morning rush', () => {
   it('is the one asked for', () => {
     expect(pack.rush).toMatchObject({
-      label: 'Morning rush', icon: '☕', warnTicks: 15 * SECOND, lastTicks: 75 * SECOND, tipPercent: 50, arrivals: 400, after: { hired: 1 },
+      label: 'Morning rush', icon: '☕', warnTicks: 15 * SECOND, lastTicks: 75 * SECOND, tipPercent: 50, arrivals: 500, after: { hired: 1 },
     })
   })
   it('tips half of the whole price of a box, treats included', () => {

@@ -179,6 +179,9 @@ const rushSchema = z.strictObject({
   lastTicks: positive,
   /** Percent more arrivals, added to the other arrival bonuses. */
   arrivals: positive,
+  /** The first rush brings only this much, and each one after it `grow` more, up to `arrivals`. */
+  first: positive.optional(),
+  grow: whole.default(0),
   tipPercent: positive,
   /** Coins paid at the end of a rush in which nobody gave up. */
   cleanReward: whole.default(0),

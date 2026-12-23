@@ -13,7 +13,7 @@ const LASTS = 400
 
 const surge: RushDef = {
   label: 'Surge', icon: 'S', everyTicks: EVERY, warnTicks: 60, lastTicks: LASTS,
-  arrivals: 100, tipPercent: 30, cleanReward: 0, after: { hired: 1 },
+  arrivals: 100, grow: 0, tipPercent: 30, cleanReward: 0, after: { hired: 1 },
 }
 
 /** Nobody tires of waiting, so every rush here is a clean one. */
@@ -68,15 +68,15 @@ describe('the reward for a clean rush', () => {
       world.counters['visits.lost'] = 1
       sim.restore(world)
     }
-    const events = sim.step(LASTS + 100)
+    const events = sim.step(LASTS + EVERY)
     const world = sim.snapshot()
     return { world, events, entries: world.ledger.filter((e) => e.id.startsWith('rush:')) }
   }
 
-  it('is paid once when the rush ends, into the ledger and what was earned', () => {
+  it('is paid once when its crowd has gone, into the ledger and what was earned', () => {
     const plain = rewards({})
     const paid = rewards({ cleanReward: 60 })
-    expect(paid.entries).toMatchObject([{ id: 'rush:1:clean', amount: 60, tick: EVERY + LASTS }])
+    expect(paid.entries).toMatchObject([{ id: 'rush:1:clean', amount: 60, tick: EVERY + LASTS + EVERY - 1 }])
     expect(paid.world.wallet - plain.world.wallet).toBe(60)
     const earned = ({ counters }: typeof plain.world) => counters.earned ?? 0
     expect(earned(paid.world) - earned(plain.world)).toBe(60)
@@ -87,11 +87,11 @@ describe('the reward for a clean rush', () => {
     expect(rewards({}).entries).toEqual([])
   })
 
-  it('is told in the message at the end', () => {
+  it('is told when it is paid, not when the rush ends', () => {
     const pack = loadPack(input({ cleanReward: 60 }))
-    expect(toastFor({ type: 'rush', phase: 'over', clean: true }, pack)).toEqual({
+    expect(toastFor({ type: 'rush', phase: 'clean' }, pack)).toEqual({
       icon: '⭐', text: `Everybody was happy! +60 ${pack.currency.label}`,
     })
-    expect(toastFor({ type: 'rush', phase: 'over', clean: false }, pack)!.text).toBe('Phew! The rush is over.')
+    expect(toastFor({ type: 'rush', phase: 'over' }, pack)!.text).toBe('Phew! The rush is over.')
   })
 })

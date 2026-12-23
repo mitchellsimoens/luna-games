@@ -14,7 +14,7 @@ const LASTS = 400
 
 const surge: RushDef = {
   label: 'Surge', icon: 'S', everyTicks: EVERY, warnTicks: WARN, lastTicks: LASTS,
-  arrivals: 100, tipPercent: 30, cleanReward: 0, after: { hired: 1 },
+  arrivals: 100, grow: 0, tipPercent: 30, cleanReward: 0, after: { hired: 1 },
 }
 
 const withRush = (over: Partial<RushDef> = {}, base: PackInput = testPackInput()): PackInput => ({
@@ -68,29 +68,42 @@ describe('rushes', () => {
     expect(now()).toEqual({ phase: 'soon', ticksLeft: WARN })
     expect(rushEvents(k.events)).toEqual([])
     until(k, at - WARN + 1)
-    expect(rushEvents(k.events)).toEqual([{ type: 'rush', phase: 'soon', clean: false }])
+    expect(rushEvents(k.events)).toEqual([{ type: 'rush', phase: 'soon' }])
     until(k, at)
     expect(now()).toEqual({ phase: 'on', ticksLeft: LASTS })
     expect(rushEvents(k.events)).toHaveLength(1)
     until(k, at + 1)
-    expect(rushEvents(k.events).at(-1)).toEqual({ type: 'rush', phase: 'on', clean: false })
+    expect(rushEvents(k.events).at(-1)).toEqual({ type: 'rush', phase: 'on' })
     until(k, at + LASTS - 1)
     expect(now()).toEqual({ phase: 'on', ticksLeft: 1 })
     until(k, at + LASTS)
     expect(now()).toEqual({ phase: 'none', ticksLeft: 0 })
     expect(rushEvents(k.events)).toHaveLength(2)
     until(k, at + LASTS + 1)
-    expect(rushEvents(k.events).at(-1)).toEqual({ type: 'rush', phase: 'over', clean: true })
+    expect(rushEvents(k.events).at(-1)).toEqual({ type: 'rush', phase: 'over' })
     expect(k.world().counters['rush.at']).toBe(at + LASTS + EVERY)
-    expect(k.world().counters).toMatchObject({ rushes: 1, 'rushes.clean': 1 })
+    expect(k.world().counters.rushes).toBe(1)
   })
 
-  it('does not call a rush clean when somebody gave up during it', () => {
+  it('waits for the crowd it brought before calling a rush clean', () => {
+    const k = planned(calm(withRush()))
+    const over = EVERY + LASTS
+    until(k, over + 1)
+    expect(k.world().counters['rushes.clean']).toBeUndefined()
+    until(k, over + EVERY - 1)
+    expect(rushEvents(k.events).filter((e) => e.phase === 'clean')).toEqual([])
+    until(k, over + EVERY)
+    expect(rushEvents(k.events).filter((e) => e.phase === 'clean')).toHaveLength(1)
+    expect(k.world().counters['rushes.clean']).toBe(1)
+    expect(k.world().counters).not.toHaveProperty(['rush.judgeAt'])
+  })
+
+  it.each([['during it', EVERY + 1], ['in the line it left behind', EVERY + LASTS + 5]])('is not clean when somebody gave up %s', (_when, at) => {
     const k = planned(withRush())
-    until(k, EVERY + 1)
+    until(k, at)
     k.edit((w) => void (w.counters['visits.lost'] = (w.counters['visits.lost'] ?? 0) + 1))
-    until(k, EVERY + LASTS + 1)
-    expect(rushEvents(k.events).at(-1)).toEqual({ type: 'rush', phase: 'over', clean: false })
+    until(k, EVERY + LASTS + EVERY)
+    expect(rushEvents(k.events).map((e) => e.phase)).not.toContain('clean')
     expect(k.world().counters.rushes).toBe(1)
     expect(k.world().counters['rushes.clean']).toBeUndefined()
   })
@@ -99,8 +112,8 @@ describe('rushes', () => {
     const k = planned(calm(withRush()))
     k.edit((w) => void (w.counters['visits.lost'] = 5))
     const second = 2 * EVERY + LASTS
-    until(k, second + LASTS + 1)
-    expect(rushEvents(k.events).map((e) => e.phase)).toEqual(['soon', 'on', 'over', 'soon', 'on', 'over'])
+    until(k, second + LASTS + EVERY)
+    expect(rushEvents(k.events).map((e) => e.phase).filter((x) => x !== 'soon')).toEqual(['on', 'over', 'clean', 'on', 'over', 'clean'])
     expect(k.world().counters).toMatchObject({ rushes: 2, 'rushes.clean': 2, 'rush.at': second + LASTS + EVERY })
   })
 
@@ -180,5 +193,25 @@ describe('rushes', () => {
     expect(end.counters.earned).toBeGreaterThan(0)
     expect(end.counters.tips).toBeUndefined()
     expect(tipFor(end, loadPack(input), 24)).toBe(0)
+  })
+})
+
+describe('rushes that grow', () => {
+  const arrivals = (over: Partial<RushDef>, rushes: number) => {
+    const input = calm(withRush())
+    input.rush = { ...input.rush!, ...over }
+    const pack = loadPack(input)
+    const k = planned(input)
+    until(k, EVERY)
+    const world = structuredClone(k.world())
+    world.counters.rushes = rushes
+    return rushArrivals(world, pack)
+  }
+  it('start small and get bigger each time, up to the full size', () => {
+    const over = { arrivals: 400, first: 100, grow: 120 }
+    expect([0, 1, 2, 3, 9].map((n) => arrivals(over, n))).toEqual([100, 220, 340, 400, 400])
+  })
+  it('are full size from the start unless the pack says otherwise', () => {
+    expect([0, 5].map((n) => arrivals({ arrivals: 400 }, n))).toEqual([400, 400])
   })
 })
