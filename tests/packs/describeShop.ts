@@ -7,12 +7,12 @@ const MINUTE = 60 * TICKS_PER_SECOND
 const SEEDS = [1, 2, 3, 4, 5, 6]
 
 /** Opening one of these as soon as the shop allows must not make the business worse. */
-export function describeEarlySection(input: PackInput, section: string): void {
+export function describeEarlySection(input: PackInput, section: string, maxLost = 0.05): void {
   const pack = loadPack(input)
   const smallest = neededFor(pack, section)
 
   describe(`opening "${section}" with only what it needs`, () => {
-    it('loses fewer than 5% and keeps at least nine in ten of the happy customers', () => {
+    it(`loses fewer than ${maxLost * 100}% and keeps at least nine in ten of the happy customers`, () => {
       const play = (shoppingList: string[]) =>
         SEEDS.map((seed) => {
           const w = soak(pack, { seed, ticks: 25 * MINUTE, policy: { shoppingList, works: true } })
@@ -23,7 +23,7 @@ export function describeEarlySection(input: PackInput, section: string): void {
       for (const w of after) expect(w.levels[section]).toBe(1)
       const happy = (worlds: World[]) => worlds.reduce((n, w) => n + count(w, 'visits.happy'), 0)
       const nothing = SEEDS.map((): World => ({ ...after[0], counters: {} }))
-      expect(lostShare(nothing, after), 'share lost').toBeLessThan(0.05)
+      expect(lostShare(nothing, after), 'share lost').toBeLessThan(maxLost)
       expect(happy(after) / happy(before), 'happy customers, with against without').toBeGreaterThanOrEqual(0.9)
     }, 120_000)
 

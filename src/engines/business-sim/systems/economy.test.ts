@@ -110,3 +110,21 @@ describe('goals and tips', () => {
     expect(currentTip(k.world(), pack)).toBeNull()
   })
 })
+
+describe('a tip about something not bought yet', () => {
+  it('waits, and lets the next tip show meanwhile', () => {
+    const base = testPackInput()
+    const facility = base.facilities.find((f) => f.unlocked === false)!.id
+    const pack = loadPack({
+      ...base,
+      tips: [
+        { id: 'later', text: 'Later', counter: 'visits.done', until: 1, facility },
+        { id: 'now', text: 'Now', counter: 'visits.done', until: 1 },
+      ],
+    })
+    const world = createWorld(pack, 1)
+    expect(currentTip(world, pack)?.id).toBe('now')
+    const open = { ...world, facilities: world.facilities.map((f) => ({ ...f, unlocked: true })) }
+    expect(currentTip(open, pack)?.id).toBe('later')
+  })
+})
