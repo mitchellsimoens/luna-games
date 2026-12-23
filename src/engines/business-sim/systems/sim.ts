@@ -4,6 +4,7 @@ import type { Command, RejectReason, SimEvent, World } from '../core/types'
 import { spawnCustomers } from './arrivals'
 import { createNav, findTask, player, type Ctx } from './context'
 import { buy, updateGoals } from './economy'
+import { updateEndless } from './endless'
 import { checkInvariants } from './invariants'
 import { addMissingContent, createWorld, dropLostMarks, moveOutOfWalls } from './setup'
 import { updatePlayer, updateWorkers } from './staff'
@@ -82,6 +83,7 @@ function tick(ctx: Ctx, commands: readonly Command[]): void {
   updatePlayer(ctx)
   updateWorkers(ctx)
   updateGoals(ctx)
+  updateEndless(ctx)
   ctx.world.tick++
 }
 

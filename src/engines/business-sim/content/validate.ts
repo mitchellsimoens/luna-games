@@ -1,5 +1,6 @@
 import { distanceSquared, tileCentre } from '../core/grid'
 import { REACH } from '../core/types'
+import { badEndless } from './endlessChecks'
 import { badJourneys } from './journeyChecks'
 import { badDrives, badLaneUse } from './laneChecks'
 import { packSchema, type Pack } from './schema'
@@ -48,6 +49,7 @@ function duplicateIds(pack: Pack): string[] {
     role: pack.roles,
     upgrade: pack.upgrades,
     goal: pack.goals,
+    'endless goal': pack.endlessGoals,
     tip: pack.tips,
     section: [{ id: MAIN }, ...pack.map.sections],
   }
@@ -110,6 +112,7 @@ function badReferences(pack: Pack): string[] {
     ...pack.tasks.map((t) => `task.${t.id}`),
     ...pack.upgrades.map((u) => `buy.${u.id}`),
   ])
+  out.push(...badEndless(pack, counters))
   const counterUse = [
     ...pack.goals.map((g) => [`goal "${g.id}"`, g.counter, g.target] as const),
     ...pack.tips.map((t) => [`tip "${t.id}"`, t.counter, t.until] as const),

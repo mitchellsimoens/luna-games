@@ -13,6 +13,7 @@ const byId = <T extends { id: string }>(defs: readonly T[], id: string | null): 
 
 export function toastFor(e: SimEvent, pack: Pack): Omit<Toast, 'id'> | null {
   if (e.type === 'goalDone') return { icon: '🎉', text: `Goal done: ${byId(pack.goals, e.goalId)?.label ?? ''}` }
+  if (e.type === 'extraGoalDone') return { icon: '🌟', text: `Goal done: ${e.label} +${e.reward} ${pack.currency.label}` }
   if (e.type === 'bought') {
     const u = byId(pack.upgrades, e.upgradeId)
     return u ? { icon: u.icon, text: `You got: ${u.label}` } : null
