@@ -9,6 +9,11 @@ import { taskFinished } from './visits'
 
 const RETRY_TICKS = 100
 
+/** Workers choose in list order, so whoever just finished goes last and free workers take turns. */
+function goToBack({ world }: Ctx, a: Actor): void {
+  world.actors = [...world.actors.filter((x) => x !== a), a]
+}
+
 /** One tick of an owned task: fetch what is missing, walk to the work spot, then work. */
 function pursue(ctx: Ctx, a: Actor, task: Task): void {
   const { world, pack } = ctx
@@ -36,6 +41,7 @@ function pursue(ctx: Ctx, a: Actor, task: Task): void {
     if (work(ctx, task)) {
       complete(ctx, task, a)
       taskFinished(ctx, task)
+      if (a.kind === 'worker') goToBack(ctx, a)
     }
     return
   }

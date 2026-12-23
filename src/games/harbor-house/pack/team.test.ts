@@ -20,6 +20,23 @@ describe('enough helpers', () => {
     expect(helpers(run({ p: pack, from, ticks: 5, buy: ['attendant'] }))).toBe(2)
   })
 
+  it('two room helpers share the cleaning, even in a small hotel', () => {
+    const cleaned: Record<string, number> = {}
+    run({
+      p: wealthy(harborHouseInput), ticks: 10 * MINUTE, buy: ['room3', 'attendant', 'attendant'],
+      onTick: (_, before, events) => {
+        for (const e of events) {
+          if (e.type !== 'taskDone' || e.defId !== 'cleanRoom') continue
+          const owner = before.actors.find((a) => a.taskId === e.taskId)
+          if (owner?.role === 'attendant') cleaned[owner.id] = (cleaned[owner.id] ?? 0) + 1
+        }
+      },
+    })
+    const [least, most] = Object.values(cleaned).sort((a, b) => a - b)
+    expect(least).toBeGreaterThan(5)
+    expect(most).toBeLessThanOrEqual(least * 1.5)
+  })
+
   it('with everything open and everyone hired, fewer than 5% of guests are lost while the player stands still', () => {
     const p = wealthy(harborHouseInput)
     let [lost, done] = [0, 0]

@@ -189,6 +189,21 @@ describe('worker automation', () => {
     expect(k.world().counters['task.reset']).toBe(1)
   })
 
+  it('two free workers take turns, so neither is left standing', () => {
+    const k = quiet()
+    hire(k)
+    k.edit((w) => w.actors.push({ ...structuredClone(helper(w)), id: 'second' }))
+    const first = helper(k.world()).id
+    const took: string[] = []
+    for (let job = 0; job < 4; job++) {
+      k.edit((w) => dirty(w, 'bay1'))
+      k.run(10, (w) => !!openTaskOf(w, 'reset')?.ownerId)
+      took.push(openTaskOf(k.world(), 'reset')!.ownerId!)
+      expect(k.run(1000, (w) => !openTaskOf(w, 'reset'))).toBe(true)
+    }
+    expect(took).toEqual([first, 'second', first, 'second'])
+  })
+
   it('T11 a job behind a closed area waits without spinning, then gets done once it opens', () => {
     const input = testPackInput()
     const k = kit(input)
