@@ -22,6 +22,19 @@ export function optionState(world: World, pack: Pack, partId: string, index: num
   return option.cost > 0 ? 'buy' : 'locked'
 }
 
+/** Colours for furniture that has not been bought would be paid for and never seen. */
+export function partReady(world: World, pack: Pack, spot: DecorSpot, partId: string): boolean {
+  const part = partOf(pack, partId)!
+  if (part.paints !== 'prop') return true
+  const mine = pack.facilities.filter((f) => spot.facilities.includes(f.id) && (!part.props || part.props.includes(f.prop)))
+  // With none of them it paints scenery, which is always there.
+  return mine.length === 0 || mine.some((f) => facility(world, f.id).unlocked)
+}
+
+/** Whether anybody ever pays from this spot: without a place for a customer, a bonus would be an empty promise. */
+export const earnsHere = (pack: Pack, spot: DecorSpot): boolean =>
+  pack.facilities.some((f) => spot.facilities.includes(f.id) && f.slots.length > 0)
+
 /** Percent more that is paid from this place, for what has been chosen around it. */
 export function bonusPercent(world: World, pack: Pack, facilityId: string): number {
   const spot = pack.decorating?.spots.find((s) => s.facilities.includes(facilityId))
@@ -53,7 +66,7 @@ export function decorate(ctx: Ctx, { spotId, partId, option }: Extract<Command, 
   const spot = spotOf(pack, spotId)
   const chosen = spot?.parts.includes(partId) ? partOf(pack, partId)?.options[option] : undefined
   if (!spot || !chosen) return 'unknown'
-  if (!spotOpen(world, spot)) return 'locked'
+  if (!spotOpen(world, spot) || !partReady(world, pack, spot, partId)) return 'locked'
   const state = optionState(world, pack, partId, option)
   if (state === 'locked') return 'locked'
   if (state === 'buy') {

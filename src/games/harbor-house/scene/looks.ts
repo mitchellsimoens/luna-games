@@ -57,3 +57,12 @@ export const WALL_LOOKS: readonly Look[] = [
   look('peach', 'Peach', '#f4a979', '#fff0e3'),
   look('night', 'Starry night', '#3f5590', '#ffd95a'),
 ]
+
+/** The rug in the front hall: outside, then the edge. */
+export const RUG_LOOKS: readonly Look[] = [
+  look('classic', 'Blue rug', '#27406b', '#d9a441'),
+  look('berry', 'Berry rug', '#b8356f', '#ffd3e6'),
+  look('meadow', 'Meadow rug', '#4f9d5d', '#fff1a8'),
+  look('rainbow', 'Rainbow', '#e0453c', '#ffd23f'),
+  look('star', 'Star rug', '#3f5590', '#ffd95a'),
+]

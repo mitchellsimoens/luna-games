@@ -264,3 +264,35 @@ describe('a pack without decorating', () => {
     expect(Object.keys(without.counters).some((c) => /^(style|owned|layout)\./.test(c))).toBe(false)
   })
 })
+
+describe('furniture that is not there yet', () => {
+  /** The first spot with a second thing in it, still to be bought, and a part for that alone. */
+  const input = () => {
+    const base = decorPackInput()
+    const [nook, ...rest] = base.decorating!.spots
+    return {
+      ...base,
+      upgrades: [...base.upgrades!, { id: 'buyExtra', label: 'Extra', description: 'One more.', icon: 'E', costs: [10], effects: [{ kind: 'unlockFacility' as const, facility: 'extra' }] }],
+      facilities: [
+        ...base.facilities,
+        { id: 'extra', label: 'Extra', icon: 'E', prop: 'mat', at: { x: 4, y: 2 }, work: { x: 4, y: 2 }, solid: false, unlocked: false },
+      ],
+      decorating: {
+        spots: [{ ...nook, layouts: [], facilities: ['bay1', 'extra'], parts: ['mat'] }, ...rest],
+        parts: [
+          ...base.decorating!.parts,
+          {
+            id: 'mat', label: 'Mat', paints: 'prop' as const, props: ['mat'],
+            options: [{ id: 'plain', label: 'Plain', colors: ['#000000'] }, { id: 'red', label: 'Red', colors: ['#ff0000'] }],
+          },
+        ],
+      },
+    }
+  }
+
+  it('cannot be chosen for until it has been', () => {
+    const k = kit(input())
+    expect(decorate(k, 'nook', 'mat', 1)).toBe('locked')
+    expect(k.world().counters['style.nook.mat']).toBeUndefined()
+  })
+})

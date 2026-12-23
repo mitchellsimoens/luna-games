@@ -2,7 +2,7 @@ import type { Mesh } from 'three'
 import { describe, expect, it } from 'vitest'
 import type { PropModel } from '../../../engines/business-sim'
 import { sceneKit } from './kit'
-import { BATH_LOOKS, BED_LOOKS, FLOOR_LOOKS, TABLE_LOOKS, WALL_LOOKS, type Look } from './looks'
+import { BATH_LOOKS, BED_LOOKS, FLOOR_LOOKS, RUG_LOOKS, TABLE_LOOKS, WALL_LOOKS, type Look } from './looks'
 import { drawnBy, meshesIn, show } from './testProp'
 
 const painted = (prop: string, look: Look | undefined, w: number, h: number): PropModel =>
@@ -77,6 +77,18 @@ describe('the colours suggested for floors and walls', () => {
       expect(label.length).toBeGreaterThan(2)
       expect(colors).toHaveLength(2)
       colors.forEach((c) => expect(c).toMatch(/^#[0-9a-f]{6}$/))
+    }
+  })
+})
+
+describe('the rugs', () => {
+  it.each(RUG_LOOKS.slice(1))('draws $id differently from the one there now', (look) => {
+    expect(picture(painted('rug', look, 2, 2))).not.toBe(picture(painted('rug', undefined, 2, 2)))
+  })
+  it('lies flat, as one mesh', () => {
+    for (const look of RUG_LOOKS) {
+      expect(meshesIn(painted('rug', look, 2, 2))).toBe(1)
+      expect(reach(painted('rug', look, 2, 2)).max.y).toBeLessThan(0.08)
     }
   })
 })

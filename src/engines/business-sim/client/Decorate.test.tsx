@@ -146,3 +146,38 @@ describe('the Decorate button and sheet', () => {
     raf.run(1, 50)
   })
 })
+
+describe('what the sheet leaves out', () => {
+  it('promises no more money in a spot where nobody pays', async () => {
+    const input = decorPackInput()
+    const [nook, ...rest] = input.decorating!.spots
+    // The bin has no customer spots, so nothing is ever paid from it.
+    const quiet = { id: 'yard', label: 'Yard', icon: 'Y', area: { x: 1, y: 4, w: 2, h: 1 }, facilities: ['bin'], parts: ['floor'] }
+    const pack = loadPack({ ...input, decorating: { ...input.decorating!, spots: [quiet, nook, ...rest] } })
+    const { show } = await open({ pack })
+    const sheet = await show()
+    for (let i = 0; i < 3 && !sheet.queryByText('Yard'); i++) await userEvent.click(sheet.getByRole('button', { name: 'Next place' }))
+    expect(sheet.getByText('Yard')).toBeInTheDocument()
+    expect(sheet.getByRole('status')).toHaveTextContent('Make it just how you like it!')
+    expect(document.querySelector('.biz-swatch-bonus')).toBeNull()
+  })
+
+  it('says to get furniture first when it is not there yet', async () => {
+    const input = decorPackInput()
+    const [nook, ...rest] = input.decorating!.spots
+    const parts = [...input.decorating!.parts, {
+      id: 'mat', label: 'Mat', paints: 'prop' as const, props: ['mat'],
+      options: [{ id: 'plain', label: 'Plain', colors: ['#000000'] }, { id: 'red', label: 'Red', colors: ['#ff0000'] }],
+    }]
+    const extra = { id: 'extra', label: 'Extra', icon: 'E', prop: 'mat', at: { x: 4, y: 2 }, work: { x: 4, y: 2 }, solid: false, unlocked: false }
+    const pack = loadPack({
+      ...input, facilities: [...input.facilities, extra],
+      upgrades: [...input.upgrades!, { id: 'buyExtra', label: 'Extra', description: 'One more.', icon: 'E', costs: [10], effects: [{ kind: 'unlockFacility' as const, facility: 'extra' }] }],
+      decorating: { parts, spots: [{ ...nook, layouts: [], facilities: ['bay1', 'extra'], parts: ['mat'] }, ...rest] },
+    })
+    const { show } = await open({ pack })
+    const sheet = await show()
+    expect(sheet.getByText(/Upgrades first/)).toBeInTheDocument()
+    expect(sheet.queryByRole('button', { name: 'Red' })).toBeNull()
+  })
+})

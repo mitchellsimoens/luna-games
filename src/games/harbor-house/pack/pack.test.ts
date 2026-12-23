@@ -37,7 +37,7 @@ describe('Harbor House', () => {
   it('every goal can be finished within 40 minutes, every section is bought within 30, and not many guests are lost', () => {
     const at: Record<string, number> = {}
     const world = soak(pack, {
-      seed: 1, ticks: 40 * MINUTE, policy,
+      seed: 1, ticks: 40 * MINUTE, policy: { ...policy, decorates: true },
       onTick: (w, events) => events.forEach((e) => e.type === 'bought' && (at[e.upgradeId] ??= w.tick)),
     })
     for (const { id } of pack.map.sections) expect(at[id], id).toBeLessThan(30 * MINUTE)

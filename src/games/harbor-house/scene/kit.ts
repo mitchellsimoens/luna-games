@@ -1,6 +1,7 @@
 import { ball, box, cylinder, type PropBuilder, type SceneKit } from '../../../engines/business-sim'
 import { BRASS, CHERRY, IRON, LINEN, NAVY, PANCAKE, PASTA, TEAL, TIMBER, TIMBER_DARK, WICKER, WICKER_DARK, solid } from './palette'
 import { restaurantProps } from './restaurant'
+import { rug } from './rugs'
 import { styleProps } from './styles'
 
 const desk: PropBuilder = ({ w }) => ({
@@ -76,16 +77,6 @@ const bench: PropBuilder = () => ({
     box(TIMBER_DARK, [0.9, 0.7, 0.1], [0, 0, 0.3]),
   ),
 })
-
-const rug: PropBuilder = ({ w, h }) => {
-  const object = solid(
-    box(NAVY, [w * 0.94, 0.012, h * 0.94]),
-    box(BRASS, [w * 0.82, 0.018, h * 0.82]),
-    box('#3b5b90', [w * 0.76, 0.024, h * 0.76]),
-  )
-  object.castShadow = false
-  return { object }
-}
 
 const look = (
   skin: string,

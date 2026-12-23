@@ -5,7 +5,7 @@ import type { DecorSpot, Pack } from '../content/schema'
 import { tileOf } from '../core/grid'
 import type { Command, Tile, World } from '../core/types'
 import { player } from '../systems/context'
-import { optionState, spotOpen } from '../systems/decor'
+import { optionState, partReady, spotOpen } from '../systems/decor'
 
 export const openSpots = (world: World, pack: Pack): DecorSpot[] =>
   pack.decorating?.spots.filter((s) => spotOpen(world, s)) ?? []
@@ -36,7 +36,7 @@ export function tappedSpot(world: World, pack: Pack, tile: Tile): DecorSpot | un
 
 /** For each part, another of the options already usable, picked by chance. Nothing is bought. */
 export function surprise(world: World, pack: Pack, spot: DecorSpot): Command[] {
-  return spot.parts.flatMap((partId): Command[] => {
+  return spot.parts.filter((id) => partReady(world, pack, spot, id)).flatMap((partId): Command[] => {
     const part = pack.decorating!.parts.find((p) => p.id === partId)!
     const now = styleOf(world, spot, partId, pack)
     const usable = part.options.map((_o, i) => i).filter((i) => i !== now && optionState(world, pack, partId, i) === 'yours')

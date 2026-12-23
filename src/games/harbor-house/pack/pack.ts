@@ -5,6 +5,7 @@ import { afterStay, mealItems, mealTasks, restaurantPlaces } from './meals'
 import { upgrades } from './upgrades'
 import { bathExtra, bathPlaces, bathTasks, bathUpgrades } from './bathrooms'
 import { cash, moneyTasks, register } from './money'
+import { decorating } from './decorating'
 
 const SECOND = 20
 
@@ -75,6 +76,7 @@ export const harborHouseInput: PackInput = {
     ...bathTasks,
   ],
   cash,
+  decorating,
   // Explorers are in a hurry: in a full line they are the first to go. Everybody waits long enough to
   // allow for the money being carried to the register and for bathrooms to be cleaned.
   archetypes: [
@@ -112,6 +114,8 @@ export const harborHouseInput: PackInput = {
     { id: 'happy100', label: 'Send home 100 happy guests', counter: 'visits.happy', target: 100, reward: 150 },
     { id: 'bathroom', label: 'Add your first bathrooms', counter: 'buy.bathMain', target: 1, reward: 80 },
     { id: 'baths10', label: 'Clean 10 bathrooms', counter: 'task.cleanBath', target: 10, reward: 80 },
+    { id: 'decorate1', label: 'Decorate something', counter: 'decorated', target: 1, reward: 20 },
+    { id: 'decorate5', label: 'Decorate 5 times', counter: 'decorated', target: 5, reward: 40 },
   ],
   endlessGoals,
   rush,
@@ -121,6 +125,7 @@ export const harborHouseInput: PackInput = {
     { id: 'clean', text: 'When a guest leaves, pick up clean sheets here, then stand by the bed.', counter: 'task.cleanRoom', until: 1, facility: 'closet' },
     { id: 'money', text: 'Pick up the money, then take it to the register.', counter: 'task.bankMoney', until: 1, facility: 'register' },
     { id: 'buy', text: 'You have coins to spend! Open Upgrades.', counter: 'bought', until: 1 },
+    { id: 'decorate', text: 'Make a room yours! Tap 🎨 Decorate.', counter: 'decorated', until: 1 },
     { id: 'putBack', text: 'Too many sheets? Stop at the hamper to put them back.', counter: 'putBack', until: 1, facility: 'hamper' },
   ],
 }

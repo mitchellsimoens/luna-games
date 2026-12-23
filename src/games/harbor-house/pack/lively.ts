@@ -41,4 +41,5 @@ export const endlessGoals: NonNullable<PackInput['endlessGoals']> = [
   { id: 'moreTips', label: 'Collect {n} coins in tips', counter: 'tips', target: 50, grow: 25, most: 200, reward: 70 },
   { id: 'moreBaths', label: 'Clean {n} more bathrooms', counter: 'task.cleanBath', target: 10, grow: 5, most: 40, reward: 60, needs: ['bathMain'] },
   { id: 'moreBanking', label: 'Take money to the register {n} more times', counter: 'task.bankMoney', target: 10, grow: 5, most: 40, reward: 60 },
+  { id: 'moreDecor', label: 'Decorate {n} more times', counter: 'decorated', target: 3, grow: 2, most: 9, reward: 50 },
 ]

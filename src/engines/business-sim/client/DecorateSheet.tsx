@@ -3,7 +3,7 @@ import { layoutIndex, spotLevel, styleOf } from '../content/layouts'
 import { hasLevels, levelLabel } from '../content/levels'
 import type { DecorPart, DecorSpot, Pack } from '../content/schema'
 import type { Command, World } from '../core/types'
-import { bonusPercent, canArrange, optionState } from '../systems/decor'
+import { bonusPercent, canArrange, earnsHere, optionState, partReady } from '../systems/decor'
 import { openSpots, surprise } from './decorChoices'
 import { DecorPlan } from './DecorPlan'
 import { DecorSwatch, type SwatchState } from './DecorSwatch'
@@ -50,7 +50,9 @@ export function DecorateSheet({ world, pack, spotId, onSpot, send }: SheetProps)
     setRefusal(null)
     setTab(t)
   }
-  const percent = bonusPercent(world, pack, spot.facilities[0])
+  const earns = earnsHere(pack, spot)
+  const percent = earns ? bonusPercent(world, pack, spot.facilities.find((f) => pack.facilities.find((d) => d.id === f)!.slots.length > 0)!) : 0
+  const usual = earns ? 'Fancy things earn a little more ⭐' : 'Make it just how you like it!'
   return (
     <div className="biz-decorate">
       <div className="biz-spots">
@@ -64,11 +66,13 @@ export function DecorateSheet({ world, pack, spotId, onSpot, send }: SheetProps)
       </div>
       <Tabs id={id} tabs={tabs} shown={shown} labelOf={labelOf} onPick={pickTab} />
       <p className="biz-decor-note" role="status" data-kind={refusal ? 'no' : 'bonus'}>
-        {refusal?.text ?? (percent > 0 ? `⭐ Lovely! ${percent}% more ${pack.currency.label} from ${pack.words.customers} here` : 'Fancy things earn a little more ⭐')}
+        {refusal?.text ?? (percent > 0 ? `⭐ Lovely! ${percent}% more ${pack.currency.label} from ${pack.words.customers} here` : usual)}
       </p>
       <div role="tabpanel" id={`${id}-panel`} aria-labelledby={`${id}-${shown}`} className="biz-swatches">
         {shown === LAYOUT ? (
           <Layouts world={world} pack={pack} spot={spot} run={run} refuse={refuse} />
+        ) : !partReady(world, pack, spot, shown) ? (
+          <p className="biz-empty">Get this in ⭐ Upgrades first. Then make it pretty!</p>
         ) : (
           <Options world={world} pack={pack} spot={spot} partId={shown} refusal={refusal} run={run} refuse={refuse} />
         )}
@@ -141,6 +145,7 @@ function Options({ world, pack, spot, partId, refusal, run, refuse }: ChoiceProp
         part={part}
         option={option}
         state={state}
+        earns={earnsHere(pack, spot)}
         wiggle={refusal?.option === i ? refusal.times : 0}
         onClick={() => tap(i, state)}
       />
