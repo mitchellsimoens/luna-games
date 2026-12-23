@@ -21,7 +21,11 @@ function pursue(ctx: Ctx, a: Actor, task: Task): void {
     release(ctx, a)
     task.retryTick = world.tick + RETRY_TICKS
   }
-  if (world.tick >= task.leaseUntil) return giveUp()
+  const { handsOn } = taskDef(pack, task.defId)
+  // A save may hand a worker a job that has since become one for the player alone.
+  if (handsOn && a.kind !== 'player') return giveUp()
+  // Work done by hand takes as long as the player likes.
+  if (world.tick >= task.leaseUntil && !(handsOn && task.active)) return giveUp()
   if (missingNeed(pack, task, a)) {
     if (!task.sourceId) return giveUp()
     const spot = facilityDef(pack, task.sourceId).work
@@ -59,7 +63,7 @@ function chooseTask(ctx: Ctx, a: Actor): Task | null {
   let bestScore = -Infinity
   for (const t of world.tasks) {
     const def = taskDef(pack, t.defId)
-    if (t.ownerId || t.retryTick > world.tick || !skills.includes(def.skill)) continue
+    if (def.handsOn || t.ownerId || t.retryTick > world.tick || !skills.includes(def.skill)) continue
     const distance = nav.fieldTo(world.zones, workSpot(pack, t))[tileIndex(grid, tileOf(a.pos))]
     if (distance < 0 || blockedFor(world, pack, t, a)) continue
     const score = def.priority * 1000 + Math.min(world.tick - t.createdTick, 1200) - distance * 3
@@ -151,6 +155,8 @@ function taskInReach(ctx: Ctx, a: Actor): Task | null {
   const ready = world.tasks.filter(
     (t) => !t.active && canReachFrom(a, workSpot(pack, t)) && !missingNeed(pack, t, a) && !blockedFor(world, pack, t, a),
   )
+  // Work done by hand is only ever started on purpose.
+  .filter((t) => !taskDef(pack, t.defId).handsOn)
   ready.sort((x, y) => {
     const [dx, px] = rank(x)
     const [dy, py] = rank(y)

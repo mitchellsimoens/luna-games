@@ -5,6 +5,7 @@ import { spawnCustomers } from './arrivals'
 import { createNav, findTask, player, type Ctx } from './context'
 import { buy, updateGoals } from './economy'
 import { updateEndless } from './endless'
+import { finishTask, putDown } from './handsOn'
 import { checkInvariants } from './invariants'
 import { addMissingContent, createWorld, dropLostMarks, moveOutOfWalls } from './setup'
 import { updateRush } from './rush'
@@ -57,8 +58,9 @@ function apply(ctx: Ctx, command: Command): RejectReason | null {
     case 'buy':
       return buy(ctx, command)
     case 'finishTask':
+      return finishTask(ctx, command.taskId)
     case 'putDown':
-      return 'taskGone'
+      return putDown(ctx)
     case 'goToTask': {
       const task = findTask(world, command.taskId)
       const a = player(world)

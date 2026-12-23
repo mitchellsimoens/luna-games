@@ -5,6 +5,7 @@ import { isWalkable, tileOf } from '../core/grid'
 import { SCORED, scoredKey } from '../core/scored'
 import type { World } from '../core/types'
 import { laneOf } from './context'
+import { lostWants } from './orders'
 import { carriedTotal, promised } from './stock'
 import { carryLimit } from './stats'
 
@@ -101,6 +102,7 @@ function badAmounts(world: World, pack: Pack): string[] {
   }
   for (const c of Object.keys(world.counters))
     if (c.startsWith(SCORED) && !world.visits.some((v) => scoredKey(v) === c)) out.push(`${c} has outlived its visit`)
+  for (const c of lostWants(world)) out.push(`${c} has outlived its visit`)
   for (const u of pack.upgrades) if ((world.levels[u.id] ?? 0) > u.costs.length) out.push(`${u.id} is above its top level`)
   return out
 }
