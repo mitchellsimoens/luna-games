@@ -2,7 +2,8 @@ import { lazy, Suspense, useEffect, useRef, useState, useSyncExternalStore, type
 import type { Pack } from '../content/schema'
 import type { SceneKit } from '../render/kit'
 import { createSceneView, type SceneView } from '../render/view'
-import { currentGoal, currentTip, quote } from '../systems/economy'
+import { currentTip, quote } from '../systems/economy'
+import { goalNow } from '../systems/endless'
 import { GameController } from './controller'
 import type { CloseUps } from './closeUp'
 import { Panel } from './Panel'
@@ -77,8 +78,7 @@ export function BusinessGame(props: BusinessGameProps) {
   }, [panel])
 
   const close = () => setPanel(null)
-  const goal = currentGoal(world, pack)
-  const have = goal ? Math.min(world.counters[goal.counter] ?? 0, goal.target) : 0
+  const goal = goalNow(world, pack)
   const tip = currentTip(world, pack)
   const openJobs = world.tasks.filter((t) => !t.ownerId).length
   const canBuy = pack.upgrades.filter((u) => quote(world, pack, u.id)?.problem === null).length
@@ -105,13 +105,13 @@ export function BusinessGame(props: BusinessGameProps) {
           {goal ? (
             <>
               <span>
-                <span aria-hidden="true">🎯 </span>
+                <span aria-hidden="true">{goal.endless ? '🌟 ' : '🎯 '}</span>
                 {goal.label}
               </span>
               {goal.target > 1 && (
                 <>
-                  <progress max={goal.target} value={have} aria-label="Goal progress" />
-                  <span>{have} of {goal.target}</span>
+                  <progress max={goal.target} value={goal.have} aria-label="Goal progress" />
+                  <span>{goal.have} of {goal.target}</span>
                 </>
               )}
             </>

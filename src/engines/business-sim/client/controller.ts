@@ -288,7 +288,8 @@ export class GameController {
       const toast = toastFor(e, this.pack)
       if (toast) this.toast(toast.icon, toast.text)
       if (e.type === 'goalDone') this.onGoal(e.goalId)
-      if (e.type === 'goalDone' || e.type === 'bought' || (e.type === 'command' && e.command.type !== 'steer')) important = true
+      const moneyNews = e.type === 'goalDone' || e.type === 'extraGoalDone' || e.type === 'bought'
+      if (moneyNews || (e.type === 'command' && e.command.type !== 'steer')) important = true
     }
     return important
   }
