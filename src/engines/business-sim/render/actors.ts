@@ -1,7 +1,11 @@
 import { Group, Mesh, MeshBasicMaterial, PlaneGeometry, type Scene, type Sprite } from 'three'
+import { effectivePack } from '../content/layouts'
+import { levelAt } from '../content/levels'
 import type { Pack } from '../content/schema'
+import { tileOf } from '../core/grid'
+import { insideLift } from '../core/rides'
 import { isScored } from '../core/scored'
-import { TILE, type Actor, type Task, type Visit, type World } from '../core/types'
+import { TILE, type Actor, type Point, type Task, type Visit, type World } from '../core/types'
 import type { IconSet } from './icons'
 import type { SceneKit, VehicleLook } from './kit'
 import { buildPerson, type Person, type Pose } from './person'
@@ -28,7 +32,7 @@ export class ActorLayer {
   private readonly back = new MeshBasicMaterial({ color: '#3b3347', depthTest: false, transparent: true, opacity: 0.8 })
   private readonly front = new MeshBasicMaterial({ color: '#5fd38a', depthTest: false, transparent: true })
   private readonly scene: Scene
-  private readonly pack: Pack
+  private pack: Pack
   private readonly kit: SceneKit
   private readonly icons: IconSet
 
@@ -39,14 +43,18 @@ export class ActorLayer {
     this.icons = icons
   }
 
-  draw(before: World, now: World, alpha: number, seconds: number): void {
+  draw(before: World, now: World, alpha: number, seconds: number, level = 0): void {
+    // People face and lie on furniture, which a layout may have moved.
+    this.pack = effectivePack(this.pack, now.counters)
     const earlier = new Map(before.actors.map((a) => [a.id, a]))
     const visits = new Map(now.visits.map((v) => [v.actorId, v]))
     const alive = new Set<string>()
     for (const a of now.actors) {
       alive.add(a.id)
       const f = this.figures.get(a.id) ?? this.add(a, visits.get(a.id))
-      const from = earlier.get(a.id)?.pos ?? a.pos
+      f.person.object.visible = levelAt(this.pack, tileOf(a.pos)) === level && !insideLift(now, a.id)
+      if (!f.person.object.visible) continue
+      const from = cameFrom(earlier.get(a.id), a)
       const x = (from.x + (a.pos.x - from.x) * alpha) / TILE
       const z = (from.y + (a.pos.y - from.y) * alpha) / TILE
       const moving = from.x !== a.pos.x || from.y !== a.pos.y
@@ -139,12 +147,14 @@ export class ActorLayer {
       const cx = look.at.x + look.size.w / 2
       const cz = look.at.y + look.size.h / 2
       if (pose === 'lie') {
-        o.position.set(cx, 0, look.at.y + look.size.h - 0.35)
-        toward = 0
+        // Head to the north, or to the west on furniture turned sideways.
+        const sideways = look.size.w > look.size.h
+        o.position.set(sideways ? look.at.x + look.size.w - 0.35 : cx, 0, sideways ? cz : look.at.y + look.size.h - 0.35)
+        toward = sideways ? Math.PI / 2 : 0
       } else toward = Math.atan2(cx - x, cz - z)
     }
     const turn = Math.atan2(Math.sin(toward - f.angle), Math.cos(toward - f.angle))
-    f.angle = pose === 'lie' ? 0 : f.angle + turn * Math.min(1, seconds * 12)
+    f.angle = pose === 'lie' ? toward : f.angle + turn * Math.min(1, seconds * 12)
     o.rotation.y = f.angle
     // Signs stay flat to the camera while the body turns under them.
     f.bar.rotation.set(-0.9, -f.angle, 0, 'YXZ')
@@ -179,6 +189,13 @@ export class ActorLayer {
     f.mood.visible = icon !== null
     if (icon) f.mood.material = this.icons.bubble(icon)
   }
+}
+
+/** A rider appears at the other stop: blending there would fly them across the building. */
+export function cameFrom(before: Actor | undefined, now: Actor): Point {
+  if (!before) return now.pos
+  const jumped = Math.abs(before.pos.x - now.pos.x) > TILE || Math.abs(before.pos.y - now.pos.y) > TILE
+  return jumped ? now.pos : before.pos
 }
 
 const heading = (a: Actor): number => Math.atan2(a.facing.x, a.facing.y)

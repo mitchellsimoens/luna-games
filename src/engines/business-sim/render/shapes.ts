@@ -11,6 +11,7 @@ import {
   Uint16BufferAttribute,
   type Bone,
   type BufferGeometry,
+  type Object3D,
 } from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 
@@ -86,15 +87,34 @@ function bake(groups: ReadonlyArray<readonly Mesh[]>): BufferGeometry {
   return whole
 }
 
-const freshKey = () => `fused${geometries.size}`
+let made = 0
+const freshKey = () => `fused${made++}`
 
 /**
  * Bakes parts that never move on their own into one mesh, so a piece of furniture costs one draw
  * call instead of a dozen. Give a `key` to share the result between copies.
  */
-export function fuse(parts: readonly Mesh[], key = freshKey()): Mesh {
-  return place(new Mesh(geometry(key, () => bake([parts])), fusedPaint()), [0, 0, 0])
+export function fuse(parts: readonly Mesh[], key?: string): Mesh {
+  const name = key ?? freshKey()
+  const shape = geometry(name, () => bake([parts]))
+  // A shape nobody else asked for by name goes when its one mesh does.
+  if (key === undefined) shape.userData.own = name
+  return place(new Mesh(shape, fusedPaint()), [0, 0, 0])
 }
+
+/** Takes something off the scene and frees the shapes only it used. */
+export function release(object: Object3D): void {
+  object.removeFromParent()
+  object.traverse((o) => {
+    const shape = (o as Partial<Mesh>).geometry
+    if (!shape?.userData.own) return
+    geometries.delete(shape.userData.own)
+    shape.dispose()
+  })
+}
+
+/** How many shapes and materials are held, to check that nothing piles up. */
+export const shapeCount = () => ({ geometries: geometries.size, materials: materials.size })
 
 /** All of a row of parts, none of them, or the first few. */
 export type Amount = boolean | number

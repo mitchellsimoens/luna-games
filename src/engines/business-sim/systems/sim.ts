@@ -1,13 +1,16 @@
+import { effectivePack } from '../content/layouts'
 import type { Pack } from '../content/schema'
 import { hashState } from '../core/hash'
 import type { Command, RejectReason, SimEvent, World } from '../core/types'
 import { spawnCustomers } from './arrivals'
 import { restoreMoney } from './cash'
-import { createNav, findTask, player, type Ctx } from './context'
+import { createNav, findTask, player, type Ctx, type Nav } from './context'
+import { arrange, decorate, grantWishes } from './decor'
 import { buy, updateGoals } from './economy'
 import { updateEndless } from './endless'
 import { finishTask, putDown } from './handsOn'
 import { checkInvariants } from './invariants'
+import { repairLifts, ride, updateRides } from './lifts'
 import { addMissingContent, createWorld, dropLostMarks, moveOutOfWalls } from './setup'
 import { updateRush } from './rush'
 import { updatePlayer, updateWorkers } from './staff'
@@ -39,7 +42,10 @@ export class SaveError extends Error {
 export function parseWorld(raw: unknown, pack: Pack): World {
   const parsed = worldSchema.safeParse(raw)
   if (!parsed.success) throw new SaveError(parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`))
-  const world = restoreMoney(moveOutOfWalls(addMissingContent(dropLostMarks(parsed.data), pack), pack), pack)
+  // Where things stand depends on the layouts the save has chosen.
+  const laidOut = effectivePack(pack, parsed.data.counters)
+  const placed = moveOutOfWalls(addMissingContent(dropLostMarks(parsed.data), laidOut), laidOut)
+  const world = restoreMoney(repairLifts(placed, laidOut), laidOut)
   const problems = checkInvariants(world, pack)
   if (problems.length > 0) throw new SaveError(problems)
   return world
@@ -62,6 +68,12 @@ function apply(ctx: Ctx, command: Command): RejectReason | null {
       return finishTask(ctx, command.taskId)
     case 'putDown':
       return putDown(ctx)
+    case 'decorate':
+      return decorate(ctx, command)
+    case 'arrange':
+      return arrange(ctx, command)
+    case 'ride':
+      return ride(ctx, command)
     case 'goToTask': {
       const task = findTask(world, command.taskId)
       const a = player(world)
@@ -76,12 +88,28 @@ function apply(ctx: Ctx, command: Command): RejectReason | null {
   }
 }
 
-function tick(ctx: Ctx, commands: readonly Command[]): void {
+type Looks = (world: World) => Pick<Ctx, 'pack' | 'nav'>
+
+/** The pack for the layouts chosen, with routes of its own: furniture that moved blocks other tiles. */
+function looks(base: Pack): Looks {
+  const navs = new WeakMap<Pack, Nav>()
+  return (world) => {
+    const pack = effectivePack(base, world.counters)
+    const nav = navs.get(pack) ?? createNav(pack)
+    navs.set(pack, nav)
+    return { pack, nav }
+  }
+}
+
+function tick(ctx: Ctx, commands: readonly Command[], look: Looks): void {
   for (const command of commands) {
     const reason = apply(ctx, command)
+    Object.assign(ctx, look(ctx.world))
     ctx.events.push(reason ? { type: 'command', ok: false, command, reason } : { type: 'command', ok: true, command })
   }
+  if (grantWishes(ctx)) Object.assign(ctx, look(ctx.world))
   updateRush(ctx)
+  updateRides(ctx)
   spawnCustomers(ctx)
   updateVisits(ctx)
   openRestocks(ctx)
@@ -93,17 +121,17 @@ function tick(ctx: Ctx, commands: readonly Command[]): void {
 }
 
 export function createSim(pack: Pack, seed: number, saved?: World): Sim {
-  const nav = createNav(pack)
+  const look = looks(pack)
   let world = saved ?? createWorld(pack, seed)
   let queue: Command[] = []
   return {
     step(ticks = 1) {
       // Work on a private copy, so snapshots already handed out stay as they were.
-      const ctx: Ctx = { world: structuredClone(world), pack, nav, events: [] }
+      const ctx: Ctx = { world: structuredClone(world), ...look(world), events: [] }
       for (let i = 0; i < ticks; i++) {
         const commands = queue
         queue = []
-        tick(ctx, commands)
+        tick(ctx, commands, look)
       }
       world = ctx.world
       return ctx.events

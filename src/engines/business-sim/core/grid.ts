@@ -4,6 +4,8 @@ export interface Grid {
   width: number
   height: number
   walkable: boolean[]
+  /** Tiles joined to tiles far away, as by a lift. Both ends are listed. */
+  links?: ReadonlyMap<number, readonly number[]>
 }
 
 export const tileIndex = (grid: Grid, t: Tile): number => t.y * grid.width + t.x
@@ -24,6 +26,8 @@ export function distanceSquared(a: Point, b: Point): number {
 
 const STRAIGHT = 10
 const DIAGONAL = 14
+/** Taking a link costs as much as walking this far. */
+const LINK = 6 * STRAIGHT
 /** Fixed order: this is what breaks ties between equally short routes. */
 const NEIGHBOURS: ReadonlyArray<readonly [number, number, number]> = [
   [0, -1, STRAIGHT],
@@ -54,14 +58,14 @@ export function distanceField(grid: Grid, target: Tile): number[] {
       if (dist[index] !== cost) continue
       const x = index % grid.width
       const y = Math.floor(index / grid.width)
-      for (const [dx, dy, step] of NEIGHBOURS) {
-        if (!canStep(grid, x, y, dx, dy)) continue
-        const next = (y + dy) * grid.width + x + dx
-        const total = cost + step
-        if (dist[next] !== -1 && dist[next] <= total) continue
+      const reach = (next: number, total: number) => {
+        if (dist[next] !== -1 && dist[next] <= total) return
         dist[next] = total
         ;(buckets[total] ??= []).push(next)
       }
+      for (const [dx, dy, step] of NEIGHBOURS)
+        if (canStep(grid, x, y, dx, dy)) reach((y + dy) * grid.width + x + dx, cost + step)
+      for (const far of grid.links?.get(index) ?? []) reach(far, cost + LINK)
     }
   }
   return dist
@@ -79,6 +83,14 @@ export function nextTile(grid: Grid, field: readonly number[], from: Tile): Tile
     if (d >= 0 && d + step < bestCost) {
       bestCost = d + step
       best = { x: from.x + dx, y: from.y + dy }
+    }
+  }
+  // Walking wins a tie, so nobody takes a ride they did not need.
+  for (const far of grid.links?.get(tileIndex(grid, from)) ?? []) {
+    const d = field[far]
+    if (d >= 0 && d + LINK < bestCost) {
+      bestCost = d + LINK
+      best = { x: far % grid.width, y: Math.floor(far / grid.width) }
     }
   }
   return best

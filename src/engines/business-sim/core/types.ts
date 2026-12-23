@@ -124,6 +124,12 @@ export type Command =
   | { type: 'finishTask'; taskId: string }
   /** Leaves the player's current job for later. */
   | { type: 'putDown' }
+  /** Applies one option to a part of a spot, buying it first when needed. */
+  | { type: 'decorate'; spotId: string; partId: string; option: number }
+  /** Moves a spot's furniture into another of its layouts. */
+  | { type: 'arrange'; spotId: string; layout: number }
+  /** Takes the lift the player is standing at to another level. */
+  | { type: 'ride'; liftId: string; level: number }
 
 export type RejectReason =
   | 'unknown'

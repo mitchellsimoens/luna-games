@@ -6,8 +6,13 @@ export interface PropModel {
   /** Shows the facility's state, such as mess or low stock, and the items customers here are using now. */
   update?(state: FacilityState, served: readonly string[]): void
 }
+/** The colours the player chose, for a prop that can take them. Missing means the look it always had. */
+export interface PropPaint {
+  colors: readonly string[]
+  option: string
+}
 /** Builds a prop centred on its tiles, standing on y = 0. One tile is one unit. */
-export type PropBuilder = (size: { w: number; h: number }) => PropModel
+export type PropBuilder = (size: { w: number; h: number }, paint?: PropPaint) => PropModel
 
 export interface Look {
   skin: string

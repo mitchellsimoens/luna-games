@@ -4,6 +4,8 @@ import { isScored } from '../core/scored'
 import type { SlotRef, Task, Visit, World } from '../core/types'
 import { leaveMoney, moneyMoved, payNow } from './cash'
 import { actor, count, facility, facilityDef, findTask, findVisit, type Ctx } from './context'
+import { awaitsMove, decorBonus } from './decor'
+import { forgetRider } from './lifts'
 import { isAt, walk } from './movement'
 import { placeOrder, settleAmount } from './orders'
 import { dirtyPartner, forgetEarly, openPartner, partnerExtra, partnerReady } from './partners'
@@ -24,7 +26,7 @@ function leaveQueue(world: World, v: Visit): void {
 /** The place somebody would get now. Offering a stop and reserving it both ask here, so they always agree. */
 function freePlace({ world, pack }: Ctx, tag: string): SlotRef | null {
   for (const f of pack.facilities) {
-    if (!f.tags.includes(tag)) continue
+    if (!f.tags.includes(tag) || awaitsMove(world, pack, f.id)) continue
     const state = facility(world, f.id)
     const index = state.unlocked ? state.slots.indexOf('free') : -1
     if (index >= 0 && partnerReady(world, pack, f.id)) return { facilityId: f.id, index }
@@ -111,7 +113,8 @@ export function enterStage(ctx: Ctx, v: Visit): void {
       return
     case 'settle': {
       const id = `pay:${v.id}:${stage.id}`
-      const price = settleAmount(world, v, stage) + partnerExtra(world, pack, v.slot?.facilityId, stage)
+      const plain = settleAmount(world, v, stage) + partnerExtra(world, pack, v.slot?.facilityId, stage)
+      const price = plain + decorBonus(world, pack, v.slot?.facilityId, plain)
       const tip = tipFor(world, pack, price)
       if (tip > 0) count(world, 'tips', tip)
       if (stage.leaves) leaveMoney(ctx, v.slot!.facilityId, price + tip)
@@ -222,6 +225,7 @@ export function updateVisits(ctx: Ctx): void {
     const wayOut = archetype(pack, v.archetype).lane?.end ?? pack.map.exit
     if (isAt(a, wayOut)) {
       forget(world, v)
+      forgetRider(world, a.id)
       gone.add(v.id)
       gone.add(a.id)
       continue

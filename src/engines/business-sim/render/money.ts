@@ -1,5 +1,7 @@
 /** The money lying about, and the stack on the player's back. One shared mesh for each size. */
 import { Group, type Mesh, type Object3D, type Scene } from 'three'
+import { effectivePack } from '../content/layouts'
+import { levelAt } from '../content/levels'
 import type { FacilityDef, Pack } from '../content/schema'
 import type { World } from '../core/types'
 import { pileAmount, purseAmount } from '../core/money'
@@ -75,7 +77,7 @@ export class MoneyLayer {
   private readonly group = new Group()
   private readonly piles = new Map<string, Shown>()
   private readonly carried: Shown = { level: 0, mesh: null }
-  private readonly pack: Pack
+  private pack: Pack
   private readonly look: MoneyLook
   private readonly moving: boolean
   private time = 0
@@ -88,8 +90,10 @@ export class MoneyLayer {
   }
 
   /** `bodyOf` finds the figure that carries the purse. */
-  draw(world: World, seconds: number, bodyOf: (actorId: string) => Object3D | undefined): void {
+  draw(world: World, seconds: number, bodyOf: (actorId: string) => Object3D | undefined, level = 0): void {
     if (!this.pack.cash) return
+    // Piles lie beside furniture, which a layout may have moved.
+    this.pack = effectivePack(this.pack, world.counters)
     this.time += seconds
     this.pack.facilities.forEach((f, i) => {
       const shown = this.piles.get(f.id) ?? { level: 0, mesh: null }
@@ -100,6 +104,7 @@ export class MoneyLayer {
       // Neighbours are out of step with each other.
       const bob = this.moving ? (Math.sin(this.time * 3 + i) + 1) * 0.02 : 0
       mesh.position.set(spot.x, 0.01 + bob, spot.z)
+      mesh.visible = levelAt(this.pack, f.work) === level
     })
     const player = world.actors.find((a) => a.kind === 'player')!
     const body = bodyOf(player.id)

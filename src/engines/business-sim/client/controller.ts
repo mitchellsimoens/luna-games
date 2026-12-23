@@ -1,5 +1,5 @@
 import type { Pack } from '../content/schema'
-import { TICKS_PER_SECOND, type Command, type SimEvent, type World } from '../core/types'
+import { TICKS_PER_SECOND, type Command, type SimEvent, type Tile, type World } from '../core/types'
 import type { SceneView } from '../render/view'
 import { createSim, type Sim } from '../systems/sim'
 import { createSaveSession, type SaveSession, type SaveStore } from './saveSession'
@@ -42,6 +42,7 @@ type PauseReason = 'panel' | 'hidden' | 'graphics'
 export class GameController {
   readonly pack: Pack
   private onGoal: (goalId: string) => void = () => {}
+  private onTap: (tile: Tile) => void = () => {}
   private readonly options: ControllerOptions
   private readonly session: SaveSession
   private readonly lock: TabLock
@@ -96,7 +97,7 @@ export class GameController {
     this.set({ world: this.previous })
     if (!this.buildView()) return this.set({ phase: 'noGraphics' })
 
-    this.input = createSteerInput(canvas, (x, y) => this.steer(x, y), (joystick) => this.set({ joystick }), () => this.pauses.size === 0 && !this.keysHeld)
+    this.input = createSteerInput(canvas, (x, y) => this.steer(x, y), (joystick) => this.set({ joystick }), () => this.pauses.size === 0 && !this.keysHeld, this.tap)
     canvas.addEventListener('webglcontextlost', this.contextLost)
     canvas.addEventListener('webglcontextrestored', this.contextRestored)
     document.addEventListener('visibilitychange', this.visibility)
@@ -122,6 +123,15 @@ export class GameController {
 
   setOnGoal(onGoal: (goalId: string) => void): void {
     this.onGoal = onGoal
+  }
+
+  setOnTap(onTap: (tile: Tile) => void): void {
+    this.onTap = onTap
+  }
+
+  /** Points the camera at a decorating spot, or back at the player. */
+  focus(spotId: string | null, cover: { bottom: number; right: number }): void {
+    this.view?.focus?.(spotId, cover)
   }
 
   send = (command: Command): void => this.sim.enqueue(command)
@@ -182,6 +192,11 @@ export class GameController {
     const world = this.sim.snapshot()
     this.savedTick = world.tick
     if (!save(world)) this.loseTab()
+  }
+
+  private tap = (x: number, y: number): void => {
+    const tile = this.view?.tileAt?.(x, y)
+    if (tile) this.onTap(tile)
   }
 
   private steer(x: number, y: number): void {

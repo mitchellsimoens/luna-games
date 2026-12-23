@@ -1,3 +1,4 @@
+import { effectivePack } from '../content/layouts'
 import type { Pack } from '../content/schema'
 import type { Task, World } from '../core/types'
 import { findTask, player, taskDef } from '../systems/context'
@@ -18,7 +19,8 @@ export function closeUpJob(world: World, pack: Pack, closeUps: CloseUps | undefi
 }
 
 /** The job the player could start from where they stand. None while they already have one of this sort. */
-export function offeredJob(world: World, pack: Pack): Task | null {
+export function offeredJob(world: World, base: Pack): Task | null {
+  const pack = effectivePack(base, world.counters)
   if (handsOnJob(world, pack)) return null
   const me = player(world)
   const priority = (t: Task) => taskDef(pack, t.defId).priority

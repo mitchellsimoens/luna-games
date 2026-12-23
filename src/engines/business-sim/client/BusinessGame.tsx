@@ -8,11 +8,14 @@ import { GameController } from './controller'
 import type { CloseUps } from './closeUp'
 import { HandsOn } from './HandsOn'
 import { closeUpJob } from './handsOnJobs'
+import { DecorateSheet } from './DecorateSheet'
+import { LevelChip, LiftControls, LiftDoors } from './Lifts'
 import { Panel } from './Panel'
 import { PurseChip } from './PurseChip'
 import { JobsPanel, PausePanel, TeamPanel, UpgradesPanel } from './panels'
 import { RushBanner } from './RushBanner'
 import type { SaveStore } from './saveSession'
+import { useDecorate } from './useDecorate'
 import './business-game.css'
 
 export interface BusinessGameProps {
@@ -31,13 +34,14 @@ export interface BusinessGameProps {
   createView?(canvas: HTMLCanvasElement): SceneView
 }
 
-type OpenPanel = 'jobs' | 'upgrades' | 'team' | 'pause'
+type OpenPanel = 'jobs' | 'upgrades' | 'team' | 'pause' | 'decorate'
 
 const PANELS: Record<OpenPanel, { title: string; icon: string }> = {
   jobs: { title: 'Jobs', icon: '📋' },
   upgrades: { title: 'Upgrades', icon: '⭐' },
   team: { title: 'Team', icon: '👋' },
   pause: { title: 'Paused', icon: '⏸️' },
+  decorate: { title: 'Decorate', icon: '🎨' },
 }
 
 // Only exists in development builds, at `?debug`.
@@ -87,6 +91,7 @@ export function BusinessGame(props: BusinessGameProps) {
   }, [panel, closeUp])
 
   const close = () => setPanel(null)
+  const decor = useDecorate(controller, pack, panel === 'decorate', () => setPanel('decorate'))
   const goal = goalNow(world, pack)
   const tip = currentTip(world, pack)
   const openJobs = world.tasks.filter((t) => !t.ownerId).length
@@ -94,9 +99,10 @@ export function BusinessGame(props: BusinessGameProps) {
   const blocked = phase === 'otherTab' || phase === 'noGraphics' || state.pictureLost
 
   return (
-    <div className="biz" style={colors as CSSProperties} data-phase={phase}>
+    <div className="biz" style={colors as CSSProperties} data-phase={phase} data-panel={panel ?? undefined}>
       <div className="biz-game" inert={panel !== null || blocked}>
         <canvas ref={canvas} className="biz-canvas" aria-label={`${pack.title}. Use the Jobs button for a list of what to do.`} role="img" />
+        <LiftDoors world={world} pack={pack} />
         <header className="biz-top" inert={closeUp}>
           <button type="button" className="biz-round" aria-label="Back to games" onClick={onExit}>
             <span aria-hidden="true">‹</span>
@@ -130,6 +136,7 @@ export function BusinessGame(props: BusinessGameProps) {
               <span>🏆 Every goal done! Keep playing as long as you like.</span>
             )}
           </div>
+          <LevelChip world={world} pack={pack} />
           {tip && phase === 'playing' && <p className="biz-tip" role="status">💡 {tip.text}</p>}
           <RushBanner world={world} pack={pack} />
           <div className="biz-toasts" role="log" aria-label="News">
@@ -147,6 +154,7 @@ export function BusinessGame(props: BusinessGameProps) {
           <DockButton icon="📋" label="Jobs" count={openJobs} onClick={() => setPanel('jobs')} />
           <DockButton icon="⭐" label="Upgrades" count={canBuy} highlight={canBuy > 0} onClick={() => setPanel('upgrades')} />
           <DockButton icon="👋" label="Team" count={0} onClick={() => setPanel('team')} />
+          {pack.decorating && <DockButton icon="🎨" label="Decorate" count={0} onClick={decor.openNearest} />}
         </nav>
       </div>
 
@@ -154,8 +162,10 @@ export function BusinessGame(props: BusinessGameProps) {
         <HandsOn world={world} pack={pack} closeUps={closeUps} send={controller.send} ready={panel === null && !blocked} blocked={blocked} />
       )}
 
+      {phase === 'playing' && <LiftControls world={world} pack={pack} send={controller.send} ready={panel === null && !blocked} />}
+
       {panel && !blocked && (
-        <Panel title={PANELS[panel].title} icon={PANELS[panel].icon} onClose={close}>
+        <Panel title={PANELS[panel].title} icon={PANELS[panel].icon} onClose={close} className={panel === 'decorate' ? 'biz-decor' : undefined}>
           {panel === 'jobs' && (
             <JobsPanel
               world={world}
@@ -168,6 +178,9 @@ export function BusinessGame(props: BusinessGameProps) {
           )}
           {panel === 'upgrades' && (
             <UpgradesPanel world={world} pack={pack} onBuy={(upgradeId, level) => controller.apply({ type: 'buy', upgradeId, level })} />
+          )}
+          {panel === 'decorate' && (
+            <DecorateSheet world={world} pack={pack} spotId={decor.spotId} onSpot={decor.setSpotId} send={controller.apply} />
           )}
           {panel === 'team' && <TeamPanel world={world} pack={pack} />}
           {panel === 'pause' && <PausePanel world={world} pack={pack} controller={controller} onExit={onExit} onClose={close} />}

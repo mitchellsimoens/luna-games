@@ -1,34 +1,8 @@
-import { ball, box, cylinder, fuseParts, type PropBuilder, type SceneKit } from '../../../engines/business-sim'
+import { ball, box, cylinder, type PropBuilder, type SceneKit } from '../../../engines/business-sim'
 import { BRASS, CHERRY, IRON, LINEN, NAVY, PANCAKE, PASTA, TEAL, TIMBER, TIMBER_DARK, WICKER, WICKER_DARK, solid } from './palette'
-import { bathroomProps } from './bathroom'
 import { restaurantProps } from './restaurant'
-
-/** A made bed when ready; blankets thrown about when it needs cleaning. */
-const bed: PropBuilder = ({ h }) => {
-  const made = [
-    box(TEAL, [0.82, 0.12, h * 0.55], [0, 0.42, h * 0.16]),
-    box(BRASS, [0.84, 0.13, 0.12], [0, 0.42, -h * 0.1]),
-    box(LINEN, [0.56, 0.14, 0.3], [0, 0.44, -h * 0.3]),
-  ]
-  const blanket = box(TEAL, [0.7, 0.16, 0.6], [0.16, 0.42, 0.42])
-  blanket.rotation.y = 0.5
-  const pillow = box(LINEN, [0.5, 0.13, 0.28], [-0.2, 0.44, -0.3])
-  pillow.rotation.y = -0.7
-  const sock = ball('#e2725b', 0.12, [0.32, 0.08, h * 0.44], 0.6)
-  const frame = [
-    box(TIMBER, [0.92, 0.28, h * 0.94]),
-    box(LINEN, [0.84, 0.16, h * 0.88], [0, 0.28, 0]),
-    box(TIMBER_DARK, [0.94, 0.85, 0.1], [0, 0, -h * 0.47]),
-  ]
-  const { object, show } = fuseParts(frame, { made, messy: [blanket, pillow, sock] })
-  return {
-    object,
-    update({ slots }) {
-      const messy = slots.includes('blocked')
-      show({ made: !messy, messy })
-    },
-  }
-}
+import { rug } from './rugs'
+import { styleProps } from './styles'
 
 const desk: PropBuilder = ({ w }) => ({
   object: solid(
@@ -104,16 +78,6 @@ const bench: PropBuilder = () => ({
   ),
 })
 
-const rug: PropBuilder = ({ w, h }) => {
-  const object = solid(
-    box(NAVY, [w * 0.94, 0.012, h * 0.94]),
-    box(BRASS, [w * 0.82, 0.018, h * 0.82]),
-    box('#3b5b90', [w * 0.76, 0.024, h * 0.76]),
-  )
-  object.castShadow = false
-  return { object }
-}
-
 const look = (
   skin: string,
   hair: string,
@@ -139,7 +103,7 @@ export const sceneKit: SceneKit = {
   wallTop: '#fbf4e6',
   ground: '#a5cd94',
   door: TIMBER,
-  props: { bed, desk, register, closet, hamper, plant, bench, rug, ...restaurantProps, ...bathroomProps },
+  props: { desk, register, closet, hamper, plant, bench, rug, ...restaurantProps, ...styleProps },
   player: look('#e8b48c', '#5a3422', '#e2725b', NAVY, 'bun', LINEN),
   staff: [
     look('#8d5a3b', '#2b1c16', TEAL, '#33475f', 'short', LINEN),

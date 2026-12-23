@@ -49,7 +49,7 @@ describe('bathrooms', () => {
   })
 
   it('have goals: the first one, ten cleaned, and more for ever', () => {
-    expect(pack.goals.slice(-2)).toMatchObject([
+    expect(pack.goals.slice(-4, -2)).toMatchObject([
       { counter: 'buy.bathMain', target: 1 }, { counter: 'task.cleanBath', target: 10 },
     ])
     expect(pack.endlessGoals.find((g) => g.counter === 'task.cleanBath')!.needs).toEqual(['bathMain'])

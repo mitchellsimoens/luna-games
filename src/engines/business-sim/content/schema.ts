@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { decoratingSchema } from './decorSchema'
 
 const id = z.string().regex(/^[a-z][a-zA-Z0-9.-]*$/, 'ids start with a lowercase letter')
 const whole = z.number().int().nonnegative()
@@ -22,20 +23,29 @@ const sectionSchema = z.strictObject({
   id,
   label,
   icon: z.string(),
+  /** 0 is the ground. Sections on other levels have tiles of their own, away from every other level's. */
+  level: whole.default(0),
   at: tile,
   rows,
   doors: z.array(doorSchema).default([]),
   decor: z.array(decorSchema).default([]),
 })
 
-/** Every combination of sections is checked when a pack loads, and each section doubles their number. */
-const MAX_SECTIONS = 8
+/** Standing on one stop's tile, one may go to any other stop of the same lift whose section is open. */
+const liftSchema = z.strictObject({
+  id,
+  label,
+  stops: z.array(z.strictObject({ level: whole, tile, section: id })).min(2),
+})
 
 const mapSchema = z.strictObject({
   /** The main section, at 0,0 and always open. */
   rows,
   doors: z.array(doorSchema).default([]),
-  sections: z.array(sectionSchema).max(MAX_SECTIONS, `a building can have at most ${MAX_SECTIONS} extra sections`).default([]),
+  sections: z.array(sectionSchema).default([]),
+  /** What each level is called. Needed once anything is above the ground. */
+  levels: z.array(z.strictObject({ level: whole, label })).default([]),
+  lifts: z.array(liftSchema).default([]),
   entrance: tile,
   exit: tile,
   decor: z.array(decorSchema).default([]),
@@ -158,7 +168,8 @@ const stageSchema = z.discriminatedUnion('kind', [
 const effectSchema = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('unlockFacility'), facility: id }),
   z.strictObject({ kind: z.literal('openZone'), zone: id }),
-  z.strictObject({ kind: z.literal('hire'), role: id, at: tile }),
+  /** `level` ties the worker to one level: they only take jobs there. */
+  z.strictObject({ kind: z.literal('hire'), role: id, at: tile, level: whole.optional() }),
   z.strictObject({
     kind: z.literal('stat'),
     stat: z.enum(['playerSpeed', 'workerSpeed', 'workSpeed', 'arrivals', 'playerCarry', 'workerCarry']),
@@ -265,7 +276,10 @@ export const packSchema = z.strictObject({
   upgrades: z.array(upgradeSchema).default([]),
   goals: z.array(z.strictObject({ id, label, counter: z.string(), target: positive, reward: whole.default(0) })).default([]),
   endlessGoals: z.array(endlessGoalSchema).default([]),
+  /** How many of them make a round, after which they ask for more. Fixed, so that a longer list changes no running goal. */
+  endlessLap: positive.optional(),
   rush: rushSchema.optional(),
+  decorating: decoratingSchema.optional(),
   /** Money left behind: the player's jobs to pick it up and to take it to the till. */
   cash: z.strictObject({ collect: id, bank: id, till: id }).optional(),
   tips: z
@@ -288,4 +302,8 @@ export type RoleDef = Pack['roles'][number]
 export type UpgradeDef = Pack['upgrades'][number]
 export type RushDef = NonNullable<Pack['rush']>
 export type EndlessGoalDef = Pack['endlessGoals'][number]
+export type Decorating = NonNullable<Pack['decorating']>
+export type DecorSpot = Decorating['spots'][number]
+export type DecorPart = Decorating['parts'][number]
+export type DecorOption = DecorPart['options'][number]
 export type StatId = Extract<UpgradeDef['effects'][number], { kind: 'stat' }>['stat']

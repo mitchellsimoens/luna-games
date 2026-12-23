@@ -2,6 +2,7 @@ import { distanceSquared, sameTile, tileCentre, tileIndex, tileOf } from '../cor
 import type { Actor, Task } from '../core/types'
 import { isCollect } from './cash'
 import { count, facility, facilityDef, findTask, player, taskDef, type Ctx } from './context'
+import { riding, worksThere } from './lifts'
 import { canReachFrom, steer, walk } from './movement'
 import { pairPull } from './partners'
 import { addTo, available, carried, carriedTotal, freeSpace, isEndless, pickupAllowance } from './stock'
@@ -67,7 +68,7 @@ function chooseTask(ctx: Ctx, a: Actor): Task | null {
     const def = taskDef(pack, t.defId)
     if (def.handsOn || t.ownerId || t.retryTick > world.tick || !skills.includes(def.skill)) continue
     const distance = nav.fieldTo(world.zones, workSpot(pack, t))[tileIndex(grid, tileOf(a.pos))]
-    if (distance < 0 || blockedFor(world, pack, t, a)) continue
+    if (distance < 0 || !worksThere(world, pack, a, workSpot(pack, t)) || blockedFor(world, pack, t, a)) continue
     const score =
       def.priority * 1000 + Math.min(world.tick - t.createdTick, 1200) - distance * 3 + pairPull(world, pack, t, distance)
     if (score > bestScore) {
@@ -80,7 +81,7 @@ function chooseTask(ctx: Ctx, a: Actor): Task | null {
 
 export function updateWorkers(ctx: Ctx): void {
   for (const a of ctx.world.actors) {
-    if (a.kind !== 'worker') continue
+    if (a.kind !== 'worker' || riding(ctx.world, a)) continue
     if (!a.taskId) {
       const task = chooseTask(ctx, a)
       if (task) claim(ctx, task, a)
@@ -187,6 +188,8 @@ function moneyFirst(ctx: Ctx, a: Actor): void {
 
 export function updatePlayer(ctx: Ctx): void {
   const a = player(ctx.world)
+  // Nothing is picked up, started or steered from inside a lift.
+  if (riding(ctx.world, a)) return
   const steering = a.steer.x !== 0 || a.steer.y !== 0
   if (steering) {
     a.dest = null

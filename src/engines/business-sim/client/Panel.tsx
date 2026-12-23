@@ -5,10 +5,12 @@ interface PanelProps {
   icon: string
   onClose(): void
   children: ReactNode
+  /** An extra class on the backdrop, for a sheet that sits differently. */
+  className?: string
 }
 
 /** A sheet over the paused game. Escape or the close button returns to play. */
-export function Panel({ title, icon, onClose, children }: PanelProps) {
+export function Panel({ title, icon, onClose, children, className }: PanelProps) {
   const id = useId()
   const close = useRef<HTMLButtonElement>(null)
   const sheet = useRef<HTMLElement>(null)
@@ -38,7 +40,7 @@ export function Panel({ title, icon, onClose, children }: PanelProps) {
   }, [])
   // Closes on the finished tap: closing any earlier lets the rest of the tap press what is underneath.
   return (
-    <div className="biz-backdrop" onClick={(e) => e.target === e.currentTarget && onClose()}>
+    <div className={className ? `biz-backdrop ${className}` : 'biz-backdrop'} onClick={(e) => e.target === e.currentTarget && onClose()}>
       <section
         ref={sheet}
         className="biz-panel"

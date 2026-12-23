@@ -1,13 +1,16 @@
 import { BoxGeometry, Group, Mesh, MeshBasicMaterial, RingGeometry, type Object3D, type Scene, type Sprite } from 'three'
+import { effectivePack } from '../content/layouts'
+import { levelAt } from '../content/levels'
 import type { FacilityDef, Pack } from '../content/schema'
 import { MAIN, placedDecor, planTiles, sectionAt } from '../content/sections'
 import { sameTile } from '../core/grid'
 import type { Tile, World } from '../core/types'
 import type { Growth } from './growth'
 import type { IconSet } from './icons'
-import type { PropModel, SceneKit } from './kit'
+import type { PropModel, PropPaint, SceneKit } from './kit'
+import { decorPaint, hop, propPaint, spotKey } from './restyle'
 import { servedAt } from './served'
-import { box, paint } from './shapes'
+import { box, paint as painted, release } from './shapes'
 
 /** Tall enough to hide any furniture under the floor before it rises. */
 const DEPTH = 2
@@ -20,9 +23,16 @@ export const showsLock = (def: Pick<FacilityDef, 'partnerTask'>, unlocked: boole
 export const showsPlan = (def: Pick<FacilityDef, 'partnerTask' | 'solid'>, unlocked: boolean): boolean =>
   !unlocked && def.partnerTask !== undefined && def.solid
 
-interface Spot {
-  def: FacilityDef
+/** A prop, and what it was built from. */
+interface Built {
   model: PropModel
+  key: string
+  /** Seconds since it hopped. */
+  age: number
+}
+
+interface Spot extends Built {
+  def: FacilityDef
   lock: Sprite
   plan: Mesh
   job: Sprite
@@ -36,6 +46,9 @@ interface Home {
   tile: Tile
 }
 
+const keyOf = (d: { prop: string; at: Tile; size: { w: number; h: number } }, paint?: PropPaint): string =>
+  [d.prop, d.at.x, d.at.y, d.size.w, d.size.h, paint?.option, ...(paint?.colors ?? [])].join()
+
 /** On a wall that two sections share, the side it is worked from decides. */
 function sectionOf(pack: Pack, { at, work }: FacilityDef): string {
   const shared = planTiles(pack).some((t) => sameTile(t, at) && t.sections.length > 1)
@@ -46,48 +59,98 @@ function sectionOf(pack: Pack, { at, work }: FacilityDef): string {
 export class FacilityLayer {
   private readonly group = new Group()
   private readonly spots = new Map<string, Spot>()
-  private readonly decor: Array<{ object: Object3D; home: Home }> = []
+  private readonly decor: Array<Built & { home: Home }> = []
   private readonly ringShape = new RingGeometry(0.3, 0.42, 32)
   private readonly ringPaint = new MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.75, depthWrite: false })
   private readonly planShape = new BoxGeometry(1, 0.12, 1)
   private readonly pointer: Sprite
-  private readonly pack: Pack
+  private pack: Pack
+  private readonly base: Pack
+  private readonly kit: SceneKit
   private readonly icons: IconSet
+  private readonly animated: boolean
+  /** What each decorating spot had last time. Null until the first look, so nothing hops on loading. */
+  private chosen: Map<string, string> | null = null
   private time = 0
 
-  constructor(scene: Scene, pack: Pack, kit: SceneKit, icons: IconSet) {
-    this.pack = pack
+  constructor(scene: Scene, pack: Pack, kit: SceneKit, icons: IconSet, animated = true) {
+    this.pack = this.base = pack
+    this.kit = kit
     this.icons = icons
-    const build = (prop: string, size: { w: number; h: number }): PropModel =>
-      kit.props[prop]?.(size) ?? { object: box('#c9a9e0', [size.w * 0.8, 0.6, size.h * 0.8]) }
-    for (const d of placedDecor(pack)) {
-      const { object } = build(d.prop, d.size)
-      object.position.set(d.at.x + d.size.w / 2, 0, d.at.y + d.size.h / 2)
-      this.group.add(object)
-      this.decor.push({ object, home: { section: d.section, tile: d.at } })
-    }
+    this.animated = animated
+    for (const d of placedDecor(pack)) this.decor.push({ model: this.stand(d.prop, d), key: '', age: Infinity, home: { section: d.section, tile: d.at } })
     for (const f of pack.facilities) {
-      const model = build(f.prop, f.size)
-      const x = f.at.x + f.size.w / 2
-      const z = f.at.y + f.size.h / 2
-      model.object.position.set(x, 0, z)
       const lock = icons.sprite(icons.bubble('🔒'), 0.7)
-      lock.position.set(x, 0.5, z)
       const job = icons.sprite(icons.bubble('❗'), 0.85)
-      job.position.set(x, 1.5, z)
       const ring = new Mesh(this.ringShape, this.ringPaint)
       ring.rotation.x = -Math.PI / 2
-      ring.position.set(f.work.x + 0.5, 0.02, f.work.y + 0.5)
-      const plan = new Mesh(this.planShape, paint('#d9c7a3'))
-      plan.scale.set(f.size.w * 0.88, 1, f.size.h * 0.94)
-      plan.position.set(x, 0.06, z)
+      const plan = new Mesh(this.planShape, painted('#d9c7a3'))
       plan.receiveShadow = true
-      this.group.add(model.object, lock, plan, job, ring)
-      this.spots.set(f.id, { def: f, model, lock, plan, job, ring, home: { section: sectionOf(pack, f), tile: f.at } })
+      this.group.add(lock, plan, job, ring)
+      const spot: Spot = { def: f, model: this.stand(f.prop, f), key: keyOf(f), age: Infinity, lock, plan, job, ring, home: { section: sectionOf(pack, f), tile: f.at } }
+      spot.model.object.name = `facility:${f.id}`
+      this.spots.set(f.id, spot)
+      this.settle(spot, f)
     }
+    this.decor.forEach((d, i) => (d.key = keyOf(placedDecor(pack)[i])))
     this.pointer = icons.sprite(icons.bubble('👇'), 0.9)
     this.group.add(this.pointer)
     scene.add(this.group)
+  }
+
+  private stand(prop: string, { at, size }: { at: Tile; size: { w: number; h: number } }, paint?: PropPaint): PropModel {
+    const model = this.kit.props[prop]?.(size, paint) ?? { object: box('#c9a9e0', [size.w * 0.8, 0.6, size.h * 0.8]) }
+    model.object.position.set(at.x + size.w / 2, 0, at.y + size.h / 2)
+    this.group.add(model.object)
+    return model
+  }
+
+  /** Puts the signs of a facility where it stands now. */
+  private settle({ lock, plan, job, ring, home }: Spot, f: FacilityDef): void {
+    const x = f.at.x + f.size.w / 2
+    const z = f.at.y + f.size.h / 2
+    lock.position.set(x, 0.5, z)
+    plan.position.set(x, 0.06, z)
+    plan.scale.set(f.size.w * 0.88, 1, f.size.h * 0.94)
+    job.position.set(x, 1.5, z)
+    ring.position.set(f.work.x + 0.5, 0.02, f.work.y + 0.5)
+    home.tile = f.at
+  }
+
+  /** Builds anew whatever has been moved or painted since last time. */
+  private rebuild(built: Built, prop: string, def: { at: Tile; size: { w: number; h: number } }, paint: PropPaint | undefined): boolean {
+    const key = keyOf({ prop, ...def }, paint)
+    if (key === built.key) return false
+    const { name } = built.model.object
+    release(built.model.object)
+    built.model = this.stand(prop, def, paint)
+    built.model.object.name = name
+    built.key = key
+    return true
+  }
+
+  /** Follows the choices made. Returns the decorating spots that changed while being watched. */
+  private restyle(world: World): string[] {
+    const spots = this.base.decorating?.spots ?? []
+    if (spots.length === 0) return []
+    this.pack = effectivePack(this.base, world.counters)
+    for (const f of this.pack.facilities) {
+      const spot = this.spots.get(f.id)!
+      const original = this.base.facilities.find((x) => x.id === f.id)!.prop
+      if (this.rebuild(spot, f.prop, f, propPaint(this.pack, world, f.id, original))) this.settle(spot, f)
+    }
+    placedDecor(this.pack).forEach((d, i) => this.rebuild(this.decor[i], d.prop, d, decorPaint(this.pack, world, d)))
+    const now = new Map(spots.map((s) => [s.id, spotKey(this.pack, world, s)]))
+    const before = this.chosen
+    this.chosen = now
+    const changed = before && this.animated ? spots.filter((s) => before.get(s.id) !== now.get(s.id)) : []
+    for (const s of changed) for (const id of s.facilities) this.spots.get(id)!.age = 0
+    return changed.map((s) => s.id)
+  }
+
+  /** The next game drawn is simply there, with nothing hopping. */
+  reset(): void {
+    this.chosen = null
   }
 
   /** Puts something at the height its section has risen to, or hides it while that is closed. */
@@ -98,8 +161,13 @@ export class FacilityLayer {
     return rise
   }
 
-  draw(world: World, seconds: number, growth: Growth): void {
-    this.decor.forEach(({ object, home }) => this.raise(object, home, growth))
+  draw(world: World, seconds: number, growth: Growth, level = 0): string[] {
+    const changed = this.restyle(world)
+    const here = (home: Home) => levelAt(this.pack, home.tile) === level
+    this.decor.forEach(({ model, home }) => {
+      this.raise(model.object, home, growth)
+      model.object.visible &&= here(home)
+    })
     this.time += seconds
     const bounce = Math.sin(this.time * 5) * 0.07
     const served = servedAt(this.pack, world)
@@ -107,11 +175,17 @@ export class FacilityLayer {
       const spot = this.spots.get(state.id)
       if (!spot) continue
       const { model, lock, plan, job, ring } = spot
+      if (!here(spot.home)) {
+        model.object.visible = lock.visible = plan.visible = job.visible = ring.visible = false
+        continue
+      }
       const rise = this.raise(model.object, spot.home, growth)
       model.object.visible &&= state.unlocked
       lock.visible = showsLock(spot.def, state.unlocked) && rise === 1
       plan.visible = showsPlan(spot.def, state.unlocked) && rise === 1
       model.update?.(state, served.get(state.id) ?? NOTHING)
+      spot.age += seconds
+      model.object.scale.setScalar(hop(spot.age))
       const open = world.tasks.filter((t) => t.facilityId === state.id && !t.active)
       // The most important job at this spot decides the sign.
       const defs = open.map((t) => this.pack.tasks.find((d) => d.id === t.defId)!)
@@ -122,11 +196,12 @@ export class FacilityLayer {
       job.position.y = 1.5 + bounce
       ring.scale.setScalar(1 + bounce)
     }
+    return changed
   }
 
   /** Points at a facility the current tip is about. */
-  point(facilityId: string | null): void {
-    const f = this.pack.facilities.find((x) => x.id === facilityId)
+  point(facilityId: string | null, level = 0): void {
+    const f = this.pack.facilities.find((x) => x.id === facilityId && levelAt(this.pack, x.work) === level)
     this.pointer.visible = f !== undefined
     if (f) this.pointer.position.set(f.work.x + 0.5, 1.1 + Math.abs(Math.sin(this.time * 4)) * 0.3, f.work.y + 0.5)
   }

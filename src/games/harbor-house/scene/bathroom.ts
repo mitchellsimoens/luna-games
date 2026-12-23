@@ -3,14 +3,15 @@
  * then a tub and a mat. Clean it has bubbles and twinkles; used it has puddles, a dropped towel and
  * footprints. The guest never lies in it, so the mess can be big and clear.
  */
+import { Group, type Mesh } from 'three'
 import { ball, box, cylinder, fuseParts, type PropBuilder } from '../../../engines/business-sim'
-import { BRASS, IRON, LINEN, SHINE, TEAL, TIMBER, TIMBER_DARK, WATER, WHITE, oval, sparkle, turned } from './palette'
+import { BRASS, IRON, LINEN, SHINE, TIMBER, TIMBER_DARK, WATER, WHITE, oval, sparkle, turned } from './palette'
 
 /** The tub sits against the wall, which leaves a strip of floor on the room's side. */
 const TUB_X = 0.12
 const TUB_Z = 0.06
 
-const vanity = () => {
+const vanity = (accent: string) => {
   const [x, z] = [0.1, -0.72]
   const streak = box(WHITE, [0.06, 0.36, 0.012], [x - 0.06, 0.74, -0.9])
   streak.rotation.z = -0.6
@@ -27,7 +28,7 @@ const vanity = () => {
     box('#bfe4f0', [0.46, 0.5, 0.02], [x, 0.71, -0.91]),
     streak,
     cylinder('#f2788f', 0.05, 0.14, [x + 0.25, 0.54, z]),
-    box(TEAL, [0.04, 0.2, 0.04], [x - 0.27, 0.54, z]),
+    box(accent, [0.04, 0.2, 0.04], [x - 0.27, 0.54, z]),
   ]
 }
 
@@ -39,8 +40,8 @@ const tub = () => [
   box(BRASS, [0.06, 0.05, 0.16], [TUB_X, 0.68, TUB_Z - 0.49]),
 ]
 
-const mat = () => [
-  oval('#f2788f', 0.34, 0.17, 0.02, [0.08, 0, 0.82]),
+const mat = (color: string) => [
+  oval(color, 0.34, 0.17, 0.02, [0.08, 0, 0.82]),
   oval('#ffd3dc', 0.24, 0.11, 0.026, [0.08, 0, 0.82]),
 ]
 
@@ -62,8 +63,10 @@ const clean = () => [
   // A soap bubble or two in the air.
   ball(SHINE, 0.055, [-0.3, 0.8, -0.2]),
   ball(SHINE, 0.035, [-0.2, 1.02, 0.05]),
-  // A folded towel, waiting.
-  box(TEAL, [0.3, 0.07, 0.2], [0.08, 0.03, 0.82]),
+]
+
+const towelFolded = (color: string) => [
+  box(color, [0.3, 0.07, 0.2], [0.08, 0.03, 0.82]),
   box(LINEN, [0.31, 0.025, 0.04], [0.08, 0.1, 0.82]),
 ]
 
@@ -83,45 +86,61 @@ const footprint = (x: number, z: number, angle: number) => [
   ...[-0.05, 0, 0.05].map((d) => cylinder('#5d8193', 0.028, 0.016, [x + d * 1.3, 0, z - 0.16 + Math.abs(d) * 0.4])),
 ]
 
-const towelDropped = () => [
-  turned(box(TEAL, [0.44, 0.06, 0.3], [-0.12, 0.02, 0.8]), 0.55),
-  ball(TEAL, 0.16, [-0.2, 0.08, 0.76], 0.65),
-  ball('#2aa39b', 0.13, [-0.04, 0.09, 0.86], 0.6),
+const towelDropped = (color: string) => [
+  turned(box(color, [0.44, 0.06, 0.3], [-0.12, 0.02, 0.8]), 0.55),
+  ball(color, 0.16, [-0.2, 0.08, 0.76], 0.65),
+  ball(color, 0.13, [-0.04, 0.09, 0.86], 0.6),
   turned(box(LINEN, [0.38, 0.03, 0.06], [-0.12, 0.13, 0.82]), -0.4),
 ]
 
 const used = () => [
   ...water('#a9b89a'),
   ...foam.slice(4).map(([x, z, r]) => ball('#dcd8c4', r * 0.7, [TUB_X + x, 0.48, TUB_Z + z], 0.5)),
-  ...puddle(-0.34, -0.3, 0.22, 0.3),
-  ...puddle(0.3, 0.76, 0.19, 0.16),
-  ...footprint(-0.42, 0.12, 0.2),
-  ...footprint(-0.28, 0.45, -0.15),
-  ...towelDropped(),
   // A towel thrown over the edge of the tub.
   box(LINEN, [0.3, 0.05, 0.28], [TUB_X - 0.24, 0.47, TUB_Z + 0.16]),
   box(LINEN, [0.05, 0.32, 0.28], [TUB_X - 0.39, 0.19, TUB_Z + 0.16]),
 ]
 
-const bathCorner: PropBuilder = () => {
-  const { object, show } = fuseParts([...vanity(), ...tub(), ...mat()], {
-    clean: clean(),
-    twinkles: twinkles(),
-    used: used(),
-  })
-  const look = (slots: readonly string[]) => {
-    const messy = slots.includes('blocked')
-    show({ clean: !messy, twinkles: !messy && !slots.includes('inUse'), used: messy })
+const floorMess = () => [
+  ...puddle(-0.34, -0.3, 0.22, 0.3),
+  ...puddle(0.3, 0.76, 0.19, 0.16),
+  ...footprint(-0.42, 0.12, 0.2),
+  ...footprint(-0.28, 0.45, -0.15),
+]
+
+/** What differs between one bathroom and another: the washing place, ready and left behind. */
+export interface Washing {
+  still(accent: string): Mesh[]
+  clean(accent: string): Mesh[]
+  used(accent: string): Mesh[]
+}
+
+export const tubBath: Washing = { still: tub, clean, used }
+
+/** The corner with this kind of washing place. `towel` colours the towels and `rug` the mat. */
+export const bathCornerOf =
+  (washing: Washing, towel: string, rug: string): PropBuilder =>
+  () => {
+    const { object, show } = fuseParts([...vanity(towel), ...washing.still(towel), ...mat(rug)], {
+      clean: [...washing.clean(towel), ...towelFolded(towel)],
+      twinkles: twinkles(),
+      used: [...washing.used(towel), ...floorMess(), ...towelDropped(towel)],
+    })
+    const look = (slots: readonly string[]) => {
+      const messy = slots.includes('blocked')
+      show({ clean: !messy, twinkles: !messy && !slots.includes('inUse'), used: messy })
+    }
+    look(['free'])
+    return { object, update: ({ slots }) => look(slots) }
   }
-  look(['free'])
-  return { object, update: ({ slots }) => look(slots) }
-}
 
-/** The same corner along the left wall. */
-const bathCornerLeft: PropBuilder = (size) => {
-  const model = bathCorner(size)
-  model.object.scale.x = -1
-  return model
-}
-
-export const bathroomProps: Record<string, PropBuilder> = { bathCorner, bathCornerLeft }
+/** The same corner along the left wall. Turned over inside a group, because the scene sets the scale of what it is given. */
+export const mirrored =
+  (build: PropBuilder): PropBuilder =>
+  (size, paint) => {
+    const model = build(size, paint)
+    model.object.scale.x = -1
+    const object = new Group()
+    object.add(model.object)
+    return { ...model, object }
+  }

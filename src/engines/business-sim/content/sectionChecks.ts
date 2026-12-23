@@ -13,16 +13,21 @@ const beside = (t: Tile): Tile[] => [
 ]
 
 /** Every upgrade reachable by following `requires`, itself included. Null when it loops. */
-export function requirementChain(pack: Pack, id: string, trail: string[] = []): string[] | null {
-  if (trail.includes(id)) return null
-  const upgrade = pack.upgrades.find((u) => u.id === id)
-  const chain = [id]
-  for (const r of upgrade?.requires.upgrades ?? []) {
-    const more = requirementChain(pack, r, [...trail, id])
-    if (!more) return null
-    chain.push(...more)
+export function requirementChain(pack: Pack, id: string): string[] | null {
+  const found = new Set<string>()
+  const trail = new Set<string>()
+  const follow = (next: string): boolean => {
+    if (trail.has(next)) return false
+    // Long chains that fork and meet again would otherwise be walked over and over.
+    if (found.has(next)) return true
+    trail.add(next)
+    const needs = pack.upgrades.find((u) => u.id === next)?.requires.upgrades ?? []
+    if (!needs.every(follow)) return false
+    trail.delete(next)
+    found.add(next)
+    return true
   }
-  return chain
+  return follow(id) ? [...found] : null
 }
 
 /** Mistakes in the floor plans themselves: sections that overlap, touch or have impossible doors. */
@@ -100,10 +105,15 @@ function sectionsWith(pack: Pack, upgradeId: string): string[] {
   return [...new Set(pack.upgrades.filter((u) => chain.includes(u.id)).flatMap(opens))]
 }
 
-/** Everything that can be walked to from the main section with only these sections open. */
+/** Everything that can be walked to, or ridden to, from the main section with only these sections open. */
 function joined(pack: Pack, open: string[]): string[] {
   const found = [MAIN]
-  for (const id of found) found.push(...neighbours(pack, id).filter((n) => open.includes(n) && !found.includes(n)))
+  const enter = (ids: string[]) => found.push(...ids.filter((n) => open.includes(n) && !found.includes(n)))
+  for (const id of found) {
+    enter(neighbours(pack, id))
+    for (const { stops } of pack.map.lifts)
+      if (stops.some((s) => s.section === id)) enter(stops.map((s) => s.section))
+  }
   return found
 }
 
@@ -115,7 +125,7 @@ export function badSales(pack: Pack): string[] {
   for (const u of pack.upgrades) {
     const entered = joined(pack, sectionsWith(pack, u.id))
     for (const id of opens(u))
-      if (!entered.includes(id)) out.push(`section "${id}" has no door to "${MAIN}" or to a section bought before it (upgrade "${u.id}")`)
+      if (!entered.includes(id)) out.push(`section "${id}" has no door or lift to "${MAIN}" or to a section bought before it (upgrade "${u.id}")`)
   }
   const sectionsOf = new Map(planTiles(pack).map((t) => [place(t), t.sections]))
   for (const f of pack.facilities) {
@@ -137,21 +147,37 @@ export const unlocks = (u: UpgradeDef, facilityId: string): boolean =>
 const footprint = ({ at, size }: FacilityDef): Tile[] =>
   Array.from({ length: size.w * size.h }, (_, i) => ({ x: at.x + (i % size.w), y: at.y + Math.floor(i / size.w) }))
 
+/** More combinations than this would take too long to check when the pack loads. */
+export const MAX_OWNABLE = 512
+
 /**
- * The sets of open sections that `requires.upgrades` allows. Tries all 2^n sets of sections, so
- * MAX_SECTIONS keeps it small, and keeps a set when each section in it is opened by an upgrade whose
- * whole requirement chain opens nothing outside the set. Counter requirements are not looked at, so a
- * set may be listed that nobody could reach in play: that makes the checks stricter, never looser.
- * The order is that of a binary count, so a set comes after every set it contains, not sorted by size.
+ * The sets of open sections that `requires.upgrades` allows: every union of what single upgrades are
+ * sure to open. Counter requirements are not looked at, so a set may be listed that nobody could reach
+ * in play: that makes the checks stricter, never looser. They come in the order of a binary count, so a
+ * set comes after every set it contains. Stops as soon as there are more than MAX_OWNABLE.
  */
 export function ownableSections(pack: Pack): string[][] {
   const ids = pack.map.sections.map((s) => s.id)
-  const bundles = pack.upgrades.map((u) => sectionsWith(pack, u.id))
-  return Array.from({ length: 2 ** ids.length }, (_, mask) => ids.filter((_id, i) => mask & (1 << i))).filter((open) => {
-    const bought = new Set(bundles.filter((b) => b.every((s) => open.includes(s))).flat())
-    return bought.size === open.length
-  })
+  const bundles = pack.upgrades.map((u) => sectionsWith(pack, u.id)).filter((b) => b.length > 0)
+  const key = (open: ReadonlySet<string>) => ids.map((id) => (open.has(id) ? '1' : '0')).reverse().join('')
+  const sets = new Map<string, ReadonlySet<string>>([[key(new Set()), new Set<string>()]])
+  // A map is walked in the order things were added, so sets found here are extended in turn.
+  for (const open of sets.values()) {
+    for (const bundle of bundles) {
+      const more = new Set([...open, ...bundle])
+      sets.set(key(more), more)
+    }
+    if (sets.size > MAX_OWNABLE) break
+  }
+  return [...sets]
+    .sort(([a], [b]) => (a < b ? -1 : 1))
+    .map(([, open]) => ids.filter((id) => open.has(id)))
 }
+
+export const badCombinations = (pack: Pack): string[] =>
+  ownableSections(pack).length > MAX_OWNABLE
+    ? [`there are more than ${MAX_OWNABLE} combinations of sections a player could own: make more of them need the one before`]
+    : []
 
 /**
  * Somewhere people must be able to walk to from the entrance once all of `needs` are open, or to drive
@@ -176,6 +202,11 @@ function spotsOf(pack: Pack): Spot[] {
     always('the entrance', pack.map.entrance),
     always('the exit', pack.map.exit),
     always('the player start', pack.player.start),
+    ...pack.map.lifts.flatMap((l) =>
+      l.stops.flatMap(({ tile, section }) =>
+        waysToOpen(pack, section === MAIN ? undefined : section).map((needs) => one(`lift "${l.id}" stop`, tile, needs)),
+      ),
+    ),
     ...pack.queues.flatMap((q) => queueSpots(pack, q).map(({ tile, needs, lane }) => one(`queue "${q.id}" spot`, tile, needs, lane))),
     ...pack.archetypes.flatMap(({ id, section, lane }) =>
       waysToOpen(pack, section).flatMap((needs) =>
@@ -212,9 +243,9 @@ function queueSpots(pack: Pack, { id, slots }: Pack['queues'][number]): Array<{ 
  * Routes are therefore worked out only for the smallest set each spot can exist in; larger sets are
  * not tried.
  */
-export function unreachable(pack: Pack): string[] {
+export function unreachable(pack: Pack, ignore: (t: Tile) => boolean = () => false): string[] {
   const problems = new Set<string>()
-  let unsettled = spotsOf(pack)
+  let unsettled = spotsOf(pack).filter((s) => !s.tiles.every(ignore))
   for (const open of ownableSections(pack)) {
     const due = unsettled.filter((s) => s.needs.every((n) => open.includes(n)))
     if (due.length === 0) continue

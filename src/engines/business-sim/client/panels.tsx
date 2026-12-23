@@ -7,6 +7,7 @@ import { SaveError } from '../systems/sim'
 import { blockedFor } from '../systems/tasks'
 import type { GameController } from './controller'
 import { exportText, importText } from './saveSession'
+import { whereText } from './Lifts'
 import { blockText, lockedText, ownerText, taskTitle } from './words'
 
 interface PanelBodyProps {
@@ -30,7 +31,7 @@ export function JobsPanel({ world, pack, onGo }: PanelBodyProps & { onGo(taskId:
             <span className="biz-row-icon" aria-hidden="true">{pack.tasks.find((d) => d.id === t.defId)?.icon}</span>
             <span className="biz-row-text">
               <strong>{title}</strong>
-              <small>{owner ?? (blocked ? blockText(blocked, t, pack) : 'Ready to do')}</small>
+              <small>{owner ?? (blocked ? blockText(blocked, t, pack) : 'Ready to do')}{whereText(pack, t.facilityId)}</small>
             </span>
             <button
               type="button"

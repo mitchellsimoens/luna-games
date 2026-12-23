@@ -1,3 +1,4 @@
+import { Vector3 } from 'three'
 import { describe, expect, it } from 'vitest'
 import { sceneKit } from './kit'
 import { build, drawnBy, meshesIn, show } from './testProp'
@@ -17,5 +18,14 @@ describe('the bathroom corner', () => {
 
   it('is drawn clean before anything has happened', () => {
     expect(drawnBy(bath())).toBe(show(bath(), ['free']))
+  })
+})
+
+describe('the corner along a left wall', () => {
+  it('stays turned over when the scene makes it hop', () => {
+    const { object } = build(sceneKit.props, 'bathCornerLeft', 1, 2)
+    object.scale.setScalar(1.1)
+    object.updateMatrixWorld(true)
+    expect(object.children[0].localToWorld(new Vector3(1, 0, 0)).x).toBeCloseTo(-1.1)
   })
 })

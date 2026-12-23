@@ -89,6 +89,24 @@ Harbor House, measured as in part 1. Medians, in minutes.
 | Sections first, last one first | 3.9 | 12.2 | 11.5 | 8.3 | 22.7 | 1.7% |
 | Sections last | 14.4 | 7.2 | 15.7 | 17.3 | 24.6 | 0.7% |
 
+## Livelier businesses, part 3: decorating
+
+A pack's `decorating` names spots (a room, the kitchen), parts (bed, floor, walls) and options. The games keep theirs in `pack/decorating.ts` and draw the shapes in `scene/`.
+
+| Decision | Why |
+| --- | --- |
+| Choices, things owned and layouts are numbers in `counters` | The save format is frozen. Options and layouts are therefore only ever added at the end |
+| The first option of every part is the look from before decorating, and is free | An old save opens looking exactly as it did |
+| Something bought once can be used everywhere it fits | Paying again for each of eight rooms would make her stop trying things |
+| At least half of the options are free, and several of the best are prizes for goals | She can decorate from the first minute, and goals give something other than coins |
+| The nicest place earns 15% more | Enough to feel, too little to be the only way to play |
+| The first pack with other layouts is worked out from the first one and remembered (`content/layouts.ts`) | Everything that asks where something stands gets the same answer |
+| Only a dead end can be rearranged: hotel rooms and the big dining room, not the café floor | People walk through the café to reach other rooms, and no layout may ever block the way |
+| Layouts change only while nobody uses the place. Until then the choice waits (`wish.<spot>`), and the place is given to nobody new | A hotel room is free less than 3% of the time, and the game stands still while the sheet is open, so "try again soon" never came true |
+| A round of endless goals has a fixed length (`endlessLap`) | It used to be the length of the list. One more goal in the list made the goal a save was in the middle of smaller |
+| Decorating is not an endless goal | Two taps on free colors would have earned coins for ever |
+| A prop that has to be turned over is turned inside a group | The scene sets the scale of each prop when it hops, which would turn it back |
+
 ## Found by the final review and fixed
 
 Two independent reviewers read the branch and reported 18 problems. All were fixed. The ones a player would have noticed:
@@ -154,7 +172,7 @@ A visit stores its stage as a number. New stages therefore go at the **end** of 
 
 ## How to add a section
 
-1. In the game's `pack/map.ts`, add to `map.sections`: `id`, `label`, `icon`, `at` (the tile of its top-left corner on the whole map) and `rows`. `#` is wall, `.` and `:` are floor in two colours, `~` is road, and a space is not part of the section. A pack may have 8 sections.
+1. In the game's `pack/map.ts`, add to `map.sections`: `id`, `label`, `icon`, `at` (the tile of its top-left corner on the whole map) and `rows`. `#` is wall, `.` and `:` are floor in two colours, `~` is road, and a space is not part of the section. A pack may have any number of sections, as long as a player could own no more than 512 combinations of them, so make later ones require earlier ones.
 2. Choose `at` so that its edge wall lies on its neighbour's. Only wall may overlap wall. Stay to the right of or below the main plan.
 3. Give both sides a door on the same tiles, one or two side by side, in the wall and with floor directly behind. The main plan's doors are in `map.doors`. A door that meets nothing is allowed and stays a wall.
 4. Inside `map.sections`, positions count from the section's own corner. Everything outside it (facilities, queues, hire spots, start and end of a lane) uses the whole map.
@@ -165,6 +183,16 @@ A visit stores its stage as a number. New stages therefore go at the **end** of 
 9. Check the pace: `npm run sim -- <game> --seeds 20 --minutes 30`, also with `--order sectionsFirst`. Then check a player who buys only what the section needs, with `describeEarlySection` from `tests/packs/describeShop.ts`: make it require whatever helpers that takes.
 
 Then the section is drawn, signposted, sold under "Build", saved and included in the soak without further code.
+
+## How to add a level
+
+1. Give the section `level: 1` or higher, and coordinates that neither share nor touch a tile of another level. It needs no doors.
+2. Name every level in `map.levels`, the ground (0) included.
+3. Add a lift to `map.lifts` with one stop per level: the level, a free floor tile (whole-map coordinates) and its section.
+4. Sell it like any section. A `hire` effect may name a `level`, and that worker then only takes jobs there.
+5. `props.lift` in the scene kit changes how the stops look.
+
+A ride is kept in the counter `lift.<actorId>` and a tied worker in `level.<actorId>`, because the save format is frozen. Somebody riding has `step` set to the stop they are going to. On a keyboard the player rides with the level's number or Page Up and Page Down; the arrow keys only steer.
 
 ## How to add an optional stop
 
@@ -177,6 +205,16 @@ Something a customer may do before going home, such as a meal.
 5. Goals and tips can count `visits.leftEarly`: people who gave up on the extra.
 
 Example: `pack/meals.ts` in Harbor House.
+
+## How to add decorating
+
+1. Add `decorating` to the pack: `spots` (an area on the floor, its facilities and part ids) and `parts` (`floor`, `walls` or `prop`, each with options). The first option is today's look and is free. Option and layout lists only grow at the end, because a save keeps the number.
+2. A `layouts` entry moves facilities inside the area; the first moves nothing. A spot with layouts must be a dead end: everything else has to be reachable with its whole area filled.
+3. A prop builder takes a second argument, `{ colors, option }`, when the player has chosen something. One that ignores it still works.
+
+In a building with levels, a spot lies on one level and no layout may cover a lift. Picking a spot on another level in the sheet shows that level until the sheet closes.
+
+Choices are saved in counters only: `style.<spot>.<part>`, `owned.<part>.<option>`, `layout.<spot>`. `wish.<spot>` is one more than a layout that waits for the place to be free. Goals can count `decorated`.
 
 ## How to add a lane
 

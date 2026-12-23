@@ -1,0 +1,41 @@
+/* Inside the column under the goal, so it covers nothing. */
+.biz-level-chip {
+  position: relative; margin: 0; padding: 0.3rem 0.9rem; border-radius: 99px;
+  background: var(--biz-ink); color: #fff; font-family: var(--font-display, inherit); font-size: 1.05rem;
+}
+.biz-level-jobs {
+  position: absolute; top: -0.45rem; right: -0.8rem; min-width: 1.5rem; padding: 0.05rem 0.35rem;
+  border-radius: 99px; background: #ffc83d; color: #22304a; font-size: 0.85rem; text-align: center;
+  animation: biz-pop 0.28s var(--ease-pop, ease-out);
+}
+
+/* Read like a page: the lowest floor top left. */
+.biz-lift { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; width: min(30rem, calc(100vw - 1rem)); }
+.biz-lift-button { justify-content: center; min-width: 6.4rem; min-height: 3.4rem; padding: 0.4rem 0.9rem; font-size: 1.15rem; }
+.biz-lift-button > span:first-child { font-size: inherit; }
+
+/* Many floors: round numbers, five to a row, which fits two rows on the narrowest phone. */
+.biz-lift[data-compact='true'] { display: grid; grid-template-columns: repeat(5, 3rem); width: max-content; }
+.biz-lift[data-compact='true'] .biz-lift-button { width: 3rem; min-width: 0; height: 3rem; min-height: 0; padding: 0; border-radius: 50%; }
+
+/* Two doors that slide in over the building for the ride. They never catch a tap. */
+.biz-doors { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.biz-doors i {
+  position: absolute; top: 0; bottom: 0; width: 50.2%;
+  background: linear-gradient(90deg, #aab3c5, #d5dbe6 50%, #aab3c5); border-inline: 3px solid #6b7288;
+  transition: transform 0.35s ease-in-out;
+}
+.biz-doors i:first-child { left: 0; transform: translateX(-101%); }
+.biz-doors i:last-child { right: 0; transform: translateX(101%); }
+/* A moment first, to see her waiting at the stop. */
+.biz-doors[data-shut='true'] i { transform: none; transition-delay: 0.3s; }
+
+@media (max-height: 30rem) {
+  .biz-lift { width: min(22rem, calc(100vw - 1rem)); justify-content: flex-end; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .biz-level-jobs { animation: none; }
+  .biz-doors i { opacity: 0; transition: opacity 0.25s; }
+  .biz-doors i:first-child, .biz-doors i:last-child { transform: none; }
+  .biz-doors[data-shut='true'] i { opacity: 1; }
+}

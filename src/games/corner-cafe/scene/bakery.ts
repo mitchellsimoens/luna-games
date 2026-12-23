@@ -1,65 +1,16 @@
 import type { Mesh } from 'three'
 import { ball, box, cylinder, fuseParts, type PropBuilder } from '../../../engines/business-sim'
+import { bakeryCounter } from './display'
+import { turned } from './paint'
 import { COCOA, CREAM, MINT, STEEL, SUNNY, TERRACOTTA, TERRACOTTA_DARK, WOOD, solid } from './palette'
+import { CRUMB, CRUST, ICING, PINK, PINK_DARK, croissant, donut, muffin, parcel } from './treats'
 
-const CRUST = '#e0a04f'
-const CRUMB = '#a8663d'
-const ICING = '#fffdf8'
-const PINK = '#f59ab5'
-const PINK_DARK = '#e0708f'
 const LEMON = '#f6dd62'
 const SODA = '#e4572e'
 const BRICK = '#b5573a'
 const CHALK = '#3c4a44'
 const GLASS = '#cfe8ee'
 
-type Turns = { x?: number; y?: number; z?: number }
-const turned = (part: Mesh, { x = 0, y = 0, z = 0 }: Turns): Mesh => {
-  part.rotation.set(x, y, z)
-  return part
-}
-
-/** A piece of a croissant lying flat: its middle, how long, and which way it points (0 is to the right). */
-const roll = (color: string, x: number, y: number, z: number, length: number, way: number, from: number, to: number): Mesh => {
-  const back = length / 2
-  return turned(cylinder(color, from, length, [x - Math.cos(way) * back, y, z + Math.sin(way) * back], to), { y: way, z: -Math.PI / 2 })
-}
-
-/** A crescent in ridges, fat in the middle with the tips curled back, and a smile piped on top. */
-const croissant = (x: number, y: number, z: number): Mesh[] => [
-  roll(CRUST, x, y + 0.06, z + 0.025, 0.085, 0, 0.062, 0.062),
-  ...[-1, 1].flatMap((side) => {
-    // The horns mirror each other.
-    const way = (angle: number) => (side > 0 ? angle : Math.PI - angle)
-    return [
-      roll('#cd8a38', x + side * 0.064, y + 0.05, z + 0.008, 0.065, way(0.55), 0.052, 0.04),
-      roll(CRUST, x + side * 0.098, y + 0.035, z - 0.037, 0.075, way(1.25), 0.036, 0.006),
-    ]
-  }),
-  box(ICING, [0.07, 0.012, 0.022], [x, y + 0.117, z + 0.035]),
-  ...[-1, 1].map((side) => turned(box(ICING, [0.05, 0.012, 0.022], [x + side * 0.049, y + 0.114, z + 0.018]), { y: side * 0.65 })),
-]
-
-const muffin = (x: number, y: number, z: number): Mesh[] => [
-  cylinder(PINK, 0.06, 0.08, [x, y, z], 0.08),
-  cylinder(CRUMB, 0.1, 0.035, [x, y + 0.08, z]),
-  cylinder(CRUMB, 0.095, 0.05, [x, y + 0.115, z], 0.035),
-]
-
-const donut = (x: number, y: number, z: number): Mesh[] => [
-  cylinder(CRUST, 0.095, 0.035, [x, y, z]),
-  cylinder(PINK, 0.09, 0.025, [x, y + 0.035, z], 0.07),
-  cylinder(CRUMB, 0.028, 0.004, [x, y + 0.06, z]),
-]
-
-/** A flat box tied with a ribbon. */
-const parcel = (x: number, y: number, z: number): Mesh[] => [
-  box(PINK, [0.4, 0.14, 0.32], [x, y, z]),
-  box(PINK_DARK, [0.43, 0.035, 0.35], [x, y + 0.12, z]),
-  box(ICING, [0.06, 0.012, 0.36], [x, y + 0.152, z]),
-  box(ICING, [0.44, 0.012, 0.06], [x, y + 0.153, z]),
-  ...[-1, 1].map((side) => turned(box(ICING, [0.11, 0.03, 0.06], [x + side * 0.05, y + 0.17, z]), { z: side * 0.45 })),
-]
 
 /** Where the work is done: flour and a rolling pin, a tray of iced croissants and boxes waiting. */
 const bakeryTable: PropBuilder = ({ w }) => ({
@@ -80,34 +31,6 @@ const bakeryTable: PropBuilder = ({ w }) => ({
       box(PINK, [0.42, 0.02, 0.36], [0.69 + i * 0.03, 0.7 + i * 0.08, -0.1]),
     ]),
     ...parcel(0.69, 0.8, -0.1),
-  ),
-})
-
-/** One side of the glass front, with what is for sale behind it. `side` is 1 or -1. */
-const window = (w: number, side: number): Mesh[] => [
-  box(GLASS, [w * 0.82, 0.34, 0.02], [0, 0.16, side * 0.33]),
-  box(WOOD, [w * 0.82, 0.025, 0.07], [0, 0.2, side * 0.355]),
-  ...[-0.65, -0.39, -0.13, 0.13, 0.39, 0.65].flatMap((x, i) => [
-    cylinder(i % 2 ? PINK : CRUMB, 0.05, 0.09, [x, 0.225, side * 0.36], i % 2 ? 0.03 : 0.085),
-    cylinder(i % 2 ? CRUST : CRUMB, 0.06, 0.04, [x, 0.315, side * 0.36], 0.025),
-  ]),
-  turned(box(ICING, [0.025, 0.24, 0.006], [w * 0.04, 0.24, side * 0.345]), { z: -0.5 }),
-  turned(box(ICING, [0.012, 0.18, 0.006], [w * 0.09, 0.27, side * 0.345]), { z: -0.5 }),
-]
-
-/** Both sides look the same, so a customer may stand on either. */
-const bakeryCounter: PropBuilder = ({ w }) => ({
-  object: solid(
-    box(TERRACOTTA, [w * 0.94, 0.56, 0.64]),
-    box(TERRACOTTA_DARK, [w * 0.96, 0.08, 0.7]),
-    ...[-1, 1].flatMap((side) => window(w, side)),
-    box(CREAM, [w * 0.98, 0.09, 0.72], [0, 0.56, 0]),
-    ...parcel(-0.38, 0.65, 0),
-    // The bell: ring for your box.
-    cylinder(COCOA, 0.15, 0.025, [0.46, 0.65, 0]),
-    cylinder(STEEL, 0.12, 0.06, [0.46, 0.675, 0], 0.1),
-    cylinder(STEEL, 0.1, 0.05, [0.46, 0.735, 0], 0.035),
-    cylinder(SUNNY, 0.035, 0.04, [0.46, 0.785, 0]),
   ),
 })
 
