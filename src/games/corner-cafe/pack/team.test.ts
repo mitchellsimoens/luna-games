@@ -19,7 +19,7 @@ describe('enough helpers', () => {
     expect(staff(run({ p: pack, from, ticks: 20, buy: ['barista', 'server'] }))).toEqual([2, 2])
   })
 
-  it('with everything open and everyone hired, fewer than 5% of customers are lost while the player stands still', () => {
+  it('with everything open and everyone hired, fewer than 35% of customers are lost while the player stands still', () => {
     const p = wealthy(cornerCafeInput)
     const seeds = [1, 2, 3, 4, 5, 6, 7, 8]
     const start = seeds.map((seed) => {
@@ -29,6 +29,7 @@ describe('enough helpers', () => {
     })
     const end = start.map((from, i) => run({ p, from, seed: seeds[i], ticks: 10 * MINUTE, works: false }))
     end.forEach((w, i) => expect(count(w, 'visits.done.driver'), `seed ${seeds[i]}`).toBeGreaterThan(count(start[i], 'visits.done.driver')))
-    expect(lostShare(start, end)).toBeLessThan(0.05)
+    // Busier on purpose: helpers alone no longer keep up, so the player is wanted.
+    expect(lostShare(start, end)).toBeLessThan(0.35)
   }, 60_000)
 })

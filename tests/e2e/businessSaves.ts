@@ -71,7 +71,7 @@ export function cafeReadyForCars(): World {
   const played = soak(cafe.pack, { seed: 3, ticks: 12 * MINUTE, policy: { shoppingList: ['shoes', 'barista', 'cashier', 'server'], works: true } })
   expect(count(played, 'hired'), 'helpers in the prepared save').toBe(3)
   // At the kitchen's right wall, where the doorway will be.
-  return { ...placePlayer(played, { x: 11, y: 3 }), wallet: 500 }
+  return { ...placePlayer(played, { x: 11, y: 3 }), wallet: 900 }
 }
 
 /** Everything bought, a full café and a line of cars. The player stands on `tile`. */
@@ -89,4 +89,22 @@ export function busyCafe(tile: Tile): World {
   const world = run({ p: rush, from: placePlayer(start, tile), ticks: 20 * MINUTE, works: false, until: full })
   expect(full(world), 'a full café and a line of cars in the prepared save').toBe(true)
   return world
+}
+
+/** The bakery open, a box customer at the counter and the player at the table, not yet started. */
+export function cafeWithBoxOrder(): World {
+  const waiting = (w: World) => w.tasks.some((t) => t.defId === 'packBox')
+  const world = run({
+    p: cafe.pack, from: { ...soak(cafe.pack, { seed: 3, ticks: 1200, policy: { shoppingList: [], works: true } }), wallet: 500 },
+    ticks: 5 * MINUTE, buy: ['bakery'], until: waiting,
+  })
+  expect(waiting(world), 'a box order in the prepared save').toBe(true)
+  return placePlayer(world, cafe.pack.facilities.find((f) => f.id === 'bakeTable')!.work)
+}
+
+/** Everything bought, as a rush begins, with the player in the café. */
+export function cafeInRush(): World {
+  const hired = soak(cafe.pack, { seed: 3, ticks: 30 * MINUTE, policy: { shoppingList: cafe.plan, works: true } })
+  expect(hired.counters.bought, 'upgrades in the prepared save').toBe(cafe.plan.length)
+  return { ...placePlayer(hired, { x: 8, y: 8 }), counters: { ...hired.counters, 'rush.at': hired.tick + 100 } }
 }

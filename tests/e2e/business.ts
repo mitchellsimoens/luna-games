@@ -174,3 +174,10 @@ export async function buy(page: Page, label: string): Promise<void> {
   await expect(page.getByText(`You got: ${label}`)).toBeAttached()
   await page.getByRole('button', { name: 'Close' }).click()
 }
+
+/** The café a few minutes in, with money for the bakery and no bakery yet. */
+export function savedBeforeBakery(): World {
+  const world = soak(cafe.pack, { seed: 3, ticks: 1200, policy: { shoppingList: [], works: true } })
+  expect(world.levels.bakery, 'no bakery yet in the prepared save').toBeUndefined()
+  return { ...world, wallet: 200 }
+}
