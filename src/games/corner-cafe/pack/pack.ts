@@ -1,5 +1,6 @@
 import { loadPack, type PackInput } from '../../../engines/business-sim/headless'
 import { bakeTable, boxCounter, boxer, boxLine, packBox, TREATS } from './bakery'
+import { decorating } from './decorating'
 import { carLine, driver, driveThruWindow } from './driveThru'
 import { DRINKS, visit } from './journey'
 import { endlessGoals, goals, rush } from './goals'
@@ -99,6 +100,7 @@ export const cornerCafeInput: PackInput = {
     { id: 'cashier', label: 'Cashier', icon: '🧾', skills: ['counter'], tilesPerMinute: 130, carry: 1, look: 2 },
   ],
   upgrades,
+  decorating,
   goals,
   endlessGoals,
   rush,
@@ -107,6 +109,7 @@ export const cornerCafeInput: PackInput = {
     { id: 'serve', text: 'Follow the bubbles: make the drink at the machine, then hand it over.', counter: 'visits.done', until: 1, facility: 'machine1' },
     { id: 'box', text: 'A box order! Stand by the bakery table and press Pack a box.', counter: 'task.packBox', until: 1, facility: 'bakeTable' },
     { id: 'restock', text: 'Running low? Pick up supplies at the pantry, then stand by the machine.', counter: 'task.restock', until: 1, facility: 'pantry' },
+    { id: 'decorate', text: 'Make it yours! Press the paint button to pick new tables and colours.', counter: 'decorated', until: 1, facility: 'table1' },
   ],
 }
 

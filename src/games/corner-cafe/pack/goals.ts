@@ -33,6 +33,10 @@ export const goals: PackInput['goals'] = [
   goal('boxes35', 'Pack 35 boxes', 'task.packBox', 35, 150),
   goal('ice100', 'Ice 100 treats', 'made', 100, 150),
   goal('rushes5', 'Get through 5 rushes', 'rushes', 5, 120),
+  // Each of these gives something for decorating.
+  goal('pastries30', 'Bag 30 pastries', 'task.bagPastry', 30, 60),
+  goal('cocoa80', 'Make 80 hot cocoas', 'task.make-cocoa', 80, 60),
+  goal('clear100', 'Clear 100 tables', 'task.clearTable', 100, 80),
 ]
 
 const more = (
