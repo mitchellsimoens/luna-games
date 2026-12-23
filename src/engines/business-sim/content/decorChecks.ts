@@ -1,6 +1,7 @@
 import { isWalkable } from '../core/grid'
 import type { Tile } from '../core/types'
 import { movedBy } from './layouts'
+import { levelOfSection } from './levels'
 import { buildGrid } from './packGrid'
 import type { DecorSpot, FacilityDef, Pack } from './schema'
 import { unreachable } from './sectionChecks'
@@ -47,6 +48,8 @@ function badSpot(pack: Pack, s: DecorSpot): string[] {
   for (const f of pack.facilities)
     if (f.partner && s.facilities.includes(f.id) !== s.facilities.includes(f.partner))
       out.push(`partner "${f.partner}" and "${f.id}" must be in the same spot, or neither`)
+  const levels = planTiles(pack).filter((t) => inArea(s, t)).map((t) => levelOfSection(pack, t.sections[0]))
+  if (new Set(levels).size > 1) out.push(`${who} covers more than one level`)
   out.push(...badLayoutShape(pack, s))
   return out
 }
@@ -83,26 +86,38 @@ function badBonus(pack: Pack, s: DecorSpot): string[] {
 /** Every layout of every spot: inside its area, clear of doors and of each other, and nobody cut off. */
 export function badLayouts(pack: Pack): string[] {
   const spots = pack.decorating?.spots ?? []
-  return spots.flatMap((s) =>
+  if (spots.length === 0) return []
+  const ground = groundOf(pack)
+  const problems = spots.flatMap((s) =>
     Array.from({ length: Math.max(1, s.layouts.length) }, (_, layout) => {
       const facilities = movedBy(pack.facilities, s, layout)
-      const shape = badPlacing(pack, s, facilities)
-      const found = shape.length > 0 ? shape : blockedWays(pack, s, facilities)
+      const shape = badPlacing(s, facilities, ground)
+      // Spots that cannot change their layout were checked with the rest of the pack.
+      const found = shape.length > 0 || s.layouts.length < 2 ? shape : blockedWays(pack, s, facilities)
       return found.map((problem) => `spot "${s.id}", layout "${s.layouts[layout]?.id ?? 'usual'}": ${problem}`)
     }).flat(),
   )
+  return problems.length > 0 ? problems : notDeadEnds(pack)
 }
 
-function badPlacing(pack: Pack, s: DecorSpot, facilities: FacilityDef[]): string[] {
+/** What no furniture may be put on, or next to, worked out once for all layouts. */
+function groundOf(pack: Pack) {
   const floor = new Set(planTiles(pack).filter((t) => t.char === '.' || t.char === ':').map(place))
   const doors = plansOf(pack).flatMap((p) => p.doors.flatMap((d) => d.tiles.map((t) => toWorld(p, t))))
+  const stops = new Set(pack.map.lifts.flatMap((l) => l.stops.map((s) => place(s.tile))))
+  return { floor, doors, stops, decor: placedDecor(pack) }
+}
+
+function badPlacing(s: DecorSpot, facilities: FacilityDef[], ground: ReturnType<typeof groundOf>): string[] {
+  const { floor, doors, stops, decor } = ground
   const byDoor = (t: Tile) => doors.some((d) => Math.abs(d.x - t.x) + Math.abs(d.y - t.y) <= 1)
   const mine = facilities.filter((f) => s.facilities.includes(f.id))
-  const others = [...facilities, ...placedDecor(pack)].filter((o) => o.solid)
+  const others = [...facilities, ...decor].filter((o) => o.solid)
   return mine.flatMap((f) => {
     const spots = [...footprint(f), f.work, ...f.slots, ...(f.pileAt ? [f.pileAt] : [])]
     const out: string[] = []
     if (!spots.every((t) => inArea(s, t))) out.push(`"${f.id}" reaches outside the area`)
+    if ([...footprint(f), ...(f.pileAt ? [f.pileAt] : [])].some((t) => stops.has(place(t)))) out.push(`"${f.id}" covers a lift`)
     if (!f.solid) return out
     if (footprint(f).some((t) => !floor.has(place(t)))) out.push(`"${f.id}" is not on the floor`)
     if (footprint(f).some(byDoor)) out.push(`"${f.id}" blocks a door`)
@@ -112,16 +127,29 @@ function badPlacing(pack: Pack, s: DecorSpot, facilities: FacilityDef[]): string
   })
 }
 
+const movable = (pack: Pack): DecorSpot[] => pack.decorating!.spots.filter((s) => s.layouts.length > 1)
+
+/** The pack with the whole area of each of these spots solid. */
+function filled(pack: Pack, spots: readonly DecorSpot[], facilities: FacilityDef[]): Pack {
+  const fill = spots.map((o) => ({ prop: 'fill', at: { x: o.area.x, y: o.area.y }, size: { w: o.area.w, h: o.area.h }, solid: true }))
+  return { ...pack, facilities, map: { ...pack.map, decor: [...pack.map.decor, ...fill] } }
+}
+
 /**
  * Spots with layouts have to be dead ends: everything else must be reachable with their whole areas
  * filled. That way one spot's layout can never matter to another's, and they can be checked one at a time.
  */
+function notDeadEnds(pack: Pack): string[] {
+  const spots = movable(pack)
+  if (spots.length === 0) return []
+  const inside = (t: Tile) => spots.some((s) => inArea(s, t))
+  return unreachable(filled(pack, spots, pack.facilities), inside).map((p) => `with every spot's area filled, ${p}`)
+}
+
+/** What is inside one spot, in one layout, with the other spots' areas filled. */
 function blockedWays(pack: Pack, s: DecorSpot, facilities: FacilityDef[]): string[] {
-  const movable = pack.decorating!.spots.filter((o) => o !== s && o.layouts.length > 1)
-  const fill = movable.map((o) => ({ prop: 'fill', at: { x: o.area.x, y: o.area.y }, size: { w: o.area.w, h: o.area.h }, solid: true }))
-  const variant: Pack = { ...pack, facilities, map: { ...pack.map, decor: [...pack.map.decor, ...fill] } }
-  const elsewhere = (t: Tile) => movable.some((o) => inArea(o, t))
-  const found = unreachable(variant, elsewhere)
+  const variant = filled(pack, movable(pack).filter((o) => o !== s), facilities)
+  const found = unreachable(variant, (t) => !inArea(s, t))
   // The pile has to be walked to as well.
   const grid = buildGrid(variant, pack.map.sections.map((x) => x.id))
   for (const f of facilities)

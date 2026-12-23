@@ -3,6 +3,7 @@
  * that needs to know where something stands looks it up here.
  */
 import type { Counts, World } from '../core/types'
+import { levelAt } from './levels'
 import type { DecorPart, DecorSpot, FacilityDef, Pack } from './schema'
 
 export const layoutKey = (spotId: string): string => `layout.${spotId}`
@@ -26,6 +27,9 @@ export function movedBy(facilities: readonly FacilityDef[], spot: DecorSpot, lay
 const origins = new WeakMap<Pack, Pack>()
 const known = new WeakMap<Pack, Map<string, Pack>>()
 
+/** Every change of a layout is a new combination, so only the latest are kept. */
+const KEPT = 8
+
 /** The same object for the same layouts, so that routes worked out for it can be kept. */
 export function effectivePack(pack: Pack, counters: Counts): Pack {
   const base = origins.get(pack) ?? pack
@@ -38,11 +42,16 @@ export function effectivePack(pack: Pack, counters: Counts): Pack {
   let moved = made.get(key)
   if (!moved) {
     moved = { ...base, facilities: spots.reduce((all, s, i) => movedBy(all, s, chosen[i]), base.facilities) }
+    if (made.size >= KEPT) made.delete(made.keys().next().value!)
     made.set(key, moved)
     origins.set(moved, base)
   }
   return moved
 }
+
+/** The level a spot is on. Layouts never take its furniture to another. */
+export const spotLevel = (pack: Pack, spot: DecorSpot): number =>
+  levelAt(pack, pack.facilities.find((f) => f.id === spot.facilities[0])!.work)
 
 export const styleKey = (spotId: string, partId: string): string => `style.${spotId}.${partId}`
 

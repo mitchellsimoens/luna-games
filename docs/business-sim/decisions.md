@@ -137,6 +137,8 @@ Example: `pack/meals.ts` in Harbor House.
 2. A `layouts` entry moves facilities inside the area; the first moves nothing. A spot with layouts must be a dead end: everything else has to be reachable with its whole area filled.
 3. A prop builder takes a second argument, `{ colors, option }`, when the player has chosen something. One that ignores it still works.
 
+In a building with levels, a spot lies on one level and no layout may cover a lift. Picking a spot on another level in the sheet shows that level until the sheet closes.
+
 Choices are saved in counters only: `style.<spot>.<part>`, `owned.<part>.<option>`, `layout.<spot>`. Goals can count `decorated`.
 
 ## How to add a lane
