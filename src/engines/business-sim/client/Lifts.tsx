@@ -71,6 +71,9 @@ interface ControlsProps extends Props {
   ready: boolean
 }
 
+/** More buttons than this show their numbers only, to stay within two rows. */
+const NAMED = 4
+
 /** A button for each level the lift she stands at can take her to. A hands-on job comes first. */
 export function LiftControls({ world, pack, send, ready }: ControlsProps) {
   const free = ready && pack.map.lifts.length > 0 && !handsOnJob(world, pack) && !offeredJob(world, pack)
@@ -78,12 +81,13 @@ export function LiftControls({ world, pack, send, ready }: ControlsProps) {
   const go = useCallback(({ liftId, level }: LiftChoice) => send({ type: 'ride', liftId, level }), [send])
   useLiftKeys(pack, choices, playerLevel(world, pack), go)
   if (choices.length === 0) return null
+  const compact = choices.length > NAMED
   return (
     // Shares the hands-on button's place, which also moves the tip out of the way.
-    <div className="biz-hands biz-lift" role="group" aria-label="Lift">
+    <div className="biz-hands biz-lift" role="group" aria-label="Lift" data-compact={compact}>
       {choices.map((c) => (
         <button key={`${c.liftId}:${c.level}`} type="button" className="biz-hands-button biz-lift-button" aria-label={`Go to ${levelLabel(pack, c.level)}`} onClick={() => go(c)}>
-          {levelLabel(pack, c.level)}
+          {compact ? numberOf(pack, c.level) : levelLabel(pack, c.level)}
         </button>
       ))}
     </div>

@@ -9,10 +9,14 @@
   animation: biz-pop 0.28s var(--ease-pop, ease-out);
 }
 
-/* Like the panel in a lift: low numbers at the bottom, and higher rows above them. */
-.biz-lift { display: flex; flex-wrap: wrap-reverse; justify-content: center; gap: 0.5rem; width: min(30rem, calc(100vw - 1rem)); }
+/* Read like a page: the lowest floor top left. */
+.biz-lift { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; width: min(30rem, calc(100vw - 1rem)); }
 .biz-lift-button { justify-content: center; min-width: 6.4rem; min-height: 3.4rem; padding: 0.4rem 0.9rem; font-size: 1.15rem; }
 .biz-lift-button > span:first-child { font-size: inherit; }
+
+/* Many floors: round numbers, five to a row, which fits two rows on the narrowest phone. */
+.biz-lift[data-compact='true'] { display: grid; grid-template-columns: repeat(5, 3rem); width: max-content; }
+.biz-lift[data-compact='true'] .biz-lift-button { width: 3rem; min-width: 0; height: 3rem; min-height: 0; padding: 0; border-radius: 50%; }
 
 /* Two doors that slide in over the building for the ride. They never catch a tap. */
 .biz-doors { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }

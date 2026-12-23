@@ -1,5 +1,6 @@
 import { useId, useState, type KeyboardEvent } from 'react'
-import { layoutIndex, styleOf } from '../content/layouts'
+import { layoutIndex, spotLevel, styleOf } from '../content/layouts'
+import { hasLevels, levelLabel } from '../content/levels'
 import type { DecorPart, DecorSpot, Pack } from '../content/schema'
 import type { Command, World } from '../core/types'
 import { bonusPercent, canArrange, optionState } from '../systems/decor'
@@ -54,7 +55,10 @@ export function DecorateSheet({ world, pack, spotId, onSpot, send }: SheetProps)
     <div className="biz-decorate">
       <div className="biz-spots">
         <button type="button" className="biz-round" aria-label="Previous place" disabled={spots.length < 2} onClick={() => step(-1)}>‹</button>
-        <p><span aria-hidden="true">{spot.icon} </span><strong>{spot.label}</strong></p>
+        <p>
+          <span aria-hidden="true">{spot.icon} </span><strong>{spot.label}</strong>
+          {hasLevels(pack) && <small>{levelLabel(pack, spotLevel(pack, spot))}</small>}
+        </p>
         <button type="button" className="biz-round" aria-label="Next place" disabled={spots.length < 2} onClick={() => step(1)}>›</button>
         <button type="button" className="biz-button biz-surprise" onClick={() => surprise(world, pack, spot).forEach(run)}>✨ Surprise me</button>
       </div>
