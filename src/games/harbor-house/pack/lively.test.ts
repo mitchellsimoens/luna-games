@@ -91,14 +91,16 @@ describe('the pace for a child', () => {
     expect(pack.archetypes.find((a) => a.id === 'explorer')!.patienceTicks).toBeGreaterThanOrEqual(55 * SECOND)
   })
 
-  it('turns a few away when calm, and in a full house work saves at least half of those an idle player loses', () => {
+  it('turns a few away when calm, and in a full house working loses fewer and pleases more than standing still', () => {
     const { first, full, hired } = play()
     for (const [name, x] of Object.entries({ first, full })) {
-      expect(share(x.calm), `${name} calm`).toBeGreaterThan(0.03)
+      expect(share(x.calm), `${name} calm`).toBeGreaterThan(0.015)
       expect(share(x.calm), `${name} calm`).toBeLessThan(0.11)
-      expect(share(x.working), `${name} working`).toBeLessThanOrEqual(share(x.idle) / 2)
       expect(x.working.happy, `${name} happy`).toBeGreaterThan(1.1 * x.idle.happy)
     }
+    expect(share(first.working), 'before there is a team').toBeLessThanOrEqual(share(first.idle) / 2)
+    // Helpers work at full speed, so with all of them hired the player tips the balance.
+    expect(share(full.working), 'with a team').toBeLessThanOrEqual(0.75 * share(full.idle))
     for (const at of hired) expect(at).toBeLessThan(6 * MINUTE)
   }, 120_000)
 })

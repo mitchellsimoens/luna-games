@@ -28,7 +28,7 @@ export const harborHouseInput: PackInput = {
   currency: { label: 'coins', icon: '💰', initial: 40 },
   map,
   player: { start: { x: 9, y: 6 }, tilesPerMinute: 180, carry: 2, skills: ['welcome', 'clean', 'cook', 'serve'] },
-  arrivals: { everyTicks: 22 * SECOND, firstTick: 1 * SECOND, maxCustomers: 24 },
+  arrivals: { everyTicks: 21 * SECOND, firstTick: 1 * SECOND, maxCustomers: 24 },
   items: [{ id: 'linen', label: 'Clean sheets', icon: '🧺' }, ...mealItems],
   facilities: [
     {
@@ -64,13 +64,13 @@ export const harborHouseInput: PackInput = {
   ],
   tasks: [
     { id: 'checkIn', label: 'Check in a guest', icon: '🛎️', skill: 'welcome', ticks: 30, priority: 5 },
-    { id: 'cleanRoom', label: 'Clean the room', icon: '🧹', skill: 'clean', ticks: 120, priority: 4, needs: [{ item: 'linen', from: 'hands' }] },
+    { id: 'cleanRoom', label: 'Clean the room', icon: '🧹', skill: 'clean', ticks: 60, priority: 4, needs: [{ item: 'linen', from: 'hands' }] },
     ...mealTasks,
   ],
   // Explorers are in a hurry: in a full line they are the first to go.
   archetypes: [
     {
-      id: 'traveler', label: 'Traveler', weight: 6, looks: [0, 1, 2, 3], patienceTicks: 120 * SECOND,
+      id: 'traveler', label: 'Traveler', weight: 6, looks: [0, 1, 2, 3], patienceTicks: 90 * SECOND,
       stages: stay(31 * SECOND, 24),
     },
     {
@@ -80,7 +80,7 @@ export const harborHouseInput: PackInput = {
     dayGuest,
   ],
   roles: [
-    { id: 'attendant', label: 'Room helper', icon: '🧹', skills: ['clean'], tilesPerMinute: 80, carry: 2, look: 0 },
+    { id: 'attendant', label: 'Room helper', icon: '🧹', skills: ['clean'], tilesPerMinute: 130, carry: 2, look: 0 },
     { id: 'host', label: 'Desk helper', icon: '🛎️', skills: ['welcome'], tilesPerMinute: 130, carry: 1, look: 1 },
     { id: 'cook', label: 'Cook', icon: '🍳', skills: ['cook'], tilesPerMinute: 130, carry: 1, look: 2 },
     { id: 'waiter', label: 'Waiter', icon: '🍽️', skills: ['serve'], tilesPerMinute: 140, carry: 2, look: 3 },
