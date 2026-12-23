@@ -3,13 +3,28 @@ import type { PackInput } from '../../../engines/business-sim/headless'
 const SECOND = 20
 
 /**
- * A crowd now and then, once there is help. Rooms are held for a long time, so a rush lasts long enough
- * for the line to move while it is on.
+ * Comes only in a full house, wants a short nap and pays less. Their room is soon dirty again, so how fast
+ * rooms are cleaned decides how many of the crowd get one.
  */
+export const dayGuest: PackInput['archetypes'][number] = {
+  id: 'dayGuest', label: 'Day guest', weight: 8, looks: [0, 1, 2, 3], patienceTicks: 55 * SECOND, rushOnly: true,
+  stages: [
+    { id: 'line', kind: 'queue', queue: 'arrivals' },
+    { id: 'book', kind: 'reserve', tag: 'room' },
+    { id: 'checkIn', kind: 'task', task: 'checkIn', at: 'desk' },
+    { id: 'toRoom', kind: 'walk' },
+    { id: 'nap', kind: 'wait', ticks: 8 * SECOND },
+    { id: 'pay', kind: 'settle', amount: 12, reason: 'Nap' },
+    { id: 'checkOut', kind: 'release', task: 'cleanRoom' },
+    { id: 'goHome', kind: 'leave' },
+  ],
+}
+
+/** A crowd now and then, once there is help. It lasts long enough for the line to move while it is on. */
 export const rush: NonNullable<PackInput['rush']> = {
   label: 'Full house', icon: '🛎️',
-  everyTicks: 240 * SECOND, warnTicks: 15 * SECOND, lastTicks: 70 * SECOND,
-  arrivals: 200, tipPercent: 50,
+  everyTicks: 240 * SECOND, warnTicks: 15 * SECOND, lastTicks: 100 * SECOND,
+  arrivals: 150, tipPercent: 50, cleanReward: 60,
   after: { hired: 1 },
 }
 

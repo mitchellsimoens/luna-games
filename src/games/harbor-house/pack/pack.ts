@@ -1,6 +1,6 @@
 import { loadPack, type PackInput } from '../../../engines/business-sim/headless'
 import { map } from './map'
-import { endlessGoals, rush } from './lively'
+import { dayGuest, endlessGoals, rush } from './lively'
 import { afterStay, mealItems, mealTasks, restaurantPlaces } from './meals'
 import { upgrades } from './upgrades'
 
@@ -28,7 +28,7 @@ export const harborHouseInput: PackInput = {
   currency: { label: 'coins', icon: '💰', initial: 40 },
   map,
   player: { start: { x: 9, y: 6 }, tilesPerMinute: 180, carry: 2, skills: ['welcome', 'clean', 'cook', 'serve'] },
-  arrivals: { everyTicks: 21 * SECOND, firstTick: 1 * SECOND, maxCustomers: 24 },
+  arrivals: { everyTicks: 22 * SECOND, firstTick: 1 * SECOND, maxCustomers: 24 },
   items: [{ id: 'linen', label: 'Clean sheets', icon: '🧺' }, ...mealItems],
   facilities: [
     {
@@ -56,27 +56,31 @@ export const harborHouseInput: PackInput = {
   queues: [
     {
       id: 'arrivals', label: 'Front desk line',
-      slots: [{ x: 5, y: 8 }, { x: 5, y: 9 }, { x: 5, y: 10 }, { x: 6, y: 10 }, { x: 7, y: 10 }, { x: 7, y: 9 }],
+      slots: [
+        { x: 5, y: 8 }, { x: 5, y: 9 }, { x: 5, y: 10 }, { x: 6, y: 10 }, { x: 7, y: 10 },
+        { x: 7, y: 9 }, { x: 7, y: 8 }, { x: 6, y: 8 }, { x: 6, y: 9 },
+      ],
     },
   ],
   tasks: [
     { id: 'checkIn', label: 'Check in a guest', icon: '🛎️', skill: 'welcome', ticks: 30, priority: 5 },
-    { id: 'cleanRoom', label: 'Clean the room', icon: '🧹', skill: 'clean', ticks: 60, priority: 4, needs: [{ item: 'linen', from: 'hands' }] },
+    { id: 'cleanRoom', label: 'Clean the room', icon: '🧹', skill: 'clean', ticks: 120, priority: 4, needs: [{ item: 'linen', from: 'hands' }] },
     ...mealTasks,
   ],
-  // Explorers are in a hurry: in a full line they are the first to go, so most others still leave happy.
+  // Explorers are in a hurry: in a full line they are the first to go.
   archetypes: [
     {
-      id: 'traveler', label: 'Traveler', weight: 3, looks: [0, 1, 2, 3], patienceTicks: 70 * SECOND,
+      id: 'traveler', label: 'Traveler', weight: 6, looks: [0, 1, 2, 3], patienceTicks: 120 * SECOND,
       stages: stay(31 * SECOND, 24),
     },
     {
-      id: 'explorer', label: 'Explorer', weight: 1, looks: [4, 5], patienceTicks: 33 * SECOND,
+      id: 'explorer', label: 'Explorer', weight: 1, looks: [4, 5], patienceTicks: 55 * SECOND,
       stages: stay(42 * SECOND, 34),
     },
+    dayGuest,
   ],
   roles: [
-    { id: 'attendant', label: 'Room helper', icon: '🧹', skills: ['clean'], tilesPerMinute: 130, carry: 2, look: 0 },
+    { id: 'attendant', label: 'Room helper', icon: '🧹', skills: ['clean'], tilesPerMinute: 80, carry: 2, look: 0 },
     { id: 'host', label: 'Desk helper', icon: '🛎️', skills: ['welcome'], tilesPerMinute: 130, carry: 1, look: 1 },
     { id: 'cook', label: 'Cook', icon: '🍳', skills: ['cook'], tilesPerMinute: 130, carry: 1, look: 2 },
     { id: 'waiter', label: 'Waiter', icon: '🍽️', skills: ['serve'], tilesPerMinute: 140, carry: 2, look: 3 },
@@ -97,7 +101,6 @@ export const harborHouseInput: PackInput = {
     // A table is cleared once for every meal that was eaten and paid for.
     { id: 'meals10', label: 'Serve 10 meals and clear the tables', counter: 'task.clearTable', target: 10, reward: 80 },
     { id: 'happy100', label: 'Send home 100 happy guests', counter: 'visits.happy', target: 100, reward: 150 },
-    { id: 'fullHouseHappy', label: 'Get through a full house with everybody happy', counter: 'rushes.clean', target: 1, reward: 150 },
   ],
   endlessGoals,
   rush,

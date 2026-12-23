@@ -11,82 +11,96 @@ const MINUTE = 60 * SECOND
 /** Somebody slower than a script: a new job at most every two seconds. */
 const child = { shoppingList: samplePlan, works: true, paceTicks: 2 * SECOND }
 
-type Tally = { done: number; lost: number }
+type Tally = { done: number; lost: number; happy: number }
+const tally = (): Tally => ({ done: 0, lost: 0, happy: 0 })
 const share = ({ done, lost }: Tally) => lost / Math.max(1, done + lost)
+const read = (w: World, key: keyof Tally) => w.counters[`visits.${key}`] ?? 0
+const add = (into: Tally, from: World, to: World) => {
+  for (const key of ['done', 'lost', 'happy'] as const) into[key] += read(to, key) - read(from, key)
+}
 
-/** Plays a few games and counts who came and went, in the first ten minutes and once everything is bought. */
+const windows = () => ({ calm: tally(), working: tally(), idle: tally() })
+
+/**
+ * Plays a few games, in the first ten minutes and once everything is bought. Every rush in those is also
+ * played a second time from the same moment by somebody who does nothing.
+ */
 function play() {
-  const tally = () => ({ calm: { done: 0, lost: 0 }, rush: { done: 0, lost: 0 } })
-  const [first, full] = [tally(), tally()]
+  const [first, full] = [windows(), windows()]
   const hired: number[] = []
-  let rushes = 0
-  for (let seed = 1; seed <= 8; seed++) {
-    let [done, lost, all, hire] = [0, 0, false, Infinity]
-    const end = soak(pack, {
-      seed, ticks: 35 * MINUTE, policy: child,
-      onTick(w: World) {
-        const into = rushNow({ ...w, tick: w.tick - 1 }, pack).phase === 'on' ? 'rush' : 'calm'
-        const [d, l] = [w.counters['visits.done'] ?? 0, w.counters['visits.lost'] ?? 0]
-        for (const window of [w.tick <= 10 * MINUTE ? first : null, all ? full : null]) {
-          if (!window) continue
-          window[into].done += d - done
-          window[into].lost += l - lost
+  for (let seed = 1; seed <= 6; seed++) {
+    let [all, hire] = [false, Infinity]
+    let before: World | null = null
+    let start: World | null = null
+    soak(pack, {
+      seed, ticks: 32 * MINUTE, policy: child,
+      onTick(w) {
+        const open = [w.tick <= 10 * MINUTE ? first : null, all ? full : null].filter((x) => x !== null)
+        const on = rushNow({ ...w, tick: w.tick - 1 }, pack).phase === 'on'
+        if (before && !on) for (const x of open) add(x.calm, before, w)
+        before = structuredClone(w)
+        if (w.counters['rush.at'] === w.tick) start = before
+        if (start && w.tick === start.counters['rush.at'] + pack.rush!.lastTicks) {
+          if (open.length > 0) {
+            const idle = run({ p: pack, from: standAside(pack, start), seed, ticks: pack.rush!.lastTicks, works: false })
+            for (const x of open) {
+              add(x.working, start, w)
+              add(x.idle, start, idle)
+            }
+          }
+          start = null
         }
-        ;[done, lost] = [d, l]
         if (w.counters.hired) hire = Math.min(hire, w.tick)
         all ||= w.counters.bought === samplePlan.length
       },
     })
     expect(all, `everything bought, seed ${seed}`).toBe(true)
     hired.push(hire)
-    rushes += end.counters.rushes ?? 0
   }
-  return { first, full, hired, rushes }
+  return { first, full, hired }
 }
 
 describe('a full house', () => {
-  it('comes once somebody is hired, warns first, and brings tips', () => {
+  it('comes once somebody is hired, warns first, brings tips and pays for a clean one', () => {
     expect(pack.rush).toMatchObject({
       label: 'Full house', icon: '🛎️', after: { hired: 1 },
-      everyTicks: 240 * SECOND, warnTicks: 15 * SECOND, tipPercent: 50,
+      everyTicks: 240 * SECOND, warnTicks: 15 * SECOND, tipPercent: 50, cleanReward: 60,
     })
   })
 
-  it('has a goal soon after the first helper, and one for keeping everybody happy', () => {
+  it('brings day guests, who only nap and pay less', () => {
+    const day = pack.archetypes.find((a) => a.id === 'dayGuest')!
+    expect(day.rushOnly).toBe(true)
+    const nap = day.stages.flatMap((s) => (s.kind === 'wait' ? [s.ticks] : []))[0]
+    expect(nap).toBeGreaterThanOrEqual(8 * SECOND)
+    expect(nap).toBeLessThanOrEqual(12 * SECOND)
+    expect(pack.archetypes.filter((a) => a.rushOnly)).toEqual([day])
+  })
+
+  it('has one goal, soon after the first helper, and none that could stop the endless ones', () => {
     const ids = pack.goals.map((g) => g.id)
     expect(ids.indexOf('fullHouse')).toBe(ids.indexOf('hire') + 1)
     expect(pack.goals.find((g) => g.id === 'fullHouse')).toMatchObject({ counter: 'rushes', target: 1 })
-    expect(pack.goals.find((g) => g.id === 'fullHouseHappy')).toMatchObject({ counter: 'rushes.clean', target: 1 })
+    expect(pack.goals.map((g) => g.counter)).not.toContain('rushes.clean')
   })
 })
 
 describe('the pace for a child', () => {
-  it('turns a few guests away when calm and more in a full house', () => {
-    const { first, full, hired, rushes } = play()
-    for (const [name, window] of Object.entries({ first, full })) {
-      expect(share(window.calm), `${name} calm`).toBeGreaterThan(0.04)
-      expect(share(window.calm), `${name} calm`).toBeLessThan(0.11)
-      expect(share(window.rush), `${name} rush`).toBeGreaterThan(0.09)
-      expect(share(window.rush), `${name} rush`).toBeLessThan(0.21)
+  it('keeps every guest patient enough: busy comes from how many there are', () => {
+    for (const a of pack.archetypes) expect(a.patienceTicks, a.id).toBeGreaterThanOrEqual(50 * SECOND)
+    expect(pack.archetypes.find((a) => a.id === 'explorer')!.patienceTicks).toBeGreaterThanOrEqual(55 * SECOND)
+  })
+
+  it('turns a few away when calm, and in a full house work saves at least half of those an idle player loses', () => {
+    const { first, full, hired } = play()
+    for (const [name, x] of Object.entries({ first, full })) {
+      expect(share(x.calm), `${name} calm`).toBeGreaterThan(0.03)
+      expect(share(x.calm), `${name} calm`).toBeLessThan(0.11)
+      expect(share(x.working), `${name} working`).toBeLessThanOrEqual(share(x.idle) / 2)
+      expect(x.working.happy, `${name} happy`).toBeGreaterThan(1.1 * x.idle.happy)
     }
     for (const at of hired) expect(at).toBeLessThan(6 * MINUTE)
-    expect(rushes).toBeGreaterThan(20)
   }, 120_000)
-
-  it('can be served, and effort makes a difference: stopping at an early one looks after far fewer', () => {
-    const done = { working: 0, still: 0 }
-    for (const seed of [1, 2, 3, 4]) {
-      const start = soak(pack, { seed, ticks: 6 * MINUTE, policy: child })
-      const atRush = { ...start, counters: { ...start.counters, 'rush.at': start.tick + 1 } }
-      const served = (from: World, works: boolean) => {
-        const end = run({ p: pack, from, seed, ticks: 2 * MINUTE, works })
-        return (end.counters['visits.done'] ?? 0) - (from.counters['visits.done'] ?? 0)
-      }
-      done.working += served(atRush, true)
-      done.still += served(standAside(pack, atRush), false)
-    }
-    expect(done.working).toBeGreaterThan(1.5 * done.still)
-  }, 60_000)
 })
 
 describe('goals that never run out', () => {

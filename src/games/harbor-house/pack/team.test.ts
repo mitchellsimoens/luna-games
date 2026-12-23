@@ -37,7 +37,7 @@ describe('enough helpers', () => {
     expect(most).toBeLessThanOrEqual(least * 1.5)
   })
 
-  it('with everything open and everyone hired, fewer than 16% of guests are lost while the player stands still', () => {
+  it('with everything open and everyone hired, fewer than 30% of guests are lost while the player stands still', () => {
     const p = wealthy(harborHouseInput)
     let [lost, done] = [0, 0]
     for (const seed of [1, 2, 3, 4, 5, 6, 7, 8]) {
@@ -48,7 +48,7 @@ describe('enough helpers', () => {
       done += count(end, 'visits.done') - count(start, 'visits.done')
     }
     expect(done).toBeGreaterThan(300)
-    // A full hotel is meant to turn some away, even with a full team.
-    expect(lost / (lost + done)).toBeLessThan(0.16)
+    // The room helpers are slow on purpose: without the player, a full hotel falls behind.
+    expect(lost / (lost + done)).toBeLessThan(0.3)
   }, 60_000)
 })

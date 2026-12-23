@@ -36,7 +36,7 @@ export const upgrades: PackInput['upgrades'] = [
     effects: [
       { kind: 'openZone', zone: 'wing' },
       { kind: 'unlockFacility', facility: 'room4' },
-      { kind: 'stat', stat: 'arrivals', add: 40 },
+      { kind: 'stat', stat: 'arrivals', add: 15 },
     ],
   },
   {
@@ -47,7 +47,7 @@ export const upgrades: PackInput['upgrades'] = [
   {
     id: 'room5', label: 'Room 5', description: 'The best room, with a garden view.', icon: '🌻',
     costs: [320], requires: { upgrades: ['wing'] },
-    effects: [{ kind: 'unlockFacility', facility: 'room5' }, { kind: 'stat', stat: 'arrivals', add: 55 }],
+    effects: [{ kind: 'unlockFacility', facility: 'room5' }, { kind: 'stat', stat: 'arrivals', add: 90 }],
   },
   {
     id: 'east', label: 'East rooms', description: 'A new hall past the garden wing, with Room 6 ready to use.', icon: '🌅',
@@ -56,18 +56,18 @@ export const upgrades: PackInput['upgrades'] = [
     effects: [
       { kind: 'openZone', zone: 'east' },
       { kind: 'unlockFacility', facility: 'room6' },
-      { kind: 'stat', stat: 'arrivals', add: 55 },
+      { kind: 'stat', stat: 'arrivals', add: 25 },
     ],
   },
   {
     id: 'room7', label: 'Room 7', description: 'Another room in the east hall.', icon: '🛏️',
     costs: [380], requires: { upgrades: ['east'] },
-    effects: [{ kind: 'unlockFacility', facility: 'room7' }, { kind: 'stat', stat: 'arrivals', add: 80 }],
+    effects: [{ kind: 'unlockFacility', facility: 'room7' }, { kind: 'stat', stat: 'arrivals', add: 100 }],
   },
   {
     id: 'room8', label: 'Room 8', description: 'A quiet room at the end of the east hall.', icon: '🌙',
     costs: [440], requires: { upgrades: ['east'] },
-    effects: [{ kind: 'unlockFacility', facility: 'room8' }, { kind: 'stat', stat: 'arrivals', add: 80 }],
+    effects: [{ kind: 'unlockFacility', facility: 'room8' }, { kind: 'stat', stat: 'arrivals', add: 100 }],
   },
   {
     id: 'restaurant', label: 'Restaurant', description: 'Guests can stay for spaghetti or pancakes before they go home.', icon: '🍽️',
