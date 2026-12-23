@@ -14,7 +14,7 @@ const LASTS = 400
 
 const surge: RushDef = {
   label: 'Surge', icon: 'S', everyTicks: EVERY, warnTicks: WARN, lastTicks: LASTS,
-  arrivals: 100, tipPercent: 30, after: { hired: 1 },
+  arrivals: 100, tipPercent: 30, cleanReward: 0, after: { hired: 1 },
 }
 
 const withRush = (over: Partial<RushDef> = {}, base: PackInput = testPackInput()): PackInput => ({

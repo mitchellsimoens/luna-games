@@ -180,6 +180,8 @@ const rushSchema = z.strictObject({
   /** Percent more arrivals, added to the other arrival bonuses. */
   arrivals: positive,
   tipPercent: positive,
+  /** Coins paid at the end of a rush in which nobody gave up. */
+  cleanReward: whole.default(0),
   /** Counters that must be reached before the first rush is planned. */
   after: z.record(z.string(), positive).default({}),
 })
@@ -224,6 +226,8 @@ export const packSchema = z.strictObject({
         section: id.optional(),
         /** Drives on lane tiles from start to end, instead of walking from the entrance to the exit. */
         lane: z.strictObject({ start: tile, end: tile }).optional(),
+        /** Comes only while a rush is on, from the shared clock. */
+        rushOnly: z.boolean().default(false),
         /** Comes on a clock of its own, outside `arrivals.maxCustomers`. */
         arrivals: z.strictObject({ everyTicks: positive, max: positive }).optional(),
         stages: z.array(stageSchema).min(1),
