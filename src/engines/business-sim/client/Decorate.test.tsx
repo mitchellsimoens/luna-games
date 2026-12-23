@@ -1,0 +1,148 @@
+import { act, render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { loadPack } from '../content/validate'
+import type { SceneView } from '../render/view'
+import type { SceneKit } from '../render/kit'
+import { createSim } from '../systems/sim'
+import { decorPackInput } from '../systems/testDecorPack'
+import { BusinessGame, type BusinessGameProps } from './BusinessGame'
+import { fakeView, frames, memoryStore, testPack } from './testHelpers'
+
+let raf: ReturnType<typeof frames>
+beforeEach(() => {
+  raf = frames()
+})
+afterEach(() => {
+  vi.unstubAllGlobals()
+  vi.restoreAllMocks()
+})
+
+const pack = loadPack(decorPackInput())
+
+async function open(over: Partial<BusinessGameProps> = {}, wallet = 100) {
+  const saved = { ...createSim(over.pack ?? pack, 1).snapshot(), wallet }
+  const memory = memoryStore(saved)
+  const view = { ...fakeView(), focus: vi.fn<NonNullable<SceneView['focus']>>(), tileAt: vi.fn(() => ({ x: 5, y: 2 })) }
+  const props: BusinessGameProps = {
+    pack, scene: {} as SceneKit, store: memory.store, lockName: 'g', seed: 1,
+    onExit: vi.fn(), onGoal: vi.fn(), createView: () => view, ...over,
+  }
+  render(<BusinessGame {...props} />)
+  await waitFor(() => expect(screen.queryByText('Opening the doors…')).toBeNull())
+  const user = userEvent.setup()
+  const show = async () => {
+    await user.click(screen.getByRole('button', { name: 'Decorate' }))
+    return within(screen.getByRole('dialog', { name: /Decorate/ }))
+  }
+  return { ...memory, view, user, show }
+}
+const coins = () => document.querySelector('.biz-coins')!.textContent
+
+describe('the Decorate button and sheet', () => {
+  it('is not there without decorating', async () => {
+    await open({ pack: testPack() })
+    expect(screen.queryByRole('button', { name: 'Decorate' })).toBeNull()
+  })
+
+  it('opens on the first open spot, pauses, and looks at it', async () => {
+    const { show, view, user } = await open()
+    const sheet = await show()
+    expect(sheet.getByText('Nook')).toBeInTheDocument()
+    expect(view.focus).toHaveBeenLastCalledWith('nook', expect.objectContaining({ bottom: expect.any(Number) }))
+    await user.click(sheet.getByRole('button', { name: 'Close' }))
+    expect(view.focus).toHaveBeenLastCalledWith(null, expect.anything())
+  })
+
+  it('applies a swatch at once, and buys it only the first time', async () => {
+    const { show, user } = await open()
+    const sheet = await show()
+    await user.click(sheet.getByRole('button', { name: 'Sea, 30 credits' }))
+    expect(coins()).toContain('70')
+    expect(sheet.getByRole('button', { name: 'Sea, chosen' })).toHaveAttribute('aria-pressed', 'true')
+    await user.click(sheet.getByRole('button', { name: 'Sand' }))
+    await user.click(sheet.getByRole('button', { name: 'Sea' }))
+    expect(coins()).toContain('70')
+    expect(sheet.getByRole('status')).toHaveTextContent('customers pay 10% more here')
+  })
+
+  it('says how much is missing for one that is too dear', async () => {
+    const { show, user } = await open({}, 12)
+    const sheet = await show()
+    await user.click(sheet.getByRole('button', { name: 'Sea, 30 credits' }))
+    expect(sheet.getByRole('status')).toHaveTextContent('18 more credits needed')
+    expect(sheet.getByRole('button', { name: 'Sea, 30 credits' })).toHaveAttribute('data-wiggle', 'odd')
+    expect(coins()).toContain('12')
+  })
+
+  it('names the goal a locked choice waits for', async () => {
+    const { show, user } = await open()
+    const sheet = await show()
+    await user.click(sheet.getByRole('tab', { name: 'Walls' }))
+    await user.click(sheet.getByRole('button', { name: 'Prize, locked' }))
+    expect(sheet.getByRole('status')).toHaveTextContent('Finish this goal: Serve 1')
+  })
+
+  it('moves between tabs and picks with the keyboard alone', async () => {
+    const { show, user } = await open()
+    const sheet = await show()
+    sheet.getByRole('tab', { name: 'Floor' }).focus()
+    await user.keyboard('{ArrowRight}')
+    expect(sheet.getByRole('tab', { name: 'Walls' })).toHaveFocus()
+    expect(sheet.getByRole('tab', { name: 'Walls' })).toHaveAttribute('aria-selected', 'true')
+    sheet.getByRole('button', { name: 'Rose, 20 credits' }).focus()
+    await user.keyboard('{Enter}')
+    expect(coins()).toContain('80')
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('steps through the open spots with the arrows', async () => {
+    const world = createSim(pack, 1).snapshot()
+    world.facilities.find((f) => f.id === 'bay2')!.unlocked = true
+    const saved = { ...world, zones: ['annex'], levels: { annex: 1, bay2: 1 } }
+    const { show, user, view } = await open({ store: memoryStore(saved).store })
+    const sheet = await show()
+    await user.click(sheet.getByRole('button', { name: 'Next place' }))
+    expect(sheet.getByText('Den')).toBeInTheDocument()
+    expect(view.focus).toHaveBeenLastCalledWith('den', expect.anything())
+    await user.click(sheet.getByRole('button', { name: 'Previous place' }))
+    expect(sheet.getByText('Nook')).toBeInTheDocument()
+  })
+
+  it('moves the furniture from the plan pictures', async () => {
+    const { show, user } = await open()
+    const sheet = await show()
+    await user.click(sheet.getByRole('tab', { name: 'Layout' }))
+    expect(sheet.getByRole('button', { name: 'Usual' })).toHaveAttribute('aria-pressed', 'true')
+    await user.click(sheet.getByRole('button', { name: 'Swapped' }))
+    expect(sheet.getByRole('button', { name: 'Swapped' })).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('surprises with things already owned, spending nothing', async () => {
+    vi.spyOn(Math, 'random').mockReturnValue(0.99)
+    const { show, user } = await open()
+    const sheet = await show()
+    await user.click(sheet.getByRole('button', { name: /Surprise me/ }))
+    expect(sheet.getByRole('button', { name: 'Sand, chosen' })).toBeInTheDocument()
+    expect(coins()).toContain('100')
+  })
+
+  it('opens from a tap on the spot when the player is near, and not from a drag', async () => {
+    const { view } = await open()
+    const canvas = screen.getByRole('img')
+    const pointer = (type: string, x: number) =>
+      act(() => void canvas.dispatchEvent(Object.assign(new MouseEvent(type, { bubbles: true, clientX: x, clientY: 10 }), { pointerId: 1, pointerType: 'touch' })))
+    pointer('pointerdown', 10)
+    pointer('pointermove', 60)
+    pointer('pointerup', 60)
+    pointer('click', 60)
+    expect(screen.queryByRole('dialog')).toBeNull()
+    pointer('pointerdown', 10)
+    pointer('pointerup', 10)
+    pointer('click', 10)
+    expect(view.tileAt).toHaveBeenCalledWith(10, 10)
+    expect(screen.getByRole('dialog', { name: /Decorate/ })).toBeInTheDocument()
+    raf.run(1, 50)
+  })
+})

@@ -35,10 +35,14 @@ export function createSteerInput(
   onJoystick: (stick: Joystick | null) => void,
   /** While false, keys are left alone, for instance to scroll an open panel. */
   isPlaying: () => boolean,
+  /** A touch or click that went nowhere. */
+  onTap: (x: number, y: number) => void = () => {},
 ): SteerInput {
   const held = new Set<string>()
-  let pointer: { id: number; x: number; y: number } | null = null
+  let pointer: { id: number; x: number; y: number; dragged: boolean } | null = null
   let last = '0,0'
+  /** The last press went nowhere, so the click that follows it is a tap. */
+  let tapped = false
 
   const send = (x: number, y: number) => {
     const key = `${x},${y}`
@@ -73,7 +77,8 @@ export function createSteerInput(
   }
   const down = (e: PointerEvent) => {
     if (pointer || (e.pointerType === 'mouse' && e.button !== 0)) return
-    pointer = { id: e.pointerId, x: e.clientX, y: e.clientY }
+    tapped = false
+    pointer = { id: e.pointerId, x: e.clientX, y: e.clientY, dragged: false }
     // Keeps the drag alive when the finger slides over a button. Missing in some test browsers.
     surface.setPointerCapture?.(e.pointerId)
     onJoystick({ originX: e.clientX, originY: e.clientY, knobX: 0, knobY: 0 })
@@ -85,11 +90,19 @@ export function createSteerInput(
     const length = Math.hypot(dx, dy)
     const scale = Math.min(length, FULL_TILT_PX) / Math.max(length, 1)
     onJoystick({ originX: pointer.x, originY: pointer.y, knobX: dx * scale, knobY: dy * scale })
+    pointer.dragged ||= length >= DEAD_ZONE_PX
     if (length < DEAD_ZONE_PX) send(0, 0)
     else send(Math.round((dx * scale * 1000) / FULL_TILT_PX), Math.round((dy * scale * 1000) / FULL_TILT_PX))
   }
   const up = (e: PointerEvent) => {
-    if (pointer?.id === e.pointerId) reset()
+    if (pointer?.id !== e.pointerId) return
+    tapped ||= e.type === 'pointerup' && !pointer.dragged
+    reset()
+  }
+  // Acting on the click, not on lifting the finger: whatever opens then cannot be clicked by the same tap.
+  const click = (e: MouseEvent) => {
+    if (tapped && isPlaying()) onTap(e.clientX, e.clientY)
+    tapped = false
   }
 
   window.addEventListener('keydown', keyDown)
@@ -100,6 +113,7 @@ export function createSteerInput(
   surface.addEventListener('pointerup', up)
   surface.addEventListener('pointercancel', up)
   surface.addEventListener('lostpointercapture', up)
+  surface.addEventListener('click', click)
   return {
     reset,
     dispose() {
@@ -112,6 +126,7 @@ export function createSteerInput(
       surface.removeEventListener('pointerup', up)
       surface.removeEventListener('pointercancel', up)
       surface.removeEventListener('lostpointercapture', up)
+      surface.removeEventListener('click', click)
     },
   }
 }
