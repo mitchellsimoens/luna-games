@@ -91,6 +91,8 @@ const taskSchema = z.strictObject({
     .array(z.strictObject({ item: id, qty: positive.default(1), from: z.enum(['hands', 'facility']) }))
     .default([]),
   makes: z.strictObject({ item: id, qty: positive.default(1), into: id }).optional(),
+  /** Done by the player alone, in a close-up the game supplies. Finished by a command, not by time; `ticks` is how long a scripted player takes. */
+  handsOn: z.boolean().default(false),
 })
 
 const next = { id, goto: id.optional() }
@@ -100,9 +102,19 @@ const stageSchema = z.discriminatedUnion('kind', [
   z.strictObject({ ...next, kind: z.literal('reserve'), tag: id }),
   z.strictObject({ ...next, kind: z.literal('walk') }),
   /** `at` is a facility tag, or 'slot' for the place this customer has reserved. */
-  z.strictObject({ ...next, kind: z.literal('task'), task: id, at: id }),
+  z.strictObject({ ...next, kind: z.literal('task'), task: id, at: id, /** Never costs patience. */ patient: z.boolean().default(false) }),
+  /** Decides what this customer wants: between `min` and `max` things, remembered until they leave. */
+  z.strictObject({
+    ...next,
+    kind: z.literal('order'),
+    min: positive,
+    max: positive,
+    /** `needs` is an upgrade that must be owned before the item is asked for. */
+    options: z.array(z.strictObject({ item: id, weight: positive, needs: id.optional() })).min(1),
+  }),
   z.strictObject({ ...next, kind: z.literal('wait'), ticks: positive }),
-  z.strictObject({ ...next, kind: z.literal('settle'), amount: positive, reason: label }),
+  /** `prices` adds this much for each thing the customer ordered. */
+  z.strictObject({ ...next, kind: z.literal('settle'), amount: positive, reason: label, prices: z.record(id, positive).default({}) }),
   z.strictObject({ ...next, kind: z.literal('release'), task: id.optional() }),
   z.strictObject({
     id,
@@ -156,6 +168,36 @@ const upgradeSchema = z.strictObject({
   effects: z.array(effectSchema).min(1),
 })
 
+/** Now and then many more customers come, and they tip. */
+const rushSchema = z.strictObject({
+  label,
+  icon: z.string(),
+  /** From the end of one rush to the start of the next. */
+  everyTicks: positive,
+  /** How long before the start the player is told. Shorter than `everyTicks`. */
+  warnTicks: positive,
+  lastTicks: positive,
+  /** Percent more arrivals, added to the other arrival bonuses. */
+  arrivals: positive,
+  tipPercent: positive,
+  /** Counters that must be reached before the first rush is planned. */
+  after: z.record(z.string(), positive).default({}),
+})
+
+/** Offered in turn, for ever, once every goal is done. `{n}` in the label is the target. */
+const endlessGoalSchema = z.strictObject({
+  id,
+  label: label.includes('{n}'),
+  counter: z.string(),
+  /** How much more of the counter is asked for: `target` at first, `grow` more each time round, never above `most`. */
+  target: positive,
+  grow: whole.default(0),
+  most: positive,
+  reward: positive,
+  /** Upgrades that must be owned. */
+  needs: z.array(id).default([]),
+})
+
 export const packSchema = z.strictObject({
   id,
   schemaVersion: z.literal(1),
@@ -193,6 +235,8 @@ export const packSchema = z.strictObject({
     .default([]),
   upgrades: z.array(upgradeSchema).default([]),
   goals: z.array(z.strictObject({ id, label, counter: z.string(), target: positive, reward: whole.default(0) })).default([]),
+  endlessGoals: z.array(endlessGoalSchema).default([]),
+  rush: rushSchema.optional(),
   tips: z
     .array(z.strictObject({ id, text: z.string().min(1).max(140), counter: z.string(), until: positive, facility: id.optional() }))
     .default([]),
@@ -211,4 +255,6 @@ export type ArchetypeDef = Pack['archetypes'][number]
 export type Stage = ArchetypeDef['stages'][number]
 export type RoleDef = Pack['roles'][number]
 export type UpgradeDef = Pack['upgrades'][number]
+export type RushDef = NonNullable<Pack['rush']>
+export type EndlessGoalDef = Pack['endlessGoals'][number]
 export type StatId = Extract<UpgradeDef['effects'][number], { kind: 'stat' }>['stat']

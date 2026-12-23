@@ -4,6 +4,7 @@ import type { SceneKit } from '../render/kit'
 import { createSceneView, type SceneView } from '../render/view'
 import { currentGoal, currentTip, quote } from '../systems/economy'
 import { GameController } from './controller'
+import type { CloseUps } from './closeUp'
 import { Panel } from './Panel'
 import { JobsPanel, PausePanel, TeamPanel, UpgradesPanel } from './panels'
 import type { SaveStore } from './saveSession'
@@ -20,6 +21,7 @@ export interface BusinessGameProps {
   colors?: Record<`--biz-${string}`, string>
   onExit(): void
   onGoal(goalId: string): void
+  closeUps?: CloseUps
   /** For tests, which cannot draw 3D. */
   createView?(canvas: HTMLCanvasElement): SceneView
 }

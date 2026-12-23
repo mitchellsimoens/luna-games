@@ -54,6 +54,9 @@ function apply(ctx: Ctx, command: Command): RejectReason | null {
       return null
     case 'buy':
       return buy(ctx, command)
+    case 'finishTask':
+    case 'putDown':
+      return 'taskGone'
     case 'goToTask': {
       const task = findTask(world, command.taskId)
       const a = player(world)
