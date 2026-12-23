@@ -1,16 +1,10 @@
 import { ball, box, cylinder, fuseParts, type PropBuilder, type SceneKit } from '../../../engines/business-sim'
 import { bakeryProps } from './bakery'
+import { counter, shelf } from './counters'
 import { driveThruProps } from './driveThru'
-import { COCOA, CREAM, LEAF, LEAF_LIGHT, MINT, ROAD, STEEL, TERRACOTTA, TERRACOTTA_DARK, WOOD, solid } from './palette'
-
-const counter: PropBuilder = ({ w }) => ({
-  object: solid(
-    box(TERRACOTTA, [w * 0.96, 0.6, 0.7]),
-    box(CREAM, [w, 0.08, 0.84], [0, 0.6, 0]),
-    box(COCOA, [0.42, 0.3, 0.3], [w * 0.22, 0.68, 0]),
-    box(MINT, [0.32, 0.18, 0.04], [w * 0.22, 0.76, -0.16]),
-  ),
-})
+import { COCOA, CREAM, LEAF, LEAF_LIGHT, MINT, ROAD, STEEL, TERRACOTTA, WOOD, solid } from './palette'
+import { rug } from './rugs'
+import { table } from './tables'
 
 const machine: PropBuilder = () => {
   const beans = [0, 1, 2].map((i) => box('#5b3a29', [0.22, 0.07, 0.22], [-0.2, 1.06 + i * 0.075, -0.1]))
@@ -55,45 +49,6 @@ const pastryCase: PropBuilder = ({ w }) => {
   return { object, update: ({ stock }) => show({ pastries: stock.pastry ?? 0 }) }
 }
 
-const shelf: PropBuilder = ({ w }) => {
-  const cups = (color: string, z: number) => [-1, -0.35, 0.3, 0.95].map((x) => cylinder(color, 0.09, 0.2, [x, 0.68, z], 0.12))
-  const coffee = cups('#fffdf8', -0.16)
-  const cocoa = cups('#e6b18f', 0.18)
-  const board = [box(WOOD, [w * 0.97, 0.6, 0.66]), box(CREAM, [w, 0.08, 0.82], [0, 0.6, 0])]
-  const { object, show } = fuseParts(board, { coffee, cocoa })
-  return { object, update: ({ stock }) => show({ coffee: stock.coffee ?? 0, cocoa: stock.cocoa ?? 0 }) }
-}
-
-/** A big cup on a saucer with a biscuit, in the middle: whoever drinks it may sit on either side. */
-const served = (cup: string, drink: string) => [
-  cylinder('#fffdf8', 0.25, 0.03, [0, 0.57, 0.06]),
-  cylinder(cup, 0.13, 0.2, [0, 0.6, 0.06], 0.17),
-  cylinder(drink, 0.145, 0.012, [0, 0.795, 0.06]),
-  ball('#e0a04f', 0.07, [0.2, 0.63, 0.14], 0.6),
-]
-
-/** A table with flowers, with the drink somebody is having, or with crumbs and a cup left behind. */
-const table: PropBuilder = () => {
-  const flowers = [cylinder(MINT, 0.06, 0.14, [0, 0.58, 0]), ball('#f2788f', 0.09, [0, 0.8, 0])]
-  const mess = [
-    cylinder('#fffdf8', 0.09, 0.14, [0.14, 0.58, 0.08]),
-    cylinder('#fffdf8', 0.17, 0.02, [-0.13, 0.58, -0.08]),
-    ball('#c98a4b', 0.04, [-0.05, 0.6, 0.2]),
-    ball('#c98a4b', 0.035, [0.2, 0.6, -0.18]),
-  ]
-  const stool = (x: number) => [cylinder(COCOA, 0.05, 0.26, [x, 0, 0]), cylinder(TERRACOTTA, 0.24, 0.07, [x, 0.26, 0])]
-  const seats = [cylinder(COCOA, 0.07, 0.5), cylinder(CREAM, 0.42, 0.07, [0, 0.5, 0]), ...stool(-0.98), ...stool(0.98)]
-  const { object, show } = fuseParts(seats, { flowers, mess, coffee: served('#fffdf8', '#6b4631'), cocoa: served('#e08f6a', '#fff4e0') })
-  return {
-    object,
-    update({ slots }, items) {
-      const used = slots.includes('blocked')
-      const [coffee, cocoa] = ['coffee', 'cocoa'].map((drink) => items.includes(drink))
-      show({ flowers: !used && !coffee && !cocoa, mess: used, coffee, cocoa })
-    },
-  }
-}
-
 const plant: PropBuilder = () => ({
   object: solid(
     cylinder(TERRACOTTA, 0.19, 0.34, [0, 0, 0], 0.25),
@@ -108,12 +63,6 @@ const menu: PropBuilder = () => ({
     ...[0.72, 0.54, 0.36].map((y, i) => box(CREAM, [0.4 - i * 0.07, 0.04, 0.02], [0, y, 0.08])),
   ),
 })
-const rug: PropBuilder = ({ w, h }) => {
-  const object = solid(box(TERRACOTTA_DARK, [w * 0.94, 0.012, h * 0.94]), box('#e6a07f', [w * 0.86, 0.018, h * 0.86]))
-  object.castShadow = false
-  return { object }
-}
-
 const look = (
   skin: string,
   hair: string,
