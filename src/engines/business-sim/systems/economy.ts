@@ -99,7 +99,8 @@ export function updateGoals(ctx: Ctx): void {
 }
 
 /** The goal and the tip to show now. */
-export const currentGoal = (world: World, pack: Pack) => pack.goals.find((g) => !world.goalsDone.includes(g.id)) ?? null
+export const currentGoal = (world: World, pack: Pack) =>
+  pack.goals.find((g) => !world.goalsDone.includes(g.id) && g.needs.every((n) => world.levels[n])) ?? null
 /** A tip that points at something not bought yet waits until it is there. */
 export const currentTip = (world: World, pack: Pack) => {
   if (world.tipsHidden) return null
