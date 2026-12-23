@@ -124,6 +124,8 @@ export type Command =
   | { type: 'finishTask'; taskId: string }
   /** Leaves the player's current job for later. */
   | { type: 'putDown' }
+  /** Takes the lift the player is standing at to another level. */
+  | { type: 'ride'; liftId: string; level: number }
 
 export type RejectReason =
   | 'unknown'

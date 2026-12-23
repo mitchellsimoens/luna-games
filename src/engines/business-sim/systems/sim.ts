@@ -8,6 +8,7 @@ import { buy, updateGoals } from './economy'
 import { updateEndless } from './endless'
 import { finishTask, putDown } from './handsOn'
 import { checkInvariants } from './invariants'
+import { repairLifts, ride, updateRides } from './lifts'
 import { addMissingContent, createWorld, dropLostMarks, moveOutOfWalls } from './setup'
 import { updateRush } from './rush'
 import { updatePlayer, updateWorkers } from './staff'
@@ -39,7 +40,8 @@ export class SaveError extends Error {
 export function parseWorld(raw: unknown, pack: Pack): World {
   const parsed = worldSchema.safeParse(raw)
   if (!parsed.success) throw new SaveError(parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`))
-  const world = restoreMoney(moveOutOfWalls(addMissingContent(dropLostMarks(parsed.data), pack), pack), pack)
+  const placed = moveOutOfWalls(addMissingContent(dropLostMarks(parsed.data), pack), pack)
+  const world = restoreMoney(repairLifts(placed, pack), pack)
   const problems = checkInvariants(world, pack)
   if (problems.length > 0) throw new SaveError(problems)
   return world
@@ -62,6 +64,8 @@ function apply(ctx: Ctx, command: Command): RejectReason | null {
       return finishTask(ctx, command.taskId)
     case 'putDown':
       return putDown(ctx)
+    case 'ride':
+      return ride(ctx, command)
     case 'goToTask': {
       const task = findTask(world, command.taskId)
       const a = player(world)
@@ -82,6 +86,7 @@ function tick(ctx: Ctx, commands: readonly Command[]): void {
     ctx.events.push(reason ? { type: 'command', ok: false, command, reason } : { type: 'command', ok: true, command })
   }
   updateRush(ctx)
+  updateRides(ctx)
   spawnCustomers(ctx)
   updateVisits(ctx)
   openRestocks(ctx)

@@ -6,6 +6,7 @@ import { SCORED, scoredKey } from '../core/scored'
 import type { World } from '../core/types'
 import { badMoney } from './cash'
 import { laneOf } from './context'
+import { badRides } from './lifts'
 import { lostWants } from './orders'
 import { carriedTotal, promised } from './stock'
 import { carryLimit } from './stats'
@@ -15,7 +16,7 @@ export function checkInvariants(world: World, pack: Pack): string[] {
   const references = badReferences(world, pack)
   // The remaining checks look things up by id, so they need sound references.
   if (references.length > 0) return references
-  return [...badAmounts(world, pack), ...badPlaces(world, pack), ...badOwnership(world), ...badPositions(world, pack), ...badMoney(world, pack)]
+  return [...badAmounts(world, pack), ...badPlaces(world, pack), ...badOwnership(world), ...badPositions(world, pack), ...badMoney(world, pack), ...badRides(world, pack)]
 }
 
 function badReferences(world: World, pack: Pack): string[] {

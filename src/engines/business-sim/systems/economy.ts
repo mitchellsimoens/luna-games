@@ -2,6 +2,7 @@ import type { Pack, UpgradeDef } from '../content/schema'
 import { tileCentre } from '../core/grid'
 import type { Command, RejectReason, World } from '../core/types'
 import { count, facility, newId, type Ctx } from './context'
+import { tieToLevel } from './lifts'
 import { partnerBought } from './partners'
 
 const LEDGER_LENGTH = 200
@@ -66,8 +67,10 @@ export function buy(ctx: Ctx, command: Extract<Command, { type: 'buy' }>): Rejec
     if (e.kind === 'hire') {
       const role = pack.roles.find((r) => r.id === e.role)!
       count(world, 'hired')
+      const id = newId(world, 'a')
+      tieToLevel(world, id, e.level)
       world.actors.push({
-        id: newId(world, 'a'),
+        id,
         kind: 'worker',
         role: role.id,
         look: role.look,

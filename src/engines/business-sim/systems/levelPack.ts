@@ -22,6 +22,7 @@ export function levelPackInput(): PackInput {
   const [helper, shoes] = base.upgrades!
   return {
     ...base,
+    arrivals: { everyTicks: 80, firstTick: 5, maxCustomers: 8 },
     map: {
       ...base.map,
       doors: [],
