@@ -2,6 +2,7 @@ import type { Pack, UpgradeDef } from '../content/schema'
 import { tileCentre } from '../core/grid'
 import type { Command, RejectReason, World } from '../core/types'
 import { count, facility, newId, type Ctx } from './context'
+import { partnerBought } from './partners'
 
 const LEDGER_LENGTH = 200
 
@@ -57,7 +58,10 @@ export function buy(ctx: Ctx, command: Extract<Command, { type: 'buy' }>): Rejec
   count(world, 'bought')
   count(world, `buy.${q.upgrade.id}`)
   for (const e of q.upgrade.effects) {
-    if (e.kind === 'unlockFacility') facility(world, e.facility).unlocked = true
+    if (e.kind === 'unlockFacility') {
+      partnerBought(world, pack, e.facility)
+      facility(world, e.facility).unlocked = true
+    }
     if (e.kind === 'openZone' && !world.zones.includes(e.zone)) world.zones = [...world.zones, e.zone]
     if (e.kind === 'hire') {
       const role = pack.roles.find((r) => r.id === e.role)!

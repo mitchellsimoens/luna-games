@@ -6,6 +6,7 @@ import { actor, count, facility, facilityDef, findTask, findVisit, type Ctx } fr
 import { post } from './economy'
 import { isAt, walk } from './movement'
 import { placeOrder, settleAmount } from './orders'
+import { dirtyPartner, forgetEarly, openPartner, partnerExtra, partnerReady } from './partners'
 import { tipFor } from './rush'
 import { countDone, forget, score, wasHappy } from './scoring'
 import { available, discardUnowed, stockDef } from './stock'
@@ -26,7 +27,7 @@ function freePlace({ world, pack }: Ctx, tag: string): SlotRef | null {
     if (!f.tags.includes(tag)) continue
     const state = facility(world, f.id)
     const index = state.unlocked ? state.slots.indexOf('free') : -1
-    if (index >= 0) return { facilityId: f.id, index }
+    if (index >= 0 && partnerReady(world, pack, f.id)) return { facilityId: f.id, index }
   }
   return null
 }
@@ -43,8 +44,11 @@ function tryReserve(ctx: Ctx, v: Visit, tag: string): boolean {
 function vacate(ctx: Ctx, v: Visit, task: string | undefined): void {
   if (!v.slot) return
   const { facilityId, index } = v.slot
+  const partner = openPartner(ctx.world, ctx.pack, facilityId)
   facility(ctx.world, facilityId).slots[index] = task ? 'blocked' : 'free'
   if (task) openTask(ctx, { key: `slot:${facilityId}:${index}`, defId: task, facilityId, slotIndex: index })
+  if (task && partner) dirtyPartner(ctx, partner)
+  forgetEarly(ctx.world, facilityId)
   v.slot = null
 }
 
@@ -107,7 +111,7 @@ export function enterStage(ctx: Ctx, v: Visit): void {
       return
     case 'settle': {
       const id = `pay:${v.id}:${stage.id}`
-      const price = settleAmount(world, v, stage)
+      const price = settleAmount(world, v, stage) + partnerExtra(world, pack, v.slot?.facilityId, stage)
       post(world, id, price, stage.reason)
       const tip = tipFor(world, pack, price)
       if (tip > 0) {

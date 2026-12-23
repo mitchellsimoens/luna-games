@@ -78,6 +78,10 @@ const facilitySchema = z.strictObject({
   prefill: id.optional(),
   /** Items the player puts back by stopping here. Only endless ones, so nothing is ever lost. */
   takesBack: z.array(id).default([]),
+  /** A facility beside this one, used along with it. It is offered again only when both are ready. */
+  partner: id.optional(),
+  /** On a partner: the job it needs after being used. */
+  partnerTask: id.optional(),
 })
 
 const taskSchema = z.strictObject({
@@ -113,8 +117,15 @@ const stageSchema = z.discriminatedUnion('kind', [
     options: z.array(z.strictObject({ item: id, weight: positive, needs: id.optional() })).min(1),
   }),
   z.strictObject({ ...next, kind: z.literal('wait'), ticks: positive }),
-  /** `prices` adds this much for each thing the customer ordered. */
-  z.strictObject({ ...next, kind: z.literal('settle'), amount: positive, reason: label, prices: z.record(id, positive).default({}) }),
+  /** `prices` adds this much for each thing the customer ordered. `extra` is added when that upgrade is owned and the place held has an open partner. */
+  z.strictObject({
+    ...next,
+    kind: z.literal('settle'),
+    amount: positive,
+    reason: label,
+    prices: z.record(id, positive).default({}),
+    extra: z.strictObject({ upgrade: id, amount: positive }).optional(),
+  }),
   z.strictObject({ ...next, kind: z.literal('release'), task: id.optional() }),
   z.strictObject({
     id,
