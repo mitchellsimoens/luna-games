@@ -46,3 +46,12 @@ export const sparkle = (x: number, y: number, z: number, size = 0.14, color = '#
   box(color, [size, size * 0.22, size * 0.22], [x, y - size * 0.11, z]),
   ball(color, size * 0.2, [x, y, z]),
 ]
+
+/** The same parts, drawn smaller or larger about the middle of their spot. */
+export const sized = (parts: Mesh[], by: number): Mesh[] => {
+  for (const part of parts) {
+    part.position.multiplyScalar(by)
+    part.scale.multiplyScalar(by)
+  }
+  return parts
+}

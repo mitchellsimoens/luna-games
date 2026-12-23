@@ -6,6 +6,8 @@ import { upgrades } from './upgrades'
 import { bathExtra, bathPlaces, bathTasks, bathUpgrades } from './bathrooms'
 import { cash, moneyTasks, register } from './money'
 import { decorating } from './decorating'
+import { driver, outsidePlaces, outsideQueues, outsideSkills, outsideTasks, withSwim } from './outside'
+import { outsideDecorating, outsideEndless, outsideGoals, outsideRoles, outsideTips, outsideUpgrades } from './outsideShop'
 
 const SECOND = 20
 
@@ -31,7 +33,7 @@ export const harborHouseInput: PackInput = {
   words: { customer: 'guest', customers: 'guests' },
   currency: { label: 'coins', icon: '💰', initial: 40 },
   map,
-  player: { start: { x: 9, y: 6 }, tilesPerMinute: 180, carry: 2, skills: ['welcome', 'clean', 'cook', 'serve', 'money'] },
+  player: { start: { x: 9, y: 6 }, tilesPerMinute: 180, carry: 2, skills: ['welcome', 'clean', 'cook', 'serve', 'money', ...outsideSkills] },
   arrivals: { everyTicks: 24 * SECOND, firstTick: 1 * SECOND, maxCustomers: 24 },
   items: [{ id: 'linen', label: 'Clean sheets', icon: '🧺' }, ...mealItems],
   facilities: [
@@ -58,6 +60,7 @@ export const harborHouseInput: PackInput = {
     ...restaurantPlaces,
     register,
     ...bathPlaces,
+    ...outsidePlaces,
   ],
   queues: [
     {
@@ -67,6 +70,7 @@ export const harborHouseInput: PackInput = {
         { x: 7, y: 9 }, { x: 7, y: 8 }, { x: 6, y: 8 }, { x: 6, y: 9 },
       ],
     },
+    ...outsideQueues,
   ],
   tasks: [
     { id: 'checkIn', label: 'Check in a guest', icon: '🛎️', skill: 'welcome', ticks: 30, priority: 5 },
@@ -74,9 +78,13 @@ export const harborHouseInput: PackInput = {
     ...mealTasks,
     ...moneyTasks,
     ...bathTasks,
+    ...outsideTasks,
   ],
   cash,
-  decorating,
+  decorating: {
+    spots: [...decorating.spots, ...outsideDecorating.spots],
+    parts: [...decorating.parts, ...outsideDecorating.parts],
+  },
   // Explorers are in a hurry: in a full line they are the first to go. Everybody waits long enough to
   // allow for the money being carried to the register and for bathrooms to be cleaned.
   archetypes: [
@@ -89,14 +97,16 @@ export const harborHouseInput: PackInput = {
       stages: stay(42 * SECOND, 34, 14),
     },
     dayGuest,
+    driver(stay(31 * SECOND, 24, 10)),
   ],
   roles: [
     { id: 'attendant', label: 'Room helper', icon: '🧹', skills: ['clean'], tilesPerMinute: 130, carry: 2, look: 0 },
     { id: 'host', label: 'Desk helper', icon: '🛎️', skills: ['welcome'], tilesPerMinute: 130, carry: 1, look: 1 },
     { id: 'cook', label: 'Cook', icon: '🍳', skills: ['cook'], tilesPerMinute: 130, carry: 1, look: 2 },
     { id: 'waiter', label: 'Waiter', icon: '🍽️', skills: ['serve'], tilesPerMinute: 140, carry: 2, look: 3 },
+    ...outsideRoles,
   ],
-  upgrades: [...upgrades, ...bathUpgrades],
+  upgrades: [...upgrades, ...bathUpgrades, ...outsideUpgrades],
   goals: [
     { id: 'firstGuest', label: 'Look after your first guest', counter: 'visits.done', target: 1, reward: 10 },
     { id: 'firstBuy', label: 'Buy an upgrade', counter: 'bought', target: 1 },
@@ -116,8 +126,9 @@ export const harborHouseInput: PackInput = {
     { id: 'baths10', label: 'Clean 10 bathrooms', counter: 'task.cleanBath', target: 10, reward: 80 },
     { id: 'decorate1', label: 'Decorate something', counter: 'decorated', target: 1, reward: 20 },
     { id: 'decorate5', label: 'Decorate 5 times', counter: 'decorated', target: 5, reward: 40 },
+    ...outsideGoals,
   ],
-  endlessGoals,
+  endlessGoals: [...endlessGoals, ...outsideEndless],
   endlessLap: 10,
   rush,
   tips: [
@@ -127,6 +138,7 @@ export const harborHouseInput: PackInput = {
     { id: 'money', text: 'Pick up the money, then take it to the register.', counter: 'task.bankMoney', until: 1, facility: 'register' },
     { id: 'buy', text: 'You have coins to spend! Open Upgrades.', counter: 'bought', until: 1 },
     { id: 'decorate', text: 'Make a room yours! Tap 🎨 Decorate.', counter: 'decorated', until: 1 },
+    ...outsideTips,
     { id: 'putBack', text: 'Too many sheets? Stop at the hamper to put them back.', counter: 'putBack', until: 1, facility: 'hamper' },
   ],
 }
@@ -140,7 +152,7 @@ function stay(ticks: number, price: number, bathPrice: number): PackInput['arche
     { id: 'sleep', kind: 'wait', ticks },
     { id: 'pay', kind: 'settle', amount: price, reason: 'Room stay', leaves: true, extra: bathExtra(bathPrice) },
     { id: 'checkOut', kind: 'release', task: 'cleanRoom', goto: 'score' },
-    ...afterStay,
+    ...withSwim(afterStay),
   ]
 }
 
@@ -148,6 +160,7 @@ export const loadHarborHouse = () => loadPack(harborHouseInput)
 
 /** A sensible buying order, used to check pacing without a person playing. */
 export const samplePlan = [
-  'room3', 'attendant', 'shoes', 'training', 'wing', 'bathMain', 'basket', 'host', 'room5', 'shoes', 'bathWing',
-  'restaurant', 'cook', 'waiter', 'east', 'training', 'room7', 'attendant', 'room8', 'shoes', 'bathEast',
+  'room3', 'attendant', 'garden', 'shoes', 'training', 'wing', 'gardener', 'bathMain', 'basket', 'host', 'room5', 'shoes',
+  'bathWing', 'restaurant', 'cook', 'waiter', 'entrance', 'pool', 'east', 'valet', 'training', 'room7', 'attendant',
+  'room8', 'shoes', 'bathEast', 'poolHelper',
 ]

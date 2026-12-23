@@ -1,7 +1,7 @@
 /** The front of the hotel: the covered patio, the spinning door, the valet's stand and the luggage cart. */
 import type { Mesh } from 'three'
 import { ball, box, cylinder, type PropBuilder } from '../../../engines/business-sim'
-import { BRASS, CHERRY, IRON, LINEN, NAVY, SHINE, TEAL, TIMBER, TIMBER_DARK, WHITE, solid, turned } from './palette'
+import { BRASS, CHERRY, IRON, LINEN, NAVY, SHINE, TIMBER, TIMBER_DARK, WHITE, sized, solid, turned } from './palette'
 
 /** A run of red and white stripes, with a scalloped frill hanging from it. */
 const awning = (length: number, deep: number, y: number, z: number): Mesh[] => {
@@ -54,29 +54,23 @@ const wing = (angle: number): Mesh[] => {
   ]
 }
 
-/** A round brass doorway with four glass wings, caught mid-turn. */
+/**
+ * The wings of the front door and the ring that holds them, round, so that turning it all looks right.
+ * The posts and pillars beside it stand still, and are drawn with the garden.
+ */
 const spinningDoor: PropBuilder = () => {
-  // Posts round the two sides, leaving the front and back open to walk through.
-  const posts = [-0.6, 0, 0.6].flatMap((a) => [0, Math.PI].map((side) => [Math.cos(a + side) * 0.68, Math.sin(a + side) * 0.56] as const))
   const ring = Array.from({ length: 24 }, (_, i) => {
     const a = (i / 24) * Math.PI * 2
-    return turned(box(BRASS, [0.21, 0.13, 0.1], [Math.cos(a) * 0.68, 1.22, Math.sin(a) * 0.56]), Math.atan2(-Math.cos(a) * 0.56, -Math.sin(a) * 0.68))
+    return turned(box(BRASS, [0.21, 0.11, 0.1], [Math.cos(a) * 0.66, 1.2, Math.sin(a) * 0.66]), -a - Math.PI / 2)
   })
-  return {
-    object: solid(
-      cylinder(CHERRY, 0.6, 0.02),
-      ...posts.map(([x, z]) => cylinder(BRASS, 0.04, 1.24, [x, 0, z])),
-      ...ring,
-      ...[-1, 1].flatMap((side) => [
-        box(TEAL, [0.24, 1.3, 0.24], [side * 0.86, 0, 0]),
-        box(BRASS, [0.28, 0.1, 0.28], [side * 0.86, 1.3, 0]),
-        ball('#ffe9a0', 0.1, [side * 0.86, 1.49, 0]),
-      ]),
-      cylinder(BRASS, 0.06, 1.34),
-      ball(BRASS, 0.11, [0, 1.4, 0]),
-      ...[0, 1, 2, 3].flatMap((i) => wing(0.5 + (i * Math.PI) / 2)),
-    ),
-  }
+  const object = solid(...sized([
+    cylinder(CHERRY, 0.64, 0.02),
+    ...ring,
+    cylinder(BRASS, 0.06, 1.32),
+    ball(BRASS, 0.11, [0, 1.38, 0]),
+    ...[0, 1, 2, 3].flatMap((i) => wing(0.5 + (i * Math.PI) / 2)),
+  ], 0.84))
+  return { object, turns: object }
 }
 
 const key = (x: number, y: number, color: string): Mesh[] => [

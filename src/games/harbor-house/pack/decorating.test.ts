@@ -5,6 +5,7 @@ import { run, wealthy } from '../../../../tests/packs/run'
 import { SAVE_NAMES, saveFile, type SavedGame } from '../../../../tests/saves/files'
 import { checkInvariants, createSim, effectivePack, nextCommands, parseWorld, type World } from '../../../engines/business-sim/headless'
 import { BATH_LOOKS, BED_LOOKS, FLOOR_LOOKS, RUG_LOOKS, TABLE_LOOKS, WALL_LOOKS } from '../scene/looks'
+import { outsideUpgrades } from './outsideShop'
 import { harborHouseInput, loadHarborHouse, samplePlan } from './pack'
 
 const pack = loadHarborHouse()
@@ -12,10 +13,12 @@ const { spots, parts } = pack.decorating!
 const part = (id: string) => parts.find((p) => p.id === id)!
 const rooms = spots.filter((s) => s.id.startsWith('room'))
 const MINUTE = 1200
+/** These are about the rooms. The yard would give the scripted player so much else to do that it hardly goes to the register. */
+const indoors = samplePlan.filter((id) => !outsideUpgrades.some((u) => u.id === id))
 
 describe('what can be decorated', () => {
-  it('is every room, the front hall and the restaurant', () => {
-    expect(spots.map((s) => s.id)).toEqual(['room1', 'room2', 'room3', 'room4', 'room5', 'room6', 'room7', 'room8', 'lobby', 'restaurant'])
+  it('is every room, the front hall, the restaurant, the garden and the pool', () => {
+    expect(spots.map((s) => s.id)).toEqual(['room1', 'room2', 'room3', 'room4', 'room5', 'room6', 'room7', 'room8', 'lobby', 'restaurant', 'garden', 'pool'])
     for (const s of rooms) expect(s.parts).toEqual(['bed', 'bath', 'floor', 'walls'])
     expect(spots.find((s) => s.id === 'lobby')!.parts).toEqual(['floor', 'walls', 'rug'])
     expect(spots.find((s) => s.id === 'restaurant')!.parts).toEqual(['tables', 'floor', 'walls'])
@@ -49,8 +52,9 @@ describe('what can be decorated', () => {
     }
   })
 
-  it('has new goals after all the others, and a tip', () => {
-    expect(pack.goals.slice(-2)).toMatchObject([
+  it('has goals in the order they were added, and a tip', () => {
+    const at = pack.goals.findIndex((g) => g.id === 'decorate1')
+    expect(pack.goals.slice(at, at + 2)).toMatchObject([
       { id: 'decorate1', counter: 'decorated', target: 1 },
       { id: 'decorate5', counter: 'decorated', target: 5 },
     ])
@@ -60,7 +64,7 @@ describe('what can be decorated', () => {
 
 /** The hotel with everything bought, played for a while. */
 const everything = (): World =>
-  run({ p: wealthy(harborHouseInput), ticks: 6 * MINUTE, buy: [...samplePlan] })
+  run({ p: wealthy(harborHouseInput), ticks: 6 * MINUTE, buy: [...indoors] })
 
 describe('the layouts', () => {
   it('are two or three in every room', () => {
@@ -76,8 +80,9 @@ describe('the layouts', () => {
     const counters = { ...start.counters }
     for (const s of rooms) if (s.layouts[layout]) counters[`layout.${s.id}`] = layout
     const laid = parseWorld({ ...start, counters, visits: [], tasks: [], queues: { arrivals: [] },
-      actors: start.actors.filter((a) => a.kind !== 'customer').map((a) => ({ ...a, pos: start.actors[0].pos, taskId: null, step: null, dest: null })),
-      facilities: start.facilities.map((f) => ({ ...f, slots: f.slots.map(() => 'free' as const), stock: f.stock })),
+      actors: start.actors.filter((a) => a.kind !== 'customer').map((a) => ({ ...a, pos: start.actors[0].pos, taskId: null, step: null, dest: null, carry: {} })),
+      // Nobody is left to eat what is on the serving shelf.
+      facilities: start.facilities.map((f) => ({ ...f, slots: f.slots.map(() => 'free' as const), stock: f.id === 'pass' ? {} : f.stock })),
     }, p)
     const used = new Set<string>()
     const end = run({ p, from: laid, ticks: 10 * MINUTE, onTick: (w) => w.visits.forEach((v) => v.slot && used.add(v.slot.facilityId)) })
@@ -125,7 +130,7 @@ describe('decorating in the middle of a game', () => {
 
 describe('a layout chosen for a room in use', () => {
   it('comes about within minutes in a full hotel, for every room, one after another', () => {
-    const start = run({ p: pack, ticks: 30 * MINUTE, buy: samplePlan })
+    const start = run({ p: pack, ticks: 30 * MINUTE, buy: indoors })
     const sim = createSim(pack, 1, start)
     const waits = rooms.map((room) => {
       sim.enqueue({ type: 'arrange', spotId: room.id, layout: 1 })

@@ -2,6 +2,7 @@
 import { ball, box, cylinder, fuseParts, type PropBuilder } from '../../../engines/business-sim'
 import { entranceProps } from './entrance'
 import { gardenProps } from './garden'
+import { yardProps } from './yard'
 import { BRASS, CHERRY, LINEN, SHINE, TEAL, TIMBER, TIMBER_DARK, WHITE, oval, solid, sparkle, turned } from './palette'
 
 const STONE = '#f1e6d0'
@@ -48,11 +49,28 @@ const leaves = (w: number, h: number) => [
   }).flat(),
 ]
 
+/** An air mattress where a swimmer is drawn lying, at the east end. */
+const mattress = (w: number) => {
+  const x = w / 2 - 0.95
+  return [
+    box('#ff8fb3', [1.7, 0.3, 0.8], [x, 0.08, 0]),
+    ...[-0.5, 0, 0.5].map((dx) => box('#ffd23f', [0.16, 0.31, 0.81], [x + dx, 0.08, 0])),
+    box(WHITE, [0.3, 0.1, 0.6], [x - 0.68, 0.38, 0]),
+  ]
+}
+
 const pool: PropBuilder = ({ w, h }) => {
-  const { object, show } = fuseParts(basin(w, h), { clear: glitter(w, h), leaves: leaves(w, h) })
-  const look = (untidy: boolean) => show({ clear: !untidy, leaves: untidy })
-  look(false)
-  return { object, update: (_state, _served, signs) => look(signs?.untidy ?? false) }
+  const { object, show } = fuseParts(basin(w, h), { clear: glitter(w, h), leaves: leaves(w, h), float: mattress(w) })
+  let [untidy, swimming] = [false, false]
+  const look = () => show({ clear: !untidy, leaves: untidy, float: swimming })
+  look()
+  return {
+    object,
+    update(state, _served, signs) {
+      ;[untidy, swimming] = [signs?.untidy ?? false, state.slots[0] === 'inUse']
+      look()
+    },
+  }
 }
 
 /** A wooden lounger with a striped towel. Its bed is low enough for a guest to lie on. */
@@ -68,20 +86,23 @@ const poolChair: PropBuilder = () => ({
   ),
 })
 
-/** Rings of red and white, one above another, make a striped sunshade. */
-const parasol: PropBuilder = () => ({
-  object: solid(
-    cylinder(STONE, 0.22, 0.07),
-    cylinder(LINEN, 0.035, 1.4),
-    cylinder(CHERRY, 0.61, 0.1, [0, 1.22, 0], 0.45),
-    cylinder(WHITE, 0.45, 0.11, [0, 1.32, 0], 0.27),
-    cylinder(CHERRY, 0.27, 0.12, [0, 1.43, 0], 0.03),
-    ball(BRASS, 0.06, [0, 1.59, 0]),
-    ...Array.from({ length: 12 }, (_, i) => {
-      const a = (i / 12) * Math.PI * 2
-      return ball(i % 2 ? WHITE : CHERRY, 0.09, [Math.cos(a) * 0.55, 1.22, Math.sin(a) * 0.55], 0.7)
-    }),
-  ),
-})
+/** Rings of two colors, one above another, make a striped sunshade. */
+const parasol: PropBuilder = (_size, paint) => {
+  const [main, trim = WHITE] = paint?.colors ?? [CHERRY, WHITE]
+  return {
+    object: solid(
+      cylinder(STONE, 0.22, 0.07),
+      cylinder(LINEN, 0.035, 1.4),
+      cylinder(main, 0.61, 0.1, [0, 1.22, 0], 0.45),
+      cylinder(trim, 0.45, 0.11, [0, 1.32, 0], 0.27),
+      cylinder(main, 0.27, 0.12, [0, 1.43, 0], 0.03),
+      ball(BRASS, 0.06, [0, 1.59, 0]),
+      ...Array.from({ length: 12 }, (_, i) => {
+        const a = (i / 12) * Math.PI * 2
+        return ball(i % 2 ? trim : main, 0.09, [Math.cos(a) * 0.55, 1.22, Math.sin(a) * 0.55], 0.7)
+      }),
+    ),
+  }
+}
 
-export const outdoorProps: Record<string, PropBuilder> = { pool, poolChair, parasol, ...gardenProps, ...entranceProps }
+export const outdoorProps: Record<string, PropBuilder> = { pool, poolChair, parasol, ...gardenProps, ...entranceProps, ...yardProps }

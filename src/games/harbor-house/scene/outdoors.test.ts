@@ -5,7 +5,8 @@ import { build, drawnBy, meshesIn, show } from './testProp'
 
 const SIZES = [
   ['pool', 6, 3], ['poolChair', 1, 2], ['parasol', 1, 1], ['flowerBed', 2, 1], ['fountain', 2, 2], ['parkBench', 2, 1],
-  ['tree', 1, 1], ['entranceCanopy', 6, 3], ['spinningDoor', 2, 1], ['valetStand', 1, 1], ['luggageCart', 1, 1],
+  ['tree', 1, 1], ['entranceCanopy', 6, 3], ['spinningDoor', 2, 1], ['sunflowerBed', 2, 1], ['violetBed', 2, 1], ['daisyBed', 2, 1], ['gardenYard', 8, 7], ['driveYard', 11, 4],
+  ['poolYard', 8, 8], ['parkingSpot', 1, 1], ['valetStand', 1, 1], ['luggageCart', 1, 1],
 ] as const
 
 describe('the things outdoors', () => {
@@ -36,6 +37,32 @@ describe('the things outdoors', () => {
     expect(new Set([soil, sprout, bud, bloom]).size).toBe(4)
     // Waiting for its second job, it still looks like a sprout.
     expect(at(1, 'need')).toBe(sprout)
+  })
+
+  it.each(['flowerBed', 'sunflowerBed', 'violetBed', 'daisyBed'])('droops in a %s that has bloomed and is thirsty again', (name) => {
+    const bed = build(sceneKit.props, name, 2, 1)
+    const at = (again: boolean) => show(bed, [], { untidy: false, grow: { step: 1, phase: 'need', again } })
+    const [young, thirsty] = [at(false), at(true)]
+    expect(thirsty).not.toBe(young)
+    expect(thirsty).not.toBe(show(bed, [], { untidy: false, grow: { step: 1, phase: 'bloom', again: true } }))
+  })
+
+  it('floats a mattress in the pool only while somebody swims', () => {
+    const pool = build(sceneKit.props, 'pool', 5, 3)
+    const empty = show(pool, ['free'])
+    expect(show(pool, ['reserved'])).toBe(empty)
+    expect(show(pool, ['inUse'])).toBeGreaterThan(empty)
+  })
+
+  it('shows leaves in an untidy fountain', () => {
+    const fountain = build(sceneKit.props, 'fountain', 1, 1)
+    const clean = show(fountain, [], { untidy: false })
+    expect(show(fountain, [], { untidy: true })).toBeGreaterThan(clean)
+  })
+
+  it('turns the front door round', () => {
+    const { object, turns } = build(sceneKit.props, 'spinningDoor', 2, 1)
+    expect(turns).toBe(object)
   })
 
   it('is in bloom when nothing says how it grows', () => {
