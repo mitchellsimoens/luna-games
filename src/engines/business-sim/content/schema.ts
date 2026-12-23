@@ -80,6 +80,10 @@ const facilitySchema = z.strictObject({
   takesBack: z.array(id).default([]),
   /** Where money left here lies. Beside the `work` tile when missing. */
   pileAt: tile.optional(),
+  /** A facility beside this one, used along with it. It is offered again only when both are ready. */
+  partner: id.optional(),
+  /** On a partner: the job it needs after being used. */
+  partnerTask: id.optional(),
 })
 
 const taskSchema = z.strictObject({
@@ -115,8 +119,17 @@ const stageSchema = z.discriminatedUnion('kind', [
     options: z.array(z.strictObject({ item: id, weight: positive, needs: id.optional() })).min(1),
   }),
   z.strictObject({ ...next, kind: z.literal('wait'), ticks: positive }),
-  /** `prices` adds this much for each thing the customer ordered. */
-  z.strictObject({ ...next, kind: z.literal('settle'), amount: positive, reason: label, prices: z.record(id, positive).default({}), /** Left as a pile on the reserved place; needs `cash`. */ leaves: z.boolean().default(false) }),
+  /** `prices` adds this much for each thing the customer ordered. `extra` is added when that upgrade is owned and the place held has an open partner. */
+  z.strictObject({
+    ...next,
+    kind: z.literal('settle'),
+    amount: positive,
+    reason: label,
+    prices: z.record(id, positive).default({}),
+    /** Left as a pile on the reserved place; needs `cash`. */
+    leaves: z.boolean().default(false),
+    extra: z.strictObject({ upgrade: id, amount: positive }).optional(),
+  }),
   z.strictObject({ ...next, kind: z.literal('release'), task: id.optional() }),
   z.strictObject({
     id,

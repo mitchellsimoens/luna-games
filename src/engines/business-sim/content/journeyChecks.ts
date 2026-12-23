@@ -126,7 +126,8 @@ function badStage(pack: Pack, stage: Stage, offers: Offers, place: { mayLack: bo
   if (stage.kind === 'reserve' && !offers.has(`place:${stage.tag}`)) out.push(`reserves "${stage.tag}", which no facility is sure to offer by then`)
   // The second place would never be taken: whoever has one keeps it until they release it.
   if (stage.kind === 'reserve' && place.mayHold) out.push(`reserves "${stage.tag}" while a place may still be held`)
-  const usesSlot = stage.kind === 'walk' || stage.kind === 'release' || (stage.kind === 'task' && stage.at === 'slot') || (stage.kind === 'settle' && stage.leaves)
+  const usesSlot =
+    stage.kind === 'walk' || stage.kind === 'release' || (stage.kind === 'task' && stage.at === 'slot') || (stage.kind === 'settle' && (stage.leaves || stage.extra !== undefined))
   if (usesSlot && place.mayLack) out.push('has no reserved place')
   const task = stage.kind === 'task' || stage.kind === 'release' ? stage.task : undefined
   const def = pack.tasks.find((t) => t.id === task)
