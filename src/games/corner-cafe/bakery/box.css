@@ -1,0 +1,143 @@
+.bx {
+  --bx-cream: #fff6e6;
+  --bx-terra: #c8674a;
+  --bx-choc: #5b3a29;
+  --bx-mint: #9fcfb8;
+  --bx-pink: #f59ab5;
+  position: fixed; inset: 0; z-index: 20;
+  display: flex; flex-direction: column; gap: 0.4rem; overflow: hidden;
+  padding: max(0.5rem, env(safe-area-inset-top)) max(0.6rem, env(safe-area-inset-right)) max(0.6rem, env(safe-area-inset-bottom)) max(0.6rem, env(safe-area-inset-left));
+  /* Awning stripes along the top, warm cream below. */
+  background: repeating-linear-gradient(90deg, #fbd9c4 0 1.6rem, #fff6e6 1.6rem 3.2rem) top / 100% 0.45rem no-repeat, radial-gradient(circle at 50% 35%, #fffdf7, #fbe6c8);
+  color: var(--biz-ink, #4a2c20);
+  font-family: var(--font-body, system-ui, sans-serif); font-weight: 800;
+  touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+}
+.bx:focus { outline: none; }
+.bx button { font: inherit; color: inherit; touch-action: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.bx button:focus-visible { outline: 3px solid var(--biz-ink, #4a2c20); outline-offset: 2px; }
+.bx button:disabled { cursor: default; }
+.bx-head, .bx-ice, .bx-boxing { width: min(42rem, 100%); margin: 0 auto; }
+.bx-head { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; min-height: 2.9rem; }
+.bx-head h2 { margin: 0; font-family: var(--font-display, inherit); font-weight: 600; font-size: clamp(1.4rem, 6vw, 2rem); }
+
+.bx-button {
+  min-height: 3rem; padding: 0.3rem 0.8rem; border: 0; border-radius: 1.1rem; background: #fff; line-height: 1.1;
+  box-shadow: 0 4px 0 #c8674a66; transition: transform 120ms var(--ease-pop, ease-out);
+}
+.bx-button:active:not(:disabled) { transform: translateY(3px) scale(0.97); box-shadow: 0 1px 0 #c8674a66; }
+.bx-button:disabled { opacity: 0.45; }
+.bx .bx-later { min-height: 2.75rem; background: #ffffffc0; }
+.bx .bx-big { min-height: 3.4rem; background: var(--biz-accent, #a8472b); color: var(--biz-on-accent, #fff); font-family: var(--font-display, inherit); font-size: 1.4rem; box-shadow: 0 5px 0 #6f2a17; }
+
+.bx-art { display: block; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.bx-stage { flex: 1; min-height: 0; min-width: 0; container-type: size; display: grid; place-items: center; }
+
+.bx-ice, .bx-boxing { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 0.55rem; }
+
+/* A baking tray with a sheet of paper on it. */
+.bx-pad {
+  width: min(100cqw, 100cqh * 1.25); height: min(100cqh, 100cqw * 1.2); padding: 0.8rem;
+  border: 0.45rem solid #cbb9ad; border-radius: 1.8rem; cursor: crosshair; touch-action: none;
+  background: radial-gradient(circle, #fffaf0 55%, #f6e3c2);
+  box-shadow: inset 0 0.3rem 0.6rem #5b3a2933, 0 0.4rem 0 #a89082;
+  box-sizing: border-box; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+}
+.bx-pad > .bx-art { animation: bx-pop 0.25s var(--ease-pop, ease-out); }
+
+.bx-colours { display: flex; justify-content: center; gap: 0.6rem; }
+.bx button.bx-colour {
+  width: 2.9rem; height: 2.9rem; flex: none; padding: 0; border: 3px solid #fff; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #ffffffb0 0 12%, transparent 32%), var(--icing);
+  box-shadow: 0 0 0 1.5px #5b3a2959, 0 4px 0 #5b3a2933; transition: transform 150ms var(--ease-pop, ease-out);
+}
+.bx button.bx-colour[aria-pressed='true'] { transform: translateY(-3px) scale(1.12); box-shadow: 0 0 0 3.5px var(--bx-choc), 0 6px 0 #5b3a2933; }
+
+.bx-tools { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; }
+
+.bx-tray {
+  display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0.3rem; padding: 0.35rem;
+  border: 0.25rem solid #cbb9ad; border-radius: 1.2rem; background: #f6e3c2;
+}
+.bx button.bx-treat { width: 100%; height: 100%; padding: 0.15rem; border: 0; border-radius: 0.9rem; background: transparent; }
+.bx-ice .bx-tray { flex-wrap: nowrap; }
+.bx-ice .bx-tray button.bx-treat { flex: 1 1 0; min-width: 2.75rem; max-width: 4rem; height: 3.3rem; }
+.bx-ice .bx-tray button[aria-current='true'] { background: #fff; box-shadow: inset 0 0 0 3px var(--bx-terra); }
+
+.bx-order { display: flex; justify-content: center; flex-wrap: wrap; gap: 0.4rem; margin: 0; padding: 0; list-style: none; }
+.bx-order li {
+  display: flex; align-items: center; gap: 0.25rem; padding: 0.2rem 0.6rem; border-radius: 0.8rem; background: #fff;
+  box-shadow: 0 3px 0 #c8674a55; font-size: 0.95rem;
+}
+.bx-order b { font-family: var(--font-display, inherit); font-size: 1.5rem; }
+.bx-mini { width: 2.4rem; height: 2.4rem; }
+
+.bx-box {
+  --place: min((100cqw - 2.6rem) / var(--cols), (100cqh - 2.6rem) / var(--rows), 10rem);
+  position: relative; display: grid; grid-template-columns: repeat(var(--cols), var(--place)); grid-auto-rows: var(--place);
+  gap: 0.3rem; padding: 0.6rem; border: 0.4rem solid #e98fac; border-radius: 1.2rem; background: #fbc4d4;
+  box-shadow: 0 0.5rem 0 #c8674a80; perspective: 40rem;
+}
+.bx-place { min-width: 0; min-height: 0; border-radius: 0.9rem; background: var(--bx-cream); box-shadow: inset 0 0.25rem 0.5rem #5b3a2926; }
+.bx-in { animation: bx-pop 0.3s var(--ease-pop, ease-out); }
+
+/* The lid has a window, so her icing still shows. */
+.bx-lid {
+  position: absolute; inset: -0.4rem; border: min(1.6rem, 9cqh) solid #f59ab5; border-radius: 1.2rem; background: #ffffff2e;
+  box-shadow: inset 0 0 0 0.3rem #fff6e6, 0 0 0 2px #c8674a; transform-origin: 50% 0;
+  animation: bx-close 0.4s ease-in backwards;
+}
+.bx-lid i { position: absolute; display: block; }
+.bx-ribbon-down, .bx-ribbon-across { background: var(--bx-mint); box-shadow: 0 0 0 1.5px #4f8f77; }
+.bx-ribbon-down { top: calc(-1 * min(1.6rem, 9cqh)); bottom: calc(-1 * min(1.6rem, 9cqh)); left: 8%; width: 0.9rem; transform-origin: 50% 0; animation: bx-tie-down 0.3s 0.4s ease-out backwards; }
+.bx-ribbon-across { left: calc(-1 * min(1.6rem, 9cqh)); right: calc(-1 * min(1.6rem, 9cqh)); bottom: 8%; height: 0.9rem; transform-origin: 0 50%; animation: bx-tie-across 0.3s 0.55s ease-out backwards; }
+.bx-bow { left: calc(8% + 0.45rem); bottom: calc(8% + 0.45rem); width: 0; height: 0; animation: bx-pop 0.3s 0.8s var(--ease-pop, ease-out) backwards; }
+.bx-bow::before, .bx-bow::after {
+  content: ''; position: absolute; top: -1rem; width: 2.2rem; height: 1.6rem; background: var(--bx-mint); border: 2px solid #4f8f77;
+}
+.bx-bow::before { right: 0; border-radius: 80% 30% 30% 80%; rotate: 20deg; transform-origin: 100% 50%; }
+.bx-bow::after { left: 0; border-radius: 30% 80% 80% 30%; rotate: -20deg; transform-origin: 0 50%; }
+
+.bx-news { margin: 0; min-height: 2.5em; display: grid; place-content: center; text-align: center; line-height: 1.2; }
+.bx-counter { flex: none; }
+.bx-spot { width: min(4.6rem, 20vw); height: min(4.6rem, 20vw); }
+.bx-counter button.bx-treat { position: relative; }
+.bx-counter button[data-dragging='true'] { z-index: 2; scale: 1.2; filter: drop-shadow(0 0.6rem 0.4rem #5b3a2955); cursor: grabbing; }
+.bx-counter button[data-hop='true'] { animation: bx-hop 0.5s ease-out; }
+
+/* A phone on its side: the treat on the left, everything else beside it. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .bx-head, .bx-ice, .bx-boxing { width: 100%; }
+  .bx-ice, .bx-boxing { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); column-gap: 0.8rem; row-gap: 0.4rem; align-content: stretch; }
+  .bx-ice { grid-template-rows: repeat(4, auto); align-content: center; }
+  .bx-ice .bx-stage { grid-column: 1; grid-row: 1 / -1; height: 100%; }
+  .bx-ice > :not(.bx-stage) { grid-column: 2; }
+  .bx-boxing { grid-template-rows: auto auto minmax(0, auto); align-content: center; }
+  .bx-boxing .bx-stage { grid-column: 1; grid-row: 1 / -1; height: 100%; }
+  .bx-boxing > :not(.bx-stage) { grid-column: 2; }
+  .bx-spot { width: 4rem; height: 4rem; }
+}
+/* Tablets and desktops have room for bigger things to touch. */
+@media (min-width: 700px) and (min-height: 700px) {
+  .bx-colours { gap: 1rem; padding: 0.3rem 0; }
+  .bx button.bx-colour { width: 3.8rem; height: 3.8rem; }
+  .bx-tools .bx-button { min-height: 3.6rem; font-size: 1.15rem; }
+  .bx-ice .bx-tray button.bx-treat { max-width: 5.5rem; height: 4.8rem; }
+  .bx-spot { width: 4.9rem; height: 4.9rem; }
+  .bx-order li, .bx-news { font-size: 1.25rem; }
+  .bx-mini { width: 3.2rem; height: 3.2rem; }
+}
+@media (max-width: 22rem) {
+  .bx-colours { gap: 0.45rem; }
+  .bx-word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+
+@keyframes bx-pop { from { transform: scale(0.6); opacity: 0; } }
+@keyframes bx-hop { 30% { translate: 0 -1.4rem; rotate: -12deg; } 60% { translate: 0 0; rotate: 9deg; } 80% { translate: 0 -0.4rem; } }
+@keyframes bx-close { from { transform: rotateX(-105deg); opacity: 0; } }
+@keyframes bx-tie-down { from { transform: scaleY(0); } }
+@keyframes bx-tie-across { from { transform: scaleX(0); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .bx *, .bx *::before, .bx *::after { animation: none !important; transition: none !important; }
+}
