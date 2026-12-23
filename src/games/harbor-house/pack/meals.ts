@@ -32,7 +32,8 @@ export const afterStay: Stages = [
     kind: 'choose',
     options: [
       ...DISHES.map((d) => ({ weight: 1, goto: `eat-${d.id}`, whileFree: 'diningTable' })),
-      { weight: DISHES.length, goto: 'goHome' },
+      // One in four stops for a meal: more, and somebody without a cook or a waiter falls behind.
+      { weight: DISHES.length * 3, goto: 'goHome' },
     ],
   },
   ...DISHES.flatMap((d) => meal(d.id, d.price)),

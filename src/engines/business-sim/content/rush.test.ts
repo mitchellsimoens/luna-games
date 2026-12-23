@@ -5,7 +5,7 @@ import { loadPack, PackError } from './validate'
 
 const rush: RushDef = {
   label: 'Surge', icon: 'S', everyTicks: 300, warnTicks: 60, lastTicks: 200,
-  arrivals: 100, tipPercent: 30, after: {},
+  arrivals: 100, tipPercent: 30, cleanReward: 0, after: {},
 }
 
 const problems = (input: PackInput): string[] => {

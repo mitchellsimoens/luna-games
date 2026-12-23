@@ -5,6 +5,7 @@
 import type { Pack } from '../content/schema'
 import type { SimEvent, World } from '../core/types'
 import { count, type Ctx } from './context'
+import { post } from './economy'
 
 export interface RushNow {
   phase: 'none' | 'soon' | 'on'
@@ -39,6 +40,13 @@ export const tipFor = (world: World, pack: Pack, amount: number): number =>
 const tell = (ctx: Ctx, phase: Extract<SimEvent, { type: 'rush' }>['phase'], clean = false): void =>
   void ctx.events.push({ type: 'rush', phase, clean })
 
+function reward({ world, pack }: Ctx): void {
+  const amount = pack.rush!.cleanReward
+  // The count of rushes is already up, so each one has an entry of its own.
+  if (amount > 0 && post(world, `rush:${world.counters.rushes}:clean`, amount, 'Everybody was happy'))
+    count(world, 'earned', amount)
+}
+
 export function updateRush(ctx: Ctx): void {
   const { world, pack } = ctx
   const { rush } = pack
@@ -58,7 +66,10 @@ export function updateRush(ctx: Ctx): void {
   } else if (world.tick >= at + rush.lastTicks) {
     const clean = lost === (world.counters[LOST_BEFORE] ?? lost)
     count(world, 'rushes')
-    if (clean) count(world, 'rushes.clean')
+    if (clean) {
+      count(world, 'rushes.clean')
+      reward(ctx)
+    }
     world.counters[AT] = world.tick + rush.everyTicks
     tell(ctx, 'over', clean)
   }

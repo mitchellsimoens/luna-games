@@ -4,7 +4,7 @@ import { distanceSquared, tileCentre } from '../core/grid'
 import { randomInt, weightedIndex } from '../core/rng'
 import { TILE, type Actor, type Visit, type World } from '../core/types'
 import { laneOf, newId, type Ctx } from './context'
-import { rushArrivals } from './rush'
+import { rushArrivals, rushNow } from './rush'
 import { statBonus } from './stats'
 import { enterStage } from './visits'
 
@@ -43,7 +43,8 @@ function spawnShared(ctx: Ctx): void {
   const { world, pack } = ctx
   if (world.tick < world.nextSpawnTick) return
   const kinds = pack.archetypes.filter((a) => !a.arrivals)
-  const roomy = kinds.filter((a) => mayCome(world, pack, a))
+  const rushing = rushNow(world, pack).phase === 'on'
+  const roomy = kinds.filter((a) => (rushing || !a.rushOnly) && mayCome(world, pack, a))
   const here = world.visits.filter((v) => kinds.some((a) => a.id === v.archetype)).length
   if (roomy.length === 0 || here >= pack.arrivals.maxCustomers) {
     world.nextSpawnTick = world.tick + RETRY_SPAWN_TICKS
