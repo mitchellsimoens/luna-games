@@ -1,5 +1,6 @@
 import { buildGrid } from '../content/packGrid'
 import type { FacilityDef, Pack } from '../content/schema'
+import { unlocks } from '../content/sectionChecks'
 import type { Surface } from '../content/sections'
 import { distanceField, distanceSquared, isWalkable, tileCentre, tileIndex, tileOf } from '../core/grid'
 import { SCORED, scoredKey } from '../core/scored'
@@ -49,11 +50,16 @@ export function createWorld(pack: Pack, seed: number): World {
   }
 }
 
-/** Lets a save made before the pack gained a facility or queue keep working. */
+/**
+ * Lets a save made before the pack gained a facility or queue keep working. A new facility is open when
+ * the player already owns an upgrade that opens it: they could never buy that one again.
+ */
 export function addMissingContent(world: World, pack: Pack): World {
+  const owned = pack.upgrades.filter((u) => world.levels[u.id])
+  const added = (def: FacilityDef): FacilityState => ({ ...newFacility(def), unlocked: def.unlocked || owned.some((u) => unlocks(u, def.id)) })
   const missing = pack.facilities.filter((f) => !world.facilities.some((s) => s.id === f.id))
   const queues = Object.fromEntries(pack.queues.map((q) => [q.id, world.queues[q.id] ?? []]))
-  return { ...world, facilities: [...world.facilities, ...missing.map(newFacility)], queues }
+  return { ...world, facilities: [...world.facilities, ...missing.map(added)], queues }
 }
 
 /** Forgets that a visit was counted early when the visit itself is not in the save. Nothing else depends on it. */

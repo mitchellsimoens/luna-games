@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { loadPack } from '../content/validate'
 import type { PackInput } from '../content/schema'
-import type { Actor, Command } from '../core/types'
+import type { Actor, Command, World } from '../core/types'
 import { tileCentre } from '../core/grid'
 import { checkInvariants } from './invariants'
 import { nextCommands } from './policy'
@@ -94,6 +94,41 @@ describe('loading saves', () => {
     const world = good()
     world.facilities = world.facilities.filter((f) => f.id !== 'rack')
     expect(parseWorld(world, pack).facilities.map((f) => f.id)).toContain('rack')
+  })
+
+  describe('when an upgrade the save may own gained a facility', () => {
+    /** The annex used to open empty. Now it comes with bay 2. */
+    const input = testPackInput()
+    input.upgrades = input.upgrades!
+      .filter((u) => u.id !== 'bay2')
+      .map((u) => (u.id === 'annex' ? { ...u, effects: [...u.effects, { kind: 'unlockFacility', facility: 'bay2' }] } : u))
+    const grown = loadPack(input)
+    const bay2 = (w: World) => w.facilities.find((f) => f.id === 'bay2')
+    const saveWith = (levels: World['levels'], keepsBay: boolean): World => {
+      // Nothing was bought in this one, so bay 2 is still locked and empty.
+      const world = createSim(pack, 5).snapshot()
+      const facilities = keepsBay ? world.facilities : world.facilities.filter((f) => f.id !== 'bay2')
+      return { ...world, levels, zones: levels.annex ? ['annex'] : [], facilities }
+    }
+
+    it('opens the new facility for an owner, who can use it at once', () => {
+      const loaded = parseWorld(saveWith({ annex: 1 }, false), grown)
+      expect(bay2(loaded)).toEqual({ id: 'bay2', unlocked: true, slots: ['free'], stock: {} })
+      const sim = createSim(grown, 5, loaded)
+      let used = false
+      for (let i = 0; i < 3000 && !used; i++) {
+        for (const c of nextCommands(sim.snapshot(), grown, { shoppingList: [], works: true })) sim.enqueue(c)
+        sim.step()
+        used = bay2(sim.snapshot())!.slots.includes('inUse')
+      }
+      expect(used).toBe(true)
+    })
+    it('keeps it locked for somebody who has not bought the upgrade', () => {
+      expect(bay2(parseWorld(saveWith({}, false), grown))!.unlocked).toBe(false)
+    })
+    it('leaves a facility that is already in the save as it was', () => {
+      expect(bay2(parseWorld(saveWith({ annex: 1 }, true), grown))!.unlocked).toBe(false)
+    })
   })
 
   describe('with someone where the pack now has something solid', () => {

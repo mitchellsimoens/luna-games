@@ -13,6 +13,10 @@ export function describeSaves(pack: Pack): void {
       const saved = JSON.parse(readFileSync(saveFile(pack.id, name), 'utf8')) as SavedGame
       const world = parseWorld(saved.world, pack)
       expect(world.wallet).toBe(saved.world.wallet)
+      // Places in the save stay as they were, and everything built since is still for sale.
+      const known = saved.world.facilities.length
+      expect(world.facilities.slice(0, known)).toEqual(saved.world.facilities)
+      for (const f of world.facilities.slice(known)) expect(f.unlocked, f.id).toBe(pack.facilities.find((d) => d.id === f.id)!.unlocked)
       // Stages may only be added after the ones a save already counts through.
       for (const [id, stages] of Object.entries(saved.stages)) {
         const now = pack.archetypes.find((a) => a.id === id)!.stages
