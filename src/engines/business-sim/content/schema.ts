@@ -85,7 +85,7 @@ const facilitySchema = z.strictObject({
   work: tile,
   /** Where customers stand or sit. */
   slots: z.array(tile).default([]),
-  pose: z.enum(['stand', 'sit', 'lie']).default('stand'),
+  pose: z.enum(['stand', 'sit', 'lie', 'swim']).default('stand'),
   stock: z.array(stockSchema).default([]),
   /** Item the player fills up on by stopping here, even before a job needs it. */
   prefill: id.optional(),
@@ -222,7 +222,7 @@ const rushSchema = z.strictObject({
   after: z.record(z.string(), positive).default({}),
 })
 
-/** Offered in turn, for ever, once every goal is done. `{n}` in the label is the target. */
+/** Offered in turn, for ever, once every goal that can be shown is done. `{n}` in the label is the target. */
 const endlessGoalSchema = z.strictObject({
   id,
   label: label.includes('{n}'),
@@ -281,7 +281,15 @@ export const packSchema = z.strictObject({
     .array(z.strictObject({ id, label, icon: z.string(), skills: z.array(id).min(1), tilesPerMinute: positive, carry: positive, look: whole }))
     .default([]),
   upgrades: z.array(upgradeSchema).default([]),
-  goals: z.array(z.strictObject({ id, label, counter: z.string(), target: positive, reward: whole.default(0) })).default([]),
+  goals: z
+    .array(
+      z.strictObject({
+        id, label, counter: z.string(), target: positive, reward: whole.default(0),
+        /** Upgrades that must be owned before the goal is shown. It counts and pays all the same. */
+        needs: z.array(id).default([]),
+      }),
+    )
+    .default([]),
   endlessGoals: z.array(endlessGoalSchema).default([]),
   /** How many of them make a round, after which they ask for more. Fixed, so that a longer list changes no running goal. */
   endlessLap: positive.optional(),

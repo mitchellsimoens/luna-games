@@ -51,12 +51,13 @@ function pick({ world, pack }: Ctx, done: EndlessGoalDef | null): void {
   world.counters[FROM] = world.counters[def.counter] ?? 0
 }
 
-/** Once every handmade goal is done, there is always another one to reach. */
+/** Once every handmade goal is done, there is always another one to reach. New handmade goals stop none that is running. */
 export function updateEndless(ctx: Ctx): void {
   const { world, pack, events } = ctx
-  if (pack.endlessGoals.length === 0 || currentGoal(world, pack)) return
+  if (pack.endlessGoals.length === 0) return
   const def = running(world, pack)
   if (!def) {
+    if (currentGoal(world, pack)) return
     stop(world)
     return pick(ctx, null)
   }
@@ -70,9 +71,9 @@ export function updateEndless(ctx: Ctx): void {
   pick(ctx, def)
 }
 
-/** The endless goal to show. Null while a handmade one is still open. */
+/** The running endless goal, shown once no handmade one is open. */
 export function endlessNow(world: World, pack: Pack): GoalNow | null {
-  const def = currentGoal(world, pack) ? null : running(world, pack)
+  const def = running(world, pack)
   if (!def) return null
   const target = targetOf(world, pack, def)
   const have = Math.min(progress(world, def), target)

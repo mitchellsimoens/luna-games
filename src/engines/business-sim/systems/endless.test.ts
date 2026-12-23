@@ -77,17 +77,38 @@ describe('endless goals', () => {
     expect(goalNow(world, pack)).toEqual({ label: 'Walk 3', have: 3, target: 3, reward: 2, endless: false })
   })
 
-  it('puts a new handmade goal first and keeps the progress for afterwards', () => {
+  it('shows a new handmade goal first, while the running one goes on and pays', () => {
     const pack = packWith([goal('walk', 'moved')])
     const world = finished(pack)
     update(world, pack)
     world.goalsDone = ['first']
-    world.counters.moved = 5
     expect(goalNow(world, pack)).toMatchObject({ label: 'Hire', endless: false })
-    expect(endlessNow(world, pack)).toBeNull()
-    expect(update(world, pack)).toEqual([])
-    world.goalsDone = ['first', 'team']
+    world.counters.moved = 5
     expect(update(world, pack)).toEqual([{ type: 'extraGoalDone', label: 'walk 2 times', reward: 5 }])
+    expect(goalNow(world, pack)).toMatchObject({ label: 'Hire', endless: false })
+    world.counters.moved = 20
+    expect(update(world, pack)).toHaveLength(1)
+  })
+
+  it('starts nothing while a handmade goal is open and none is running', () => {
+    const pack = packWith()
+    const world = finished(pack)
+    world.goalsDone = ['first']
+    expect(update(world, pack)).toEqual([])
+    expect(world.counters['endless.goal']).toBeUndefined()
+  })
+
+  it('does not wait for a handmade goal whose upgrade is not bought yet', () => {
+    const input = testPackInput()
+    const upgradeId = input.upgrades![0].id
+    const goals = [...input.goals!, { id: 'later', label: 'Later', counter: 'moved', target: 99, needs: [upgradeId] }]
+    const pack = loadPack({ ...input, goals, endlessGoals: THREE })
+    const world = finished(pack)
+    world.goalsDone = input.goals!.map((g) => g.id)
+    update(world, pack)
+    expect(goalNow(world, pack)).toMatchObject({ endless: true })
+    world.levels[upgradeId] = 1
+    expect(goalNow(world, pack)).toMatchObject({ label: 'Later', endless: false })
   })
 
   it('pays the reward once, and picks the next at once', () => {
