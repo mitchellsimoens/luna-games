@@ -1,0 +1,16 @@
+/* The goal, the rush and the news share one column, so none can ever cover another. */
+.biz-stack {
+  /* The whole screen, so the tip inside stays where it was. */
+  position: absolute; inset: 0; padding-top: calc(max(0.6rem, env(safe-area-inset-top)) + 3.5rem);
+  display: flex; flex-direction: column; align-items: center; gap: 0.35rem; pointer-events: none;
+}
+.biz-stack > .biz-goal, .biz-stack > .biz-toasts { position: static; translate: none; }
+.biz-rush {
+  display: flex; align-items: center; gap: 0.5rem; max-width: calc(100vw - 1.5rem); padding: 0.4rem 0.9rem;
+  border-radius: 99px; background: var(--biz-ink); color: #fff; font-size: 0.95rem;
+}
+.biz-rush progress { width: 6rem; min-width: 3rem; height: 0.6rem; accent-color: #ffc83d; }
+/* A short window cannot fit the banner and a full pile of news above the dock: drop the oldest. */
+@media (max-height: 30rem) {
+  .biz-rush ~ .biz-toasts > .biz-toast:nth-last-child(n + 3) { display: none; }
+}

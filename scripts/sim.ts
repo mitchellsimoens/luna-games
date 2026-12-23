@@ -8,6 +8,7 @@ import { soak, TICKS_PER_SECOND } from '../src/engines/business-sim/headless'
 import * as cafe from '../src/games/corner-cafe/pack/pack'
 import * as hotel from '../src/games/harbor-house/pack/pack'
 import { inOrder, ORDERS, type Order } from './orders'
+import { rushTally } from './rushTally'
 
 const GAMES = {
   'harbor-house': { load: hotel.loadHarborHouse, plan: hotel.samplePlan },
@@ -41,11 +42,13 @@ const shoppingList = inOrder(pack, game.plan, order)
 function run(seed: number) {
   const at: Record<string, number> = {}
   let longestLine = 0
+  const tally = rushTally(pack)
   const end = soak(pack, {
     seed,
     ticks: minutes * 60 * TICKS_PER_SECOND,
     policy: { shoppingList, works: !values.idle },
     onTick(world, events) {
+      tally.tick(world)
       const mark = (key: string) => (at[key] ??= Math.round(world.tick / TICKS_PER_SECOND))
       longestLine = Math.max(longestLine, ...Object.values(world.queues).map((q) => q.length))
       for (const e of events) {
@@ -61,7 +64,7 @@ function run(seed: number) {
   const { counters: c, wallet } = end
   const [done, lost] = [c['visits.done'] ?? 0, c['visits.lost'] ?? 0]
   const lostPercent = Math.round((1000 * lost) / Math.max(1, done + lost)) / 10
-  return { ...at, done, happy: c['visits.happy'] ?? 0, lost, lostPercent, earned: c.earned ?? 0, wallet, longestLine }
+  return { ...at, done, happy: c['visits.happy'] ?? 0, lost, lostPercent, earned: c.earned ?? 0, wallet, longestLine, ...tally.result() }
 }
 
 const runs: Array<Record<string, number>> = Array.from({ length: seeds }, (_, i) => run(i + 1))
