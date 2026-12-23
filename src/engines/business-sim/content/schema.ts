@@ -23,20 +23,29 @@ const sectionSchema = z.strictObject({
   id,
   label,
   icon: z.string(),
+  /** 0 is the ground. Sections on other levels have tiles of their own, away from every other level's. */
+  level: whole.default(0),
   at: tile,
   rows,
   doors: z.array(doorSchema).default([]),
   decor: z.array(decorSchema).default([]),
 })
 
-/** Every combination of sections is checked when a pack loads, and each section doubles their number. */
-const MAX_SECTIONS = 8
+/** Standing on one stop's tile, one may go to any other stop of the same lift whose section is open. */
+const liftSchema = z.strictObject({
+  id,
+  label,
+  stops: z.array(z.strictObject({ level: whole, tile, section: id })).min(2),
+})
 
 const mapSchema = z.strictObject({
   /** The main section, at 0,0 and always open. */
   rows,
   doors: z.array(doorSchema).default([]),
-  sections: z.array(sectionSchema).max(MAX_SECTIONS, `a building can have at most ${MAX_SECTIONS} extra sections`).default([]),
+  sections: z.array(sectionSchema).default([]),
+  /** What each level is called. Needed once anything is above the ground. */
+  levels: z.array(z.strictObject({ level: whole, label })).default([]),
+  lifts: z.array(liftSchema).default([]),
   entrance: tile,
   exit: tile,
   decor: z.array(decorSchema).default([]),
@@ -159,7 +168,8 @@ const stageSchema = z.discriminatedUnion('kind', [
 const effectSchema = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('unlockFacility'), facility: id }),
   z.strictObject({ kind: z.literal('openZone'), zone: id }),
-  z.strictObject({ kind: z.literal('hire'), role: id, at: tile }),
+  /** `level` ties the worker to one level: they only take jobs there. */
+  z.strictObject({ kind: z.literal('hire'), role: id, at: tile, level: whole.optional() }),
   z.strictObject({
     kind: z.literal('stat'),
     stat: z.enum(['playerSpeed', 'workerSpeed', 'workSpeed', 'arrivals', 'playerCarry', 'workerCarry']),

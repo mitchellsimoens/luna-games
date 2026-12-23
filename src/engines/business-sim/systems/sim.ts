@@ -10,6 +10,7 @@ import { buy, updateGoals } from './economy'
 import { updateEndless } from './endless'
 import { finishTask, putDown } from './handsOn'
 import { checkInvariants } from './invariants'
+import { repairLifts, ride, updateRides } from './lifts'
 import { addMissingContent, createWorld, dropLostMarks, moveOutOfWalls } from './setup'
 import { updateRush } from './rush'
 import { updatePlayer, updateWorkers } from './staff'
@@ -43,7 +44,8 @@ export function parseWorld(raw: unknown, pack: Pack): World {
   if (!parsed.success) throw new SaveError(parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`))
   // Where things stand depends on the layouts the save has chosen.
   const laidOut = effectivePack(pack, parsed.data.counters)
-  const world = restoreMoney(moveOutOfWalls(addMissingContent(dropLostMarks(parsed.data), laidOut), laidOut), laidOut)
+  const placed = moveOutOfWalls(addMissingContent(dropLostMarks(parsed.data), laidOut), laidOut)
+  const world = restoreMoney(repairLifts(placed, laidOut), laidOut)
   const problems = checkInvariants(world, pack)
   if (problems.length > 0) throw new SaveError(problems)
   return world
@@ -70,6 +72,8 @@ function apply(ctx: Ctx, command: Command): RejectReason | null {
       return decorate(ctx, command)
     case 'arrange':
       return arrange(ctx, command)
+    case 'ride':
+      return ride(ctx, command)
     case 'goToTask': {
       const task = findTask(world, command.taskId)
       const a = player(world)
@@ -104,6 +108,7 @@ function tick(ctx: Ctx, commands: readonly Command[], look: Looks): void {
     ctx.events.push(reason ? { type: 'command', ok: false, command, reason } : { type: 'command', ok: true, command })
   }
   updateRush(ctx)
+  updateRides(ctx)
   spawnCustomers(ctx)
   updateVisits(ctx)
   openRestocks(ctx)

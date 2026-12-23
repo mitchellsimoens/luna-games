@@ -1,5 +1,6 @@
 import { Group, Mesh, MeshBasicMaterial, RingGeometry, type Object3D, type Scene, type Sprite } from 'three'
 import { effectivePack } from '../content/layouts'
+import { levelAt } from '../content/levels'
 import type { FacilityDef, Pack } from '../content/schema'
 import { MAIN, placedDecor, planTiles, sectionAt } from '../content/sections'
 import { sameTile } from '../core/grid'
@@ -146,9 +147,13 @@ export class FacilityLayer {
     return rise
   }
 
-  draw(world: World, seconds: number, growth: Growth): string[] {
+  draw(world: World, seconds: number, growth: Growth, level = 0): string[] {
     const changed = this.restyle(world)
-    this.decor.forEach(({ model, home }) => this.raise(model.object, home, growth))
+    const here = (home: Home) => levelAt(this.pack, home.tile) === level
+    this.decor.forEach(({ model, home }) => {
+      this.raise(model.object, home, growth)
+      model.object.visible &&= here(home)
+    })
     this.time += seconds
     const bounce = Math.sin(this.time * 5) * 0.07
     const served = servedAt(this.pack, world)
@@ -156,6 +161,10 @@ export class FacilityLayer {
       const spot = this.spots.get(state.id)
       if (!spot) continue
       const { model, lock, job, ring } = spot
+      if (!here(spot.home)) {
+        model.object.visible = lock.visible = job.visible = ring.visible = false
+        continue
+      }
       const rise = this.raise(model.object, spot.home, growth)
       model.object.visible &&= state.unlocked
       lock.visible = !state.unlocked && rise === 1
@@ -176,8 +185,8 @@ export class FacilityLayer {
   }
 
   /** Points at a facility the current tip is about. */
-  point(facilityId: string | null): void {
-    const f = this.pack.facilities.find((x) => x.id === facilityId)
+  point(facilityId: string | null, level = 0): void {
+    const f = this.pack.facilities.find((x) => x.id === facilityId && levelAt(this.pack, x.work) === level)
     this.pointer.visible = f !== undefined
     if (f) this.pointer.position.set(f.work.x + 0.5, 1.1 + Math.abs(Math.sin(this.time * 4)) * 0.3, f.work.y + 0.5)
   }

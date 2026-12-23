@@ -5,10 +5,11 @@ import { badDecor, badLayouts } from './decorChecks'
 import { badEndless } from './endlessChecks'
 import { badJourneys } from './journeyChecks'
 import { badDrives, badLaneUse } from './laneChecks'
+import { badLevels } from './liftChecks'
 import { badOrders, madeCounters } from './orderChecks'
 import { badPartners } from './partnerChecks'
 import { packSchema, type Pack } from './schema'
-import { badPlans, badSales, requirementChain, unreachable } from './sectionChecks'
+import { badCombinations, badPlans, badSales, requirementChain, unreachable } from './sectionChecks'
 import { MAIN } from './sections'
 
 export class PackError extends Error {
@@ -39,8 +40,10 @@ export function loadPack(raw: unknown): Pack {
     ...badUnlocks(pack),
     ...badPlans(pack),
     ...badDecor(pack),
+    ...badLevels(pack),
   ]
   // Reachability needs sound references and plans first.
+  if (problems.length === 0) problems.push(...badCombinations(pack))
   if (problems.length === 0) problems.push(...badSales(pack), ...unreachable(pack))
   if (problems.length === 0) problems.push(...badDrives(pack), ...badLayouts(pack))
   if (problems.length > 0) throw new PackError(problems)

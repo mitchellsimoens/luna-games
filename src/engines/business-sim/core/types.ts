@@ -128,6 +128,8 @@ export type Command =
   | { type: 'decorate'; spotId: string; partId: string; option: number }
   /** Moves a spot's furniture into another of its layouts. */
   | { type: 'arrange'; spotId: string; layout: number }
+  /** Takes the lift the player is standing at to another level. */
+  | { type: 'ride'; liftId: string; level: number }
 
 export type RejectReason =
   | 'unknown'

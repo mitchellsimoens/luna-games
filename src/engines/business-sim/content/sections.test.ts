@@ -96,8 +96,6 @@ function problems(change: (p: PackInput, sections: Sections) => void): string[] 
   }
   return []
 }
-/** A small section with no doors, well clear of the others. */
-const extra = (id: string, y: number): Sections[number] => ({ id, label: id, icon: 'E', at: at(20, y), rows: ['###', '#.#', '###'] })
 
 describe('combinations of sections', () => {
   const requiring = (needs: Record<string, string[]>) => {
@@ -152,13 +150,12 @@ describe('section checks', () => {
     ['a section called main', (_p, s) => void (s[1].id = 'main'), /duplicate section id "main"/],
     ['an unknown map character', (_p, s) => void (s[1].rows[1] = '#aaaaa#'), /map\.sections\.1\.rows\.1/],
     ['a section nobody sells', (p) => void p.upgrades!.pop(), /section "yard" can never be opened/],
-    ['a section with no door', (_p, s) => void (s[1].doors = []), /section "yard" has no door to "main" or to a section bought before it/],
+    ['a section with no door', (_p, s) => void (s[1].doors = []), /section "yard" has no door or lift to "main" or to a section bought before it/],
     [
       'a section joined only to one that may not be bought yet',
       (p) => void p.map.doors!.splice(1, 1),
-      /section "yard" has no door to "main" or to a section bought before it \(upgrade "yard"\)/,
+      /section "yard" has no door or lift to "main" or to a section bought before it \(upgrade "yard"\)/,
     ],
-    ['too many sections', (_p, s) => void s.push(...Array.from({ length: 7 }, (_, i) => extra(`e${i}`, i * 3))), /at most 8 extra sections/],
     ['an upgrade for an unknown section', (p) => void (p.upgrades![2].effects = [{ kind: 'openZone', zone: 'moon' }]), /opens unknown section "moon"/],
     [
       'something sold before its section',

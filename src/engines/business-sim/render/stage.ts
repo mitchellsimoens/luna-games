@@ -10,6 +10,7 @@ import {
   Quaternion,
   Vector3,
 } from 'three'
+import { levelOfSection } from '../content/levels'
 import type { Pack } from '../content/schema'
 import { closedDoors, isSurface, MAIN, mapSize, openDoors, planTiles, type PlanTile } from '../content/sections'
 import { sameTile } from '../core/grid'
@@ -39,8 +40,8 @@ interface Box {
 
 export interface Stage {
   object: Group
-  /** Closed sections are plain ground; new ones rise out of it. */
-  draw(open: readonly string[], growth: Growth, chosen?: Surfaces): void
+  /** Closed sections are plain ground; new ones rise out of it. Only one level is drawn. */
+  draw(open: readonly string[], growth: Growth, chosen?: Surfaces, level?: number): void
   dispose(): void
 }
 
@@ -124,8 +125,16 @@ function write(mesh: InstancedMesh, boxes: readonly Box[]): void {
 }
 
 /** Works out every box of the building as it looks now. */
-function layOut(pack: Pack, open: readonly string[], growth: Growth, c: Palette, chosen: Surfaces): { floors: Box[]; walls: Box[] } {
-  const tiles = planTiles(pack)
+/** What the building is asked to look like. */
+interface Look {
+  open: readonly string[]
+  growth: Growth
+  chosen: Surfaces
+  level: number
+}
+
+function layOut(pack: Pack, { open, growth, chosen, level }: Look, c: Palette): { floors: Box[]; walls: Box[] } {
+  const tiles = planTiles(pack).filter((t) => levelOfSection(pack, t.sections[0]) === level)
   const passages = openDoors(pack, open)
   const shut = closedDoors(pack, open)
   const has = (list: readonly Tile[], t: Tile) => list.some((d) => sameTile(d, t))
@@ -155,7 +164,8 @@ function layOut(pack: Pack, open: readonly string[], growth: Growth, c: Palette,
   }
   // Inner faces go in with the walls, so they cost no draw call of their own.
   for (const face of chosen.walls) {
-    const t = tiles.find((x) => x.x === face.tile.x && x.y === face.tile.y)!
+    const t = tiles.find((x) => x.x === face.tile.x && x.y === face.tile.y)
+    if (!t) continue
     const rise = Math.max(0, ...t.sections.filter((s) => s === MAIN || open.includes(s)).map((s) => growth.rise(s, t)))
     if (rise > 0) walls.push(...faceBoxes(face, (rise - 1) * DEPTH))
   }
@@ -198,11 +208,11 @@ export function buildStage(pack: Pack, kit: SceneKit): Stage {
   let shown: string | null = null
   return {
     object,
-    draw(open, growth, chosen = NO_SURFACES) {
-      const key = `${open.map((s) => `${s}:${growth.progress(s)}`).join()}|${chosen.key}`
+    draw(open, growth, chosen = NO_SURFACES, level = 0) {
+      const key = `${level}|${open.map((s) => `${s}:${growth.progress(s)}`).join()}|${chosen.key}`
       if (key === shown) return
       shown = key
-      const { floors, walls } = layOut(pack, open, growth, colors, chosen)
+      const { floors, walls } = layOut(pack, { open, growth, chosen, level }, colors)
       write(floor, floors)
       write(wall, walls)
     },

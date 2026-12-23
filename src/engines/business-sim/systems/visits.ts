@@ -5,6 +5,7 @@ import type { SlotRef, Task, Visit, World } from '../core/types'
 import { leaveMoney, moneyMoved, payNow } from './cash'
 import { actor, count, facility, facilityDef, findTask, findVisit, type Ctx } from './context'
 import { decorBonus } from './decor'
+import { forgetRider } from './lifts'
 import { isAt, walk } from './movement'
 import { placeOrder, settleAmount } from './orders'
 import { dirtyPartner, forgetEarly, openPartner, partnerExtra, partnerReady } from './partners'
@@ -224,6 +225,7 @@ export function updateVisits(ctx: Ctx): void {
     const wayOut = archetype(pack, v.archetype).lane?.end ?? pack.map.exit
     if (isAt(a, wayOut)) {
       forget(world, v)
+      forgetRider(world, a.id)
       gone.add(v.id)
       gone.add(a.id)
       continue

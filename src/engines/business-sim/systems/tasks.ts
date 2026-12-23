@@ -1,3 +1,4 @@
+import { levelAt } from '../content/levels'
 import type { Pack } from '../content/schema'
 import { TICKS_PER_SECOND, type Actor, type BlockReason, type Task, type World } from '../core/types'
 import { actor, count, facility, facilityDef, findTask, findVisit, newId, taskDef, type Ctx } from './context'
@@ -52,7 +53,10 @@ export function findSource(world: World, pack: Pack, task: Task, item: string, q
   if (pickupAllowance(world, pack, item) < qty) return null
   const supply = supplyFor(pack, task)
   if (supply) return available(world, pack, supply, item) >= qty ? supply : null
-  return pack.facilities.find((f) => available(world, pack, f.id, item) >= qty)?.id ?? null
+  const stocked = pack.facilities.filter((f) => available(world, pack, f.id, item) >= qty)
+  // A shelf on the job's own level saves a ride there and back.
+  const level = levelAt(pack, facilityDef(pack, task.facilityId).work)
+  return (stocked.find((f) => levelAt(pack, f.work) === level) ?? stocked[0])?.id ?? null
 }
 
 /** Why this actor could not do the task right now, or null when they could. */

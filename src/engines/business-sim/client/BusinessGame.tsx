@@ -9,6 +9,7 @@ import type { CloseUps } from './closeUp'
 import { HandsOn } from './HandsOn'
 import { closeUpJob } from './handsOnJobs'
 import { DecorateSheet } from './DecorateSheet'
+import { LevelChip, LiftControls, LiftDoors } from './Lifts'
 import { Panel } from './Panel'
 import { PurseChip } from './PurseChip'
 import { JobsPanel, PausePanel, TeamPanel, UpgradesPanel } from './panels'
@@ -101,6 +102,7 @@ export function BusinessGame(props: BusinessGameProps) {
     <div className="biz" style={colors as CSSProperties} data-phase={phase} data-panel={panel ?? undefined}>
       <div className="biz-game" inert={panel !== null || blocked}>
         <canvas ref={canvas} className="biz-canvas" aria-label={`${pack.title}. Use the Jobs button for a list of what to do.`} role="img" />
+        <LiftDoors world={world} pack={pack} />
         <header className="biz-top" inert={closeUp}>
           <button type="button" className="biz-round" aria-label="Back to games" onClick={onExit}>
             <span aria-hidden="true">‹</span>
@@ -134,6 +136,7 @@ export function BusinessGame(props: BusinessGameProps) {
               <span>🏆 Every goal done! Keep playing as long as you like.</span>
             )}
           </div>
+          <LevelChip world={world} pack={pack} />
           {tip && phase === 'playing' && <p className="biz-tip" role="status">💡 {tip.text}</p>}
           <RushBanner world={world} pack={pack} />
           <div className="biz-toasts" role="log" aria-label="News">
@@ -158,6 +161,8 @@ export function BusinessGame(props: BusinessGameProps) {
       {phase === 'playing' && (
         <HandsOn world={world} pack={pack} closeUps={closeUps} send={controller.send} ready={panel === null && !blocked} blocked={blocked} />
       )}
+
+      {phase === 'playing' && <LiftControls world={world} pack={pack} send={controller.send} ready={panel === null && !blocked} />}
 
       {panel && !blocked && (
         <Panel title={PANELS[panel].title} icon={PANELS[panel].icon} onClose={close} className={panel === 'decorate' ? 'biz-decor' : undefined}>
