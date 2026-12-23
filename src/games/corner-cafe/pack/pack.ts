@@ -109,7 +109,7 @@ export const cornerCafeInput: PackInput = {
     { id: 'serve', text: 'Follow the bubbles: make the drink at the machine, then hand it over.', counter: 'visits.done', until: 1, facility: 'machine1' },
     { id: 'box', text: 'A box order! Stand by the bakery table and press Pack a box.', counter: 'task.packBox', until: 1, facility: 'bakeTable' },
     { id: 'restock', text: 'Running low? Pick up supplies at the pantry, then stand by the machine.', counter: 'task.restock', until: 1, facility: 'pantry' },
-    { id: 'decorate', text: 'Make it yours! Press 🎨 Decorate to pick new tables and colours.', counter: 'decorated', until: 1, facility: 'table1' },
+    { id: 'decorate', text: 'Make it yours! Press 🎨 Decorate to pick new tables and colors.', counter: 'decorated', until: 1, facility: 'table1' },
   ],
 }
 
