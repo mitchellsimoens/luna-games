@@ -120,7 +120,7 @@ export const outsidePlaces: Facility[] = [
     work: { x: 19, y: 14 },
     slots: [{ x: 22, y: 16 }],
     pileAt: { x: 19, y: 16 },
-    pose: 'lie',
+    pose: 'swim',
     unlocked: false,
     upkeep: { task: 'skimPool', everyTicks: 90 * SECOND, closes: true },
   },
@@ -180,7 +180,7 @@ export const driver = (stay: Stages): Archetype => ({
   patienceTicks: 110 * SECOND,
   section: 'entrance',
   lane: { start: { x: 0, y: 21 }, end: { x: 10, y: 21 } },
-  arrivals: { everyTicks: 75 * SECOND, max: 3, share: 0 },
+  arrivals: { everyTicks: 105 * SECOND, max: 3, share: 0 },
   stages: [
     { id: 'road', kind: 'queue', queue: 'drive', patient: true },
     { id: 'kerb', kind: 'reserve', tag: 'kerb' },

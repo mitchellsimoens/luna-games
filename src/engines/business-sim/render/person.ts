@@ -2,7 +2,9 @@ import { Bone, Group, Sphere, Vector3, type Mesh } from 'three'
 import type { Look } from './kit'
 import { ball, box, cylinder, fuseLimbs } from './shapes'
 
-export type Pose = 'stand' | 'walk' | 'work' | 'sit' | 'lie'
+export type Pose = 'stand' | 'walk' | 'work' | 'sit' | 'lie' | 'swim'
+
+export const isFlat = (pose: Pose): boolean => pose === 'lie' || pose === 'swim'
 
 export interface Person {
   object: Group
@@ -71,8 +73,8 @@ export function buildPerson(look: Look): Person {
       body.position.y =
         pose === 'walk' ? Math.abs(Math.sin(time * 13)) * 0.05 : pose === 'sit' ? 0.08 : Math.sin(time * 2.5) * 0.008
       // Lying down: on the back, head toward the top of the map, resting on the furniture.
-      body.rotation.x = pose === 'lie' ? -Math.PI / 2 : 0
-      if (pose === 'lie') body.position.y = 0.52
+      body.rotation.x = isFlat(pose) ? -Math.PI / 2 : 0
+      if (isFlat(pose)) body.position.y = 0.52
     },
   }
 }

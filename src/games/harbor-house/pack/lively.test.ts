@@ -8,9 +8,9 @@ const pack = loadHarborHouse()
 const SECOND = TICKS_PER_SECOND
 const MINUTE = 60 * SECOND
 describe('a full house', () => {
-  it('comes once somebody is hired, warns first, brings tips and pays for a clean one', () => {
+  it('comes once there is help with the rooms, warns first, brings tips and pays for a clean one', () => {
     expect(pack.rush).toMatchObject({
-      label: 'Full house', icon: '🛎️', after: { hired: 1 },
+      label: 'Full house', icon: '🛎️', after: { 'buy.attendant': 1 },
       everyTicks: 240 * SECOND, warnTicks: 15 * SECOND, tipPercent: 50, cleanReward: 60,
     })
   })

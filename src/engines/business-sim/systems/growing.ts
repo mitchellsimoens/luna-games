@@ -51,7 +51,7 @@ function next(world: World, id: string, grows: Grows, { step, phase }: Growing):
   if (step + 1 < grows.steps.length) return { step: step + 1, phase: 'need' }
   world.counters[untilKey(id)] = world.tick + grows.lasts
   count(world, 'bloomed')
-  // So that a prop can tell a thirsty flower from a young one.
+  // So that a prop can tell a thirsty plant from a young one.
   world.counters[grownKey(id)] = 1
   return { step, phase: 'bloom' }
 }

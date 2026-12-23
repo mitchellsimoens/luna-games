@@ -52,7 +52,7 @@ describe('the outside of the hotel', () => {
   })
 
   it('asks for flowers, blooms, a clean pool and parked cars in new goals at the end', () => {
-    const last = pack.goals.slice(-7).map((g) => [g.counter, g.target])
+    const last = pack.goals.slice(-10).map((g) => [g.counter, g.target])
     expect(last).toEqual(
       expect.arrayContaining([
         ['bloomed', 1],

@@ -137,8 +137,8 @@ export const harborHouseInput: PackInput = {
     { id: 'clean', text: 'When a guest leaves, pick up clean sheets here, then stand by the bed.', counter: 'task.cleanRoom', until: 1, facility: 'closet' },
     { id: 'money', text: 'Pick up the money, then take it to the register.', counter: 'task.bankMoney', until: 1, facility: 'register' },
     { id: 'buy', text: 'You have coins to spend! Open Upgrades.', counter: 'bought', until: 1 },
-    { id: 'decorate', text: 'Make a room yours! Tap 🎨 Decorate.', counter: 'decorated', until: 1 },
     ...outsideTips,
+    { id: 'decorate', text: 'Make a room yours! Tap 🎨 Decorate.', counter: 'decorated', until: 1 },
     { id: 'putBack', text: 'Too many sheets? Stop at the hamper to put them back.', counter: 'putBack', until: 1, facility: 'hamper' },
   ],
 }

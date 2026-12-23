@@ -120,31 +120,16 @@ export const outsideRoles: NonNullable<PackInput['roles']> = [
 ]
 
 export const outsideGoals: NonNullable<PackInput['goals']> = [
-  { id: 'firstBloom', label: 'Grow your first flowers', counter: 'bloomed', target: 1, reward: 30 },
-  { id: 'gardener', label: 'Hire a gardener', counter: 'buy.gardener', target: 1, reward: 40 },
-  {
-    id: 'blooms10',
-    label: 'Make flower beds bloom 10 times',
-    counter: 'bloomed',
-    target: 10,
-    reward: 80,
-  },
-  {
-    id: 'pool10',
-    label: 'Skim the pool 10 times',
-    counter: 'task.skimPool',
-    target: 10,
-    reward: 80,
-  },
-  {
-    id: 'poolHelper',
-    label: 'Hire a pool helper',
-    counter: 'buy.poolHelper',
-    target: 1,
-    reward: 40,
-  },
-  { id: 'cars10', label: 'Park 10 cars', counter: 'task.parkCar', target: 10, reward: 80 },
-  { id: 'valet', label: 'Hire a valet', counter: 'buy.valet', target: 1, reward: 40 },
+  { id: 'garden', label: 'Open the garden', counter: 'buy.garden', target: 1, reward: 20 },
+  { id: 'firstBloom', label: 'Grow your first flowers', counter: 'bloomed', target: 1, reward: 30, needs: ['garden'] },
+  { id: 'gardener', label: 'Hire a gardener', counter: 'buy.gardener', target: 1, reward: 40, needs: ['garden'] },
+  { id: 'blooms10', label: 'Make flower beds bloom 10 times', counter: 'bloomed', target: 10, reward: 80, needs: ['garden'] },
+  { id: 'entrance', label: 'Open the front drive', counter: 'buy.entrance', target: 1, reward: 60, needs: ['garden'] },
+  { id: 'cars10', label: 'Park 10 cars', counter: 'task.parkCar', target: 10, reward: 80, needs: ['entrance'] },
+  { id: 'valet', label: 'Hire a valet', counter: 'buy.valet', target: 1, reward: 40, needs: ['entrance'] },
+  { id: 'pool', label: 'Open the swimming pool', counter: 'buy.pool', target: 1, reward: 60, needs: ['restaurant'] },
+  { id: 'pool10', label: 'Skim the pool 10 times', counter: 'task.skimPool', target: 10, reward: 80, needs: ['pool'] },
+  { id: 'poolHelper', label: 'Hire a pool helper', counter: 'buy.poolHelper', target: 1, reward: 40, needs: ['pool'] },
 ]
 
 export const outsideEndless: NonNullable<PackInput['endlessGoals']> = [
@@ -190,14 +175,14 @@ export const outsideTips: NonNullable<PackInput['tips']> = [
   },
   {
     id: 'skim',
-    text: 'Leaves in the pool! Stand beside it to skim them out.',
+    text: 'Leaves fall into the pool. Stand beside it to skim them out.',
     counter: 'task.skimPool',
     until: 1,
     facility: 'pool',
   },
   {
     id: 'park',
-    text: 'A car is here! Stand beside it to park it.',
+    text: 'When a car comes, stand beside it to park it.',
     counter: 'task.parkCar',
     until: 1,
     facility: 'kerb',

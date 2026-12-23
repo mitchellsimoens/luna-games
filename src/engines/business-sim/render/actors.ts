@@ -9,7 +9,7 @@ import { isScored } from '../core/scored'
 import { TILE, type Actor, type Point, type Task, type Visit, type World } from '../core/types'
 import type { IconSet } from './icons'
 import type { SceneKit } from './kit'
-import { buildPerson, type Person, type Pose } from './person'
+import { buildPerson, isFlat, type Person, type Pose } from './person'
 import { box, fuse } from './shapes'
 import { buildVehicle, vehicleLook } from './vehicle'
 
@@ -149,12 +149,12 @@ export class ActorLayer {
     let toward = heading(a)
     // Face the furniture being worked at or sat at.
     const slot = this.facility(task?.active ? task.facilityId : '')
-    const seat = pose === 'sit' || pose === 'lie' ? this.nearest(x, z) : undefined
+    const seat = pose === 'sit' || isFlat(pose) ? this.nearest(x, z) : undefined
     const look = f.drives ? undefined : (slot ?? seat)
     if (look) {
       const cx = look.at.x + look.size.w / 2
       const cz = look.at.y + look.size.h / 2
-      if (pose === 'lie') {
+      if (isFlat(pose)) {
         // Head to the north, or to the west on furniture turned sideways.
         const sideways = look.size.w > look.size.h
         o.position.set(sideways ? look.at.x + look.size.w - 0.35 : cx, 0, sideways ? cz : look.at.y + look.size.h - 0.35)
@@ -162,7 +162,7 @@ export class ActorLayer {
       } else toward = Math.atan2(cx - x, cz - z)
     }
     const turn = Math.atan2(Math.sin(toward - f.angle), Math.cos(toward - f.angle))
-    f.angle = pose === 'lie' ? toward : f.angle + turn * Math.min(1, seconds * 12)
+    f.angle = isFlat(pose) ? toward : f.angle + turn * Math.min(1, seconds * 12)
     o.rotation.y = f.angle
     // Signs stay flat to the camera while the body turns under them.
     f.bar.rotation.set(-0.9, -f.angle, 0, 'YXZ')
@@ -211,6 +211,7 @@ const heading = (a: Actor): number => Math.atan2(a.facing.x, a.facing.y)
 /** Different faces, not just different colours, show how long somebody has left. */
 function moodIcon(v: Visit, world: World, pose: Pose): string | null {
   if (pose === 'lie') return '💤'
+  if (pose === 'swim') return '😊'
   // Somebody who only skipped an extra stop says goodbye: their visit had been counted already.
   if (v.status === 'leaving') return v.patience > 0 ? '💛' : isScored(world, v) ? '👋' : '💨'
   const share = v.patience / v.maxPatience

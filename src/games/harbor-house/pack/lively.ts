@@ -21,12 +21,12 @@ export const dayGuest: PackInput['archetypes'][number] = {
   ],
 }
 
-/** A crowd now and then, once there is help. It lasts long enough for the line to move while it is on. */
+/** A crowd now and then, once there is help with the rooms. It lasts long enough for the line to move while it is on. */
 export const rush: NonNullable<PackInput['rush']> = {
   label: 'Full house', icon: '🛎️',
   everyTicks: 240 * SECOND, warnTicks: 15 * SECOND, lastTicks: 100 * SECOND,
   arrivals: 150, tipPercent: 50, cleanReward: 60,
-  after: { hired: 1 },
+  after: { 'buy.attendant': 1 },
 }
 
 /** Once every goal is done, one of these is always waiting. A save keeps the place of the running one, so add only at the end. */
