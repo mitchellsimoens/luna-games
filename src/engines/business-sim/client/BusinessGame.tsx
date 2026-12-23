@@ -5,6 +5,8 @@ import { createSceneView, type SceneView } from '../render/view'
 import { currentGoal, currentTip, quote } from '../systems/economy'
 import { GameController } from './controller'
 import type { CloseUps } from './closeUp'
+import { HandsOn } from './HandsOn'
+import { closeUpJob } from './handsOnJobs'
 import { Panel } from './Panel'
 import { JobsPanel, PausePanel, TeamPanel, UpgradesPanel } from './panels'
 import type { SaveStore } from './saveSession'
@@ -41,7 +43,7 @@ const DebugPanel = import.meta.env.DEV ? lazy(() => import('./DebugPanel')) : nu
 const randomSeed = () => crypto.getRandomValues(new Uint32Array(1))[0]
 
 export function BusinessGame(props: BusinessGameProps) {
-  const { pack, scene, store, lockName, seed, colors, onExit, onGoal, createView } = props
+  const { pack, scene, store, lockName, seed, colors, onExit, onGoal, closeUps, createView } = props
   const canvas = useRef<HTMLCanvasElement>(null)
   const [controller] = useState(
     () =>
@@ -56,6 +58,7 @@ export function BusinessGame(props: BusinessGameProps) {
   const state = useSyncExternalStore(controller.subscribe, controller.getState)
   const [panel, setPanel] = useState<OpenPanel | null>(null)
   const { world, phase } = state
+  const closeUp = phase === 'playing' && closeUpJob(world, pack, closeUps) !== null
 
   useEffect(() => {
     controller.setOnGoal(onGoal)
@@ -68,13 +71,17 @@ export function BusinessGame(props: BusinessGameProps) {
     controller.setPanelOpen(panel !== null)
   }, [controller, panel, phase])
   useEffect(() => {
-    if (panel !== null) return
+    controller.holdKeys(closeUp)
+  }, [controller, closeUp])
+  useEffect(() => {
+    // Escape means "later" to a close-up.
+    if (panel !== null || closeUp) return
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setPanel('pause')
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [panel])
+  }, [panel, closeUp])
 
   const close = () => setPanel(null)
   const goal = currentGoal(world, pack)
@@ -88,7 +95,7 @@ export function BusinessGame(props: BusinessGameProps) {
     <div className="biz" style={colors as CSSProperties} data-phase={phase}>
       <div className="biz-game" inert={panel !== null || blocked}>
         <canvas ref={canvas} className="biz-canvas" aria-label={`${pack.title}. Use the Jobs button for a list of what to do.`} role="img" />
-        <header className="biz-top">
+        <header className="biz-top" inert={closeUp}>
           <button type="button" className="biz-round" aria-label="Back to games" onClick={onExit}>
             <span aria-hidden="true">‹</span>
           </button>
@@ -130,12 +137,16 @@ export function BusinessGame(props: BusinessGameProps) {
             <i style={{ translate: `${state.joystick.knobX}px ${state.joystick.knobY}px` }} />
           </div>
         )}
-        <nav className="biz-dock" aria-label="Game menu">
+        <nav className="biz-dock" aria-label="Game menu" inert={closeUp}>
           <DockButton icon="📋" label="Jobs" count={openJobs} onClick={() => setPanel('jobs')} />
           <DockButton icon="⭐" label="Upgrades" count={canBuy} highlight={canBuy > 0} onClick={() => setPanel('upgrades')} />
           <DockButton icon="👋" label="Team" count={0} onClick={() => setPanel('team')} />
         </nav>
       </div>
+
+      {phase === 'playing' && (
+        <HandsOn world={world} pack={pack} closeUps={closeUps} send={controller.send} ready={panel === null && !blocked} blocked={blocked} />
+      )}
 
       {panel && !blocked && (
         <Panel title={PANELS[panel].title} icon={PANELS[panel].icon} onClose={close}>
