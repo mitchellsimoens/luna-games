@@ -5,7 +5,7 @@ import type { Command, RejectReason, SimEvent, World } from '../core/types'
 import { spawnCustomers } from './arrivals'
 import { restoreMoney } from './cash'
 import { createNav, findTask, player, type Ctx, type Nav } from './context'
-import { arrange, decorate } from './decor'
+import { arrange, decorate, grantWishes } from './decor'
 import { buy, updateGoals } from './economy'
 import { updateEndless } from './endless'
 import { finishTask, putDown } from './handsOn'
@@ -107,6 +107,7 @@ function tick(ctx: Ctx, commands: readonly Command[], look: Looks): void {
     Object.assign(ctx, look(ctx.world))
     ctx.events.push(reason ? { type: 'command', ok: false, command, reason } : { type: 'command', ok: true, command })
   }
+  if (grantWishes(ctx)) Object.assign(ctx, look(ctx.world))
   updateRush(ctx)
   updateRides(ctx)
   spawnCustomers(ctx)

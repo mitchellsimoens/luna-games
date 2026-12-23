@@ -119,7 +119,7 @@ describe('decorating the café', () => {
     const sim = createSim(p, 3)
     for (let i = 0; i < 30 * MINUTE; i++) {
       for (const c of nextCommands(sim.snapshot(), p, { shoppingList: samplePlan, works: true })) sim.enqueue(c)
-      // Refused until the room is bought and nobody is in it.
+      // Refused until the room is bought.
       if (i % 40 === 0) sim.enqueue({ type: 'arrange', spotId: 'dining', layout })
       sim.step()
     }

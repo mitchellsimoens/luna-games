@@ -1,9 +1,9 @@
 import { useId, useState, type KeyboardEvent } from 'react'
-import { layoutIndex, spotLevel, styleOf } from '../content/layouts'
+import { layoutIndex, spotLevel, styleOf, wishedLayout } from '../content/layouts'
 import { hasLevels, levelLabel } from '../content/levels'
 import type { DecorPart, DecorSpot, Pack } from '../content/schema'
 import type { Command, World } from '../core/types'
-import { bonusPercent, canArrange, earnsHere, optionState, partReady } from '../systems/decor'
+import { bonusPercent, earnsHere, optionState, partReady } from '../systems/decor'
 import { openSpots, surprise } from './decorChoices'
 import { DecorPlan } from './DecorPlan'
 import { DecorSwatch, type SwatchState } from './DecorSwatch'
@@ -68,11 +68,11 @@ export function DecorateSheet({ world, pack, spotId, onSpot, send }: SheetProps)
       </div>
       <Tabs id={id} tabs={tabs} shown={shown} labelOf={labelOf} onPick={pickTab} />
       <p className="biz-decor-note" role="status" data-kind={refusal ? 'no' : 'bonus'}>
-        {refusal?.text ?? (percent > 0 ? `⭐ Lovely! ${percent}% more ${pack.currency.label} from ${pack.words.customers} here` : usual)}
+        {refusal?.text ?? (wishedLayout(world.counters, spot) !== null ? '⏳ It will move as soon as nobody is using this!' : percent > 0 ? `⭐ Lovely! ${percent}% more ${pack.currency.label} from ${pack.words.customers} here` : usual)}
       </p>
       <div role="tabpanel" id={`${id}-panel`} aria-labelledby={`${id}-${shown}`} className="biz-swatches">
         {shown === LAYOUT ? (
-          <Layouts world={world} pack={pack} spot={spot} run={run} refuse={refuse} />
+          <Layouts world={world} pack={pack} spot={spot} run={run} />
         ) : !partReady(world, pack, spot, shown) ? (
           <p className="biz-empty">Get this in ⭐ Upgrades first. Then make it pretty!</p>
         ) : (
@@ -155,17 +155,15 @@ function Options({ world, pack, spot, partId, refusal, run, refuse }: ChoiceProp
   })
 }
 
-function Layouts({ world, pack, spot, run, refuse }: ChoiceProps) {
-  const now = layoutIndex(world.counters, spot)
-  const tap = (layout: number) => {
-    if (layout !== now && !canArrange(world, spot)) return refuse('Somebody is using this. Try again soon!')
-    run({ type: 'arrange', spotId: spot.id, layout })
-  }
+function Layouts({ world, pack, spot, run }: Omit<ChoiceProps, 'refuse'>) {
+  const soon = wishedLayout(world.counters, spot)
+  const now = soon ?? layoutIndex(world.counters, spot)
   return spot.layouts.map((l, i) => (
-    <button key={l.id} type="button" className="biz-swatch" aria-pressed={i === now} aria-label={l.label} onClick={() => tap(i)}>
+    <button key={l.id} type="button" className="biz-swatch" aria-pressed={i === now} aria-label={i === soon ? `${l.label}, soon` : l.label}
+      onClick={() => run({ type: 'arrange', spotId: spot.id, layout: i })}>
       <DecorPlan pack={pack} spot={spot} layout={i} />
       <span className="biz-swatch-name" aria-hidden="true">{l.label}</span>
-      <span className="biz-swatch-price" aria-hidden="true">{i === now ? '✓' : ' '}</span>
+      <span className="biz-swatch-price" aria-hidden="true">{i === soon ? '⏳ Soon' : i === now ? '✓' : ' '}</span>
     </button>
   ))
 }

@@ -89,6 +89,24 @@ Harbor House, measured as in part 1. Medians, in minutes.
 | Sections first, last one first | 3.9 | 12.2 | 11.5 | 8.3 | 22.7 | 1.7% |
 | Sections last | 14.4 | 7.2 | 15.7 | 17.3 | 24.6 | 0.7% |
 
+## Livelier businesses, part 3: decorating
+
+A pack's `decorating` names spots (a room, the kitchen), parts (bed, floor, walls) and options. The games keep theirs in `pack/decorating.ts` and draw the shapes in `scene/`.
+
+| Decision | Why |
+| --- | --- |
+| Choices, things owned and layouts are numbers in `counters` | The save format is frozen. Options and layouts are therefore only ever added at the end |
+| The first option of every part is the look from before decorating, and is free | An old save opens looking exactly as it did |
+| Something bought once can be used everywhere it fits | Paying again for each of eight rooms would make her stop trying things |
+| At least half of the options are free, and several of the best are prizes for goals | She can decorate from the first minute, and goals give something other than coins |
+| The nicest place earns 15% more | Enough to feel, too little to be the only way to play |
+| The first pack with other layouts is worked out from the first one and remembered (`content/layouts.ts`) | Everything that asks where something stands gets the same answer |
+| Only a dead end can be rearranged: hotel rooms and the big dining room, not the café floor | People walk through the café to reach other rooms, and no layout may ever block the way |
+| Layouts change only while nobody uses the place. Until then the choice waits (`wish.<spot>`), and the place is given to nobody new | A hotel room is free less than 3% of the time, and the game stands still while the sheet is open, so "try again soon" never came true |
+| A round of endless goals has a fixed length (`endlessLap`) | It used to be the length of the list. One more goal in the list made the goal a save was in the middle of smaller |
+| Decorating is not an endless goal | Two taps on free colors would have earned coins for ever |
+| A prop that has to be turned over is turned inside a group | The scene sets the scale of each prop when it hops, which would turn it back |
+
 ## Found by the final review and fixed
 
 Two independent reviewers read the branch and reported 18 problems. All were fixed. The ones a player would have noticed:
@@ -196,7 +214,7 @@ Example: `pack/meals.ts` in Harbor House.
 
 In a building with levels, a spot lies on one level and no layout may cover a lift. Picking a spot on another level in the sheet shows that level until the sheet closes.
 
-Choices are saved in counters only: `style.<spot>.<part>`, `owned.<part>.<option>`, `layout.<spot>`. Goals can count `decorated`.
+Choices are saved in counters only: `style.<spot>.<part>`, `owned.<part>.<option>`, `layout.<spot>`. `wish.<spot>` is one more than a layout that waits for the place to be free. Goals can count `decorated`.
 
 ## How to add a lane
 

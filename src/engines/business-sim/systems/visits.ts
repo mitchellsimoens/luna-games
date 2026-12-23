@@ -4,7 +4,7 @@ import { isScored } from '../core/scored'
 import type { SlotRef, Task, Visit, World } from '../core/types'
 import { leaveMoney, moneyMoved, payNow } from './cash'
 import { actor, count, facility, facilityDef, findTask, findVisit, type Ctx } from './context'
-import { decorBonus } from './decor'
+import { awaitsMove, decorBonus } from './decor'
 import { forgetRider } from './lifts'
 import { isAt, walk } from './movement'
 import { placeOrder, settleAmount } from './orders'
@@ -26,7 +26,7 @@ function leaveQueue(world: World, v: Visit): void {
 /** The place somebody would get now. Offering a stop and reserving it both ask here, so they always agree. */
 function freePlace({ world, pack }: Ctx, tag: string): SlotRef | null {
   for (const f of pack.facilities) {
-    if (!f.tags.includes(tag)) continue
+    if (!f.tags.includes(tag) || awaitsMove(world, pack, f.id)) continue
     const state = facility(world, f.id)
     const index = state.unlocked ? state.slots.indexOf('free') : -1
     if (index >= 0 && partnerReady(world, pack, f.id)) return { facilityId: f.id, index }

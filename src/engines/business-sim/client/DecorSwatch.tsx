@@ -28,7 +28,7 @@ export function DecorSwatch({ pack, part, option, state, wiggle, earns, onClick 
     <button
       type="button"
       className="biz-swatch"
-      aria-label={NAMES[state](option, pack)}
+      aria-label={NAMES[state](option, pack) + (earns && option.bonus > 0 ? `, earns ${option.bonus}% more` : '')}
       aria-pressed={state === 'chosen'}
       data-state={state}
       // Two names for the same wiggle, so that the next refusal starts it again.

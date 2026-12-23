@@ -49,12 +49,11 @@ describe('what can be decorated', () => {
     }
   })
 
-  it('has new goals after all the others, a new goal for ever at the very end, and a tip', () => {
+  it('has new goals after all the others, and a tip', () => {
     expect(pack.goals.slice(-2)).toMatchObject([
       { id: 'decorate1', counter: 'decorated', target: 1 },
       { id: 'decorate5', counter: 'decorated', target: 5 },
     ])
-    expect(pack.endlessGoals.at(-1)).toMatchObject({ id: 'moreDecor', counter: 'decorated' })
     expect(pack.tips.find((t) => t.counter === 'decorated')).toBeDefined()
   })
 })
@@ -112,15 +111,34 @@ describe('decorating in the middle of a game', () => {
         const spot = spots[turn % spots.length]
         const partId = spot.parts[turn % spot.parts.length]
         sim.enqueue({ type: 'decorate', spotId: spot.id, partId, option: turn % 3 })
-        // Rooms are only moved when empty, so this is often refused.
+        // A room in use is moved later.
         if (spot.layouts.length > 1) sim.enqueue({ type: 'arrange', spotId: spot.id, layout: turn % 3 })
       }
-      for (const e of sim.step()) if (e.type === 'command' && e.ok && e.command.type === 'arrange') moved.add(e.command.spotId)
+      sim.step()
+      for (const s of spots) if (sim.snapshot().counters[`layout.${s.id}`]) moved.add(s.id)
       const broken = checkInvariants(sim.snapshot(), pack)
       if (broken.length > 0) expect(broken, `tick ${sim.snapshot().tick}`).toEqual([])
     }
     expect(moved.size).toBeGreaterThan(0)
   }, 30_000)
+})
+
+describe('a layout chosen for a room in use', () => {
+  it('comes about within minutes in a full hotel, for every room, one after another', () => {
+    const start = run({ p: pack, ticks: 30 * MINUTE, buy: samplePlan })
+    const sim = createSim(pack, 1, start)
+    const waits = rooms.map((room) => {
+      sim.enqueue({ type: 'arrange', spotId: room.id, layout: 1 })
+      let ticks = 0
+      while (sim.snapshot().counters[`layout.${room.id}`] !== 1 && ticks < 10 * MINUTE) {
+        for (const c of nextCommands(sim.snapshot(), pack, { shoppingList: [], works: true, paceTicks: 40 })) sim.enqueue(c)
+        sim.step()
+        ticks++
+      }
+      return ticks
+    })
+    expect(Math.max(...waits)).toBeLessThan(3 * MINUTE)
+  }, 60_000)
 })
 
 describe('bathrooms not yet bought', () => {

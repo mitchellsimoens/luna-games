@@ -60,7 +60,7 @@ describe('goals that never run out', () => {
   it('keep their places in the list: a save remembers the running one by its place, so new ones go at the end', () => {
     expect(pack.endlessGoals.map((g) => g.id)).toEqual([
       'moreHappy', 'moreClean', 'moreCheckIns', 'moreCoins', 'moreExplorers', 'moreMeals', 'moreRushes', 'moreTips',
-      'moreBaths', 'moreBanking', 'moreDecor',
+      'moreBaths', 'moreBanking',
     ])
   })
 

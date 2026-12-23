@@ -122,6 +122,16 @@ describe('endless goals', () => {
     expect([...seen].sort()).toEqual(['earn', 'serve', 'walk'])
   })
 
+  it('asks for no less when goals are added to the list later', () => {
+    const lap = { endlessLap: 3 }
+    const before = loadPack({ ...testPackInput(), ...lap, endlessGoals: THREE })
+    const after = loadPack({ ...testPackInput(), ...lap, endlessGoals: [...THREE, goal('more', 'moved')] })
+    const world = finished(before)
+    Object.assign(world.counters, { 'endless.round': 3, 'endless.goal': 1, 'endless.from': 0 })
+    expect(endlessNow(world, after)).toEqual(endlessNow(world, before))
+    expect(endlessNow(world, after)!.target).toBe(3)
+  })
+
   it('follows the seed', () => {
     const order = (seed: number) => {
       const pack = packWith()

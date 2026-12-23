@@ -118,6 +118,7 @@ export const harborHouseInput: PackInput = {
     { id: 'decorate5', label: 'Decorate 5 times', counter: 'decorated', target: 5, reward: 40 },
   ],
   endlessGoals,
+  endlessLap: 10,
   rush,
   tips: [
     { id: 'move', text: 'Drag anywhere to walk. On a keyboard, use the arrow keys.', counter: 'moved', until: 3 },

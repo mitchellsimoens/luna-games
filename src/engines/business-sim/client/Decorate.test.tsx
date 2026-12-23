@@ -57,11 +57,11 @@ describe('the Decorate button and sheet', () => {
   it('applies a swatch at once, and buys it only the first time', async () => {
     const { show, user } = await open()
     const sheet = await show()
-    await user.click(sheet.getByRole('button', { name: 'Sea, 30 credits' }))
+    await user.click(sheet.getByRole('button', { name: 'Sea, 30 credits, earns 10% more' }))
     expect(coins()).toContain('70')
-    expect(sheet.getByRole('button', { name: 'Sea, chosen' })).toHaveAttribute('aria-pressed', 'true')
+    expect(sheet.getByRole('button', { name: 'Sea, chosen, earns 10% more' })).toHaveAttribute('aria-pressed', 'true')
     await user.click(sheet.getByRole('button', { name: 'Sand' }))
-    await user.click(sheet.getByRole('button', { name: 'Sea' }))
+    await user.click(sheet.getByRole('button', { name: 'Sea, earns 10% more' }))
     expect(coins()).toContain('70')
     expect(sheet.getByRole('status')).toHaveTextContent('10% more credits from customers here')
   })
@@ -69,9 +69,9 @@ describe('the Decorate button and sheet', () => {
   it('says how much is missing for one that is too dear', async () => {
     const { show, user } = await open({}, 12)
     const sheet = await show()
-    await user.click(sheet.getByRole('button', { name: 'Sea, 30 credits' }))
+    await user.click(sheet.getByRole('button', { name: 'Sea, 30 credits, earns 10% more' }))
     expect(sheet.getByRole('status')).toHaveTextContent('18 more credits needed')
-    expect(sheet.getByRole('button', { name: 'Sea, 30 credits' })).toHaveAttribute('data-wiggle', 'odd')
+    expect(sheet.getByRole('button', { name: 'Sea, 30 credits, earns 10% more' })).toHaveAttribute('data-wiggle', 'odd')
     expect(coins()).toContain('12')
   })
 
@@ -90,7 +90,7 @@ describe('the Decorate button and sheet', () => {
     await user.keyboard('{ArrowRight}')
     expect(sheet.getByRole('tab', { name: 'Walls' })).toHaveFocus()
     expect(sheet.getByRole('tab', { name: 'Walls' })).toHaveAttribute('aria-selected', 'true')
-    sheet.getByRole('button', { name: 'Rose, 20 credits' }).focus()
+    sheet.getByRole('button', { name: 'Rose, 20 credits, earns 5% more' }).focus()
     await user.keyboard('{Enter}')
     expect(coins()).toContain('80')
     await user.keyboard('{Escape}')
@@ -117,6 +117,23 @@ describe('the Decorate button and sheet', () => {
     expect(sheet.getByRole('button', { name: 'Usual' })).toHaveAttribute('aria-pressed', 'true')
     await user.click(sheet.getByRole('button', { name: 'Swapped' }))
     expect(sheet.getByRole('button', { name: 'Swapped' })).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('promises to move the furniture later while somebody is using the place', async () => {
+    const world = structuredClone(createSim(pack, 1).snapshot())
+    world.facilities.find((f) => f.id === 'bay1')!.slots = ['blocked']
+    world.tasks.push({
+      id: 't9', key: 'slot:bay1:0', defId: 'reset', facilityId: 'bay1', slotIndex: 0, visitId: null, item: null, createdTick: 0,
+      ownerId: null, active: false, leaseUntil: 0, progress: 0, sourceId: null, intoId: null, retryTick: 0,
+    })
+    const { show, user } = await open({ store: memoryStore({ ...world, nextId: 20 }).store })
+    const sheet = await show()
+    await user.click(sheet.getByRole('tab', { name: 'Layout' }))
+    await user.click(sheet.getByRole('button', { name: 'Swapped' }))
+    expect(sheet.getByRole('button', { name: 'Swapped, soon' })).toHaveAttribute('aria-pressed', 'true')
+    expect(sheet.getByRole('status')).toHaveTextContent(/as soon as nobody is using this/)
+    await user.click(sheet.getByRole('button', { name: 'Usual' }))
+    expect(sheet.queryByText(/as soon as/)).toBeNull()
   })
 
   it('surprises with things already owned, spending nothing', async () => {

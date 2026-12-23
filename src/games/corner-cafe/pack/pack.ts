@@ -103,6 +103,7 @@ export const cornerCafeInput: PackInput = {
   decorating,
   goals,
   endlessGoals,
+  endlessLap: 11,
   rush,
   tips: [
     { id: 'order', text: 'Stand behind the counter to take an order.', counter: 'task.takeOrder', until: 1, facility: 'counter' },
