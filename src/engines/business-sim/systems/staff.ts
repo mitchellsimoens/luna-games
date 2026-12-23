@@ -3,6 +3,7 @@ import type { Actor, Task } from '../core/types'
 import { isCollect } from './cash'
 import { count, facility, facilityDef, findTask, player, taskDef, type Ctx } from './context'
 import { canReachFrom, steer, walk } from './movement'
+import { pairPull } from './partners'
 import { addTo, available, carried, carriedTotal, freeSpace, isEndless, pickupAllowance } from './stock'
 import { carryLimit, skillsOf } from './stats'
 import { blockedFor, claim, collect, complete, handNeeds, missingNeed, release, supplyFor, work, workSpot } from './tasks'
@@ -67,7 +68,8 @@ function chooseTask(ctx: Ctx, a: Actor): Task | null {
     if (def.handsOn || t.ownerId || t.retryTick > world.tick || !skills.includes(def.skill)) continue
     const distance = nav.fieldTo(world.zones, workSpot(pack, t))[tileIndex(grid, tileOf(a.pos))]
     if (distance < 0 || blockedFor(world, pack, t, a)) continue
-    const score = def.priority * 1000 + Math.min(world.tick - t.createdTick, 1200) - distance * 3
+    const score =
+      def.priority * 1000 + Math.min(world.tick - t.createdTick, 1200) - distance * 3 + pairPull(world, pack, t, distance)
     if (score > bestScore) {
       best = t
       bestScore = score

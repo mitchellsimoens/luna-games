@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { PackInput } from '../content/schema'
 import { loadPack } from '../content/validate'
-import { TICKS_PER_SECOND, type World } from '../core/types'
+import { TICKS_PER_SECOND, type Task, type World } from '../core/types'
 import { checkInvariants } from './invariants'
 import { partnerPackInput } from './partnerPack'
 import { nextCommands } from './policy'
@@ -217,6 +217,29 @@ describe('partners with helpers', () => {
     expect(total).toBeGreaterThan(8)
     for (const n of counts) expect(n * 3).toBeGreaterThanOrEqual(total)
     expect(together).toBeGreaterThan(0)
+  })
+
+  it('takes the job that frees a place before an older one that frees nothing yet', () => {
+    const k = kit({ ...partnerPackInput(), currency: { label: 'credits', icon: 'c', initial: 1000 } })
+    for (const upgradeId of ['helper', 'annex', 'bay2']) buy(k, upgradeId)
+    expect(place(k.world(), 'nook2').unlocked).toBe(true)
+    k.edit((w) => {
+      const job = (id: string, defId: string, createdTick: number): Task => ({
+        id: `t${w.nextId++}`, key: `slot:${id}:0`, defId, facilityId: id, slotIndex: 0, visitId: null, item: null,
+        createdTick, ownerId: null, active: false, leaseUntil: 0, progress: 0, sourceId: null, intoId: null, retryTick: 0,
+      })
+      w.tick = 1000
+      w.nextSpawnTick = 100_000
+      w.visits = []
+      w.queues.line = []
+      w.actors = w.actors.filter((a) => a.kind !== 'customer')
+      // The first place waits for both of its jobs. The second only for its partner's.
+      w.tasks = [job('bay1', 'reset', 800), job('nook1', 'tidy', 800), job('nook2', 'tidy', 1000)]
+      for (const f of w.facilities) if (['bay1', 'nook1', 'nook2'].includes(f.id)) f.slots[0] = 'blocked'
+    })
+    k.put(k.world().actors.find((a) => a.kind === 'worker')!.id, { x: 9, y: 4 })
+    k.run(1)
+    expect(k.world().tasks.filter((t) => t.ownerId).map((t) => t.facilityId)).toEqual(['nook2'])
   })
 
   it('restores a save from every in-between state', () => {

@@ -13,7 +13,11 @@ import { box } from './shapes'
 const DEPTH = 2
 const NOTHING: readonly string[] = []
 
+/** A closed place wears a lock. A partner does not: it comes with its place, and a lock would clutter it. */
+export const showsLock = (def: Pick<FacilityDef, 'partnerTask'>, unlocked: boolean): boolean => !unlocked && !def.partnerTask
+
 interface Spot {
+  def: FacilityDef
   model: PropModel
   lock: Sprite
   job: Sprite
@@ -69,7 +73,7 @@ export class FacilityLayer {
       ring.rotation.x = -Math.PI / 2
       ring.position.set(f.work.x + 0.5, 0.02, f.work.y + 0.5)
       this.group.add(model.object, lock, job, ring)
-      this.spots.set(f.id, { model, lock, job, ring, home: { section: sectionOf(pack, f), tile: f.at } })
+      this.spots.set(f.id, { def: f, model, lock, job, ring, home: { section: sectionOf(pack, f), tile: f.at } })
     }
     this.pointer = icons.sprite(icons.bubble('👇'), 0.9)
     this.group.add(this.pointer)
@@ -95,7 +99,7 @@ export class FacilityLayer {
       const { model, lock, job, ring } = spot
       const rise = this.raise(model.object, spot.home, growth)
       model.object.visible &&= state.unlocked
-      lock.visible = !state.unlocked && rise === 1
+      lock.visible = showsLock(spot.def, state.unlocked) && rise === 1
       model.update?.(state, served.get(state.id) ?? NOTHING)
       const open = world.tasks.filter((t) => t.facilityId === state.id && !t.active)
       // The most important job at this spot decides the sign.
