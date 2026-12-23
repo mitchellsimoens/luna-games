@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { loadPack, soak, TICKS_PER_SECOND, type Pack, type PackInput } from '../../src/engines/business-sim/headless'
-import { inOrder, ORDERS } from './orders'
+import { inOrder, ORDERS } from '../../scripts/orders'
 
 const THREE_MINUTES = 3 * 60 * TICKS_PER_SECOND
 

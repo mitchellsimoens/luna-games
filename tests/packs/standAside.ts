@@ -1,5 +1,4 @@
-import { distanceField, distanceSquared, tileCentre, tileIndex } from '../../src/engines/business-sim/core/grid'
-import { buildGrid, TILE, type Pack, type Tile, type World } from '../../src/engines/business-sim/headless'
+import { buildGrid, distanceField, distanceSquared, TILE, tileCentre, tileIndex, type Pack, type Tile, type World } from '../../src/engines/business-sim/headless'
 
 /** The same moment with the player standing on `tile`, doing nothing. They keep what they were carrying. */
 export function placePlayer(world: World, tile: Tile): World {

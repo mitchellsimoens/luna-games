@@ -7,7 +7,7 @@ import { parseArgs } from 'node:util'
 import { soak, TICKS_PER_SECOND } from '../src/engines/business-sim/headless'
 import * as cafe from '../src/games/corner-cafe/pack/pack'
 import * as hotel from '../src/games/harbor-house/pack/pack'
-import { inOrder, ORDERS, type Order } from '../tests/packs/orders'
+import { inOrder, ORDERS, type Order } from './orders'
 
 const GAMES = {
   'harbor-house': { load: hotel.loadHarborHouse, plan: hotel.samplePlan },

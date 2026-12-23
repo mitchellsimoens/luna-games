@@ -1,6 +1,7 @@
 /** Engine API with no browser, three.js or React. Safe for packs, scripts and tests. */
 export { loadPack, PackError } from './content/validate'
 export { buildGrid } from './content/packGrid'
+export { distanceField, distanceSquared, nextTile, sameTile, tileCentre, tileIndex } from './core/grid'
 export type * from './content/schema'
 export type * from './core/types'
 export { TICKS_PER_SECOND, TILE } from './core/types'

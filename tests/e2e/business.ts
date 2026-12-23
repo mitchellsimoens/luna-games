@@ -1,6 +1,5 @@
 import { expect, type Page } from '@playwright/test'
-import { distanceField, nextTile, sameTile } from '../../src/engines/business-sim/core/grid'
-import { buildGrid, soak, TILE, type Pack, type Tile, type World } from '../../src/engines/business-sim/headless'
+import { buildGrid, distanceField, nextTile, sameTile, soak, TILE, type Pack, type Tile, type World } from '../../src/engines/business-sim/headless'
 import { loadCornerCafe, samplePlan as cafePlan } from '../../src/games/corner-cafe/pack/pack'
 import { loadHarborHouse, samplePlan as hotelPlan } from '../../src/games/harbor-house/pack/pack'
 import { pickProfile, seedStorage } from './helpers'

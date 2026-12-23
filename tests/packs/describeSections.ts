@@ -1,7 +1,6 @@
 import { expect, it } from 'vitest'
 import { ownableSections } from '../../src/engines/business-sim/content/sectionChecks'
-import { distanceField } from '../../src/engines/business-sim/core/grid'
-import { buildGrid, type Pack } from '../../src/engines/business-sim/headless'
+import { buildGrid, distanceField, type Pack } from '../../src/engines/business-sim/headless'
 
 /** The pack checks settle each spot once, which is only right while this holds for the real maps too. */
 export function describeSections(pack: Pack): void {
