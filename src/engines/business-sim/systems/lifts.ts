@@ -5,13 +5,12 @@
 import { levelAt, liftLinks } from '../content/levels'
 import type { Pack } from '../content/schema'
 import { MAIN, mapSize } from '../content/sections'
+import { RIDE, RIDE_TICKS } from '../core/rides'
 import { sameTile, tileCentre, tileOf } from '../core/grid'
 import type { Actor, Command, RejectReason, Tile, World } from '../core/types'
 import { player, type Ctx } from './context'
 import { release } from './tasks'
 
-export const RIDE_TICKS = 30
-const RIDE = 'lift.'
 /** The level a worker is tied to, plus one: counters are never negative. */
 const HOME = 'level.'
 

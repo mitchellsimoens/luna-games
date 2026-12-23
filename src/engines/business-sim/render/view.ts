@@ -1,27 +1,30 @@
 import {
   AmbientLight,
   Color,
-  DirectionalLight,
   HemisphereLight,
   PCFShadowMap,
   Scene,
   WebGLRenderer,
   type Sprite,
 } from 'three'
+import { hasLevels, levelAt, levelOfSection } from '../content/levels'
 import type { Pack } from '../content/schema'
-import { mapSize, planTiles } from '../content/sections'
+import { planTiles } from '../content/sections'
+import { tileOf } from '../core/grid'
 import { tillOverdue } from '../core/money'
 import { TILE, type SimEvent, type Tile, type World } from '../core/types'
-import { ActorLayer } from './actors'
+import { ActorLayer, cameFrom } from './actors'
 import { FollowCamera, viewBounds, type Bounds } from './camera'
 import { FacilityLayer } from './facilities'
 import { Growth } from './growth'
 import { IconSet } from './icons'
 import type { SceneKit } from './kit'
+import { LiftLayer } from './lifts'
 import { MoneyLayer } from './money'
 import { disposeShapes } from './shapes'
 import { SignLayer } from './signs'
 import { buildStage } from './stage'
+import { buildSun } from './sun'
 
 export interface SceneView {
   /**
@@ -47,13 +50,14 @@ interface Float {
   age: number
 }
 
-/** Worked out again only when a section opens. */
-function boundsFor(pack: Pack): (open: readonly string[]) => Bounds {
+/** Worked out again only when a section opens or another level is looked at. */
+function boundsFor(pack: Pack): (open: readonly string[], level: number) => Bounds {
   let key: string | null = null
   let known: Bounds
-  return (open) => {
-    if (key !== open.join()) known = viewBounds(pack, open)
-    key = open.join()
+  return (open, level) => {
+    const wanted = `${level}|${open.join()}`
+    if (key !== wanted) known = viewBounds(pack, open, level)
+    key = wanted
     return known
   }
 }
@@ -73,22 +77,15 @@ export function createSceneView(canvas: HTMLCanvasElement, pack: Pack, kit: Scen
 
   const scene = new Scene()
   scene.background = new Color(kit.background)
-  const { width, height } = mapSize(pack)
-  const sun = new DirectionalLight('#fff3dc', 2.1)
-  sun.position.set(width / 2 - 6, 14, height / 2 + 5)
-  sun.target.position.set(width / 2, 0, height / 2)
-  sun.castShadow = true
-  sun.shadow.mapSize.set(1024, 1024)
-  sun.shadow.bias = -0.002
-  const reach = Math.max(width, height) * 0.75
-  Object.assign(sun.shadow.camera, { left: -reach, right: reach, top: reach, bottom: -reach, near: 1, far: 50 })
-  scene.add(sun, sun.target, new AmbientLight('#ffffff', 0.7), new HemisphereLight('#ffffff', '#d8c7b8', 1.1))
+  const sun = buildSun(pack)
+  scene.add(sun.light, sun.light.target, new AmbientLight('#ffffff', 0.7), new HemisphereLight('#ffffff', '#d8c7b8', 1.1))
 
   const icons = new IconSet()
   const stage = buildStage(pack, kit)
   scene.add(stage.object)
   const facilities = new FacilityLayer(scene, pack, kit, icons)
   const actors = new ActorLayer(scene, pack, kit, icons)
+  const lifts = new LiftLayer(scene, pack, kit)
   const floats: Float[] = []
   const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
 
@@ -108,16 +105,34 @@ export function createSceneView(canvas: HTMLCanvasElement, pack: Pack, kit: Scen
     eye.resize(w, h)
   }
 
+  const clearFloats = () => {
+    floats.forEach((f) => scene.remove(f.sprite))
+    floats.length = 0
+  }
+  /** The level the player is on: the only one drawn. */
+  let level = 0
+  let seen = false
+  const goTo = (now: World) => {
+    const at = levelAt(pack, tileOf(now.actors.find((a) => a.kind === 'player')!.pos))
+    if (seen && at === level) return
+    level = at
+    seen = true
+    eye.reset()
+    clearFloats()
+    if (hasLevels(pack)) sun.aim(viewBounds(pack, now.zones, level))
+  }
+
   /** Follows the player, but visits a section while it rises. The first steer ends the visit for good. */
   const look = (before: World, now: World, alpha: number, seconds: number) => {
-    const from = before.actors.find((a) => a.kind === 'player')!
     const to = now.actors.find((a) => a.kind === 'player')!
+    const from = cameFrom(before.actors.find((a) => a.kind === 'player'), to)
     if (to.steer.x !== 0 || to.steer.y !== 0) growth.lookAway()
-    const rising = growth.rising()
+    const next = growth.rising()
+    const rising = next && levelOfSection(pack, next) === level ? next : null
     const at = rising
       ? middleOf(pack, rising)
-      : { x: (from.pos.x + (to.pos.x - from.pos.x) * alpha) / TILE, y: (from.pos.y + (to.pos.y - from.pos.y) * alpha) / TILE }
-    eye.follow(at.x, at.y, bounds(now.zones), seconds)
+      : { x: (from.x + (to.pos.x - from.x) * alpha) / TILE, y: (from.y + (to.pos.y - from.y) * alpha) / TILE }
+    eye.follow(at.x, at.y, bounds(now.zones, level), seconds)
   }
 
   const moveFloats = (seconds: number) => {
@@ -133,14 +148,16 @@ export function createSceneView(canvas: HTMLCanvasElement, pack: Pack, kit: Scen
   return {
     draw(before, now, alpha, seconds, covered) {
       resize()
+      goTo(now)
       growth.update(now.zones, covered ? 0 : seconds)
-      stage.draw(now.zones, growth)
-      signs.draw(now.zones)
-      facilities.draw(now, seconds, growth)
-      actors.draw(before, now, alpha, seconds)
-      money.draw(now, seconds, actors.bodyOf)
+      stage.draw(now.zones, growth, level)
+      signs.draw(now.zones, level)
+      lifts.draw(now.zones, level)
+      facilities.draw(now, seconds, growth, level)
+      actors.draw(before, now, alpha, seconds, level)
+      money.draw(now, seconds, actors.bodyOf, level)
       const tip = now.tipsHidden ? undefined : pack.tips.find((t) => (now.counters[t.counter] ?? 0) < t.until)
-      facilities.point(tip?.facility ?? tillOverdue(now))
+      facilities.point(tip?.facility ?? tillOverdue(now), level)
       look(before, now, alpha, seconds)
       moveFloats(seconds)
       renderer.render(scene, eye.camera)
@@ -148,6 +165,7 @@ export function createSceneView(canvas: HTMLCanvasElement, pack: Pack, kit: Scen
     play(events) {
       for (const e of events) {
         if ((e.type !== 'paid' && e.type !== 'banked') || floats.length >= MAX_FLOATS) continue
+        if (levelAt(pack, tileOf(e.at)) !== level) continue
         const sprite = icons.sprite(icons.text(`+${e.amount}`, '#c77700'), 1.5)
         sprite.position.set(e.at.x / TILE, 1.7, e.at.y / TILE)
         scene.add(sprite)
@@ -156,8 +174,8 @@ export function createSceneView(canvas: HTMLCanvasElement, pack: Pack, kit: Scen
     },
     reset() {
       actors.clear()
-      floats.forEach((f) => scene.remove(f.sprite))
-      floats.length = 0
+      clearFloats()
+      seen = false
       eye.reset()
       growth.reset()
     },
@@ -167,9 +185,10 @@ export function createSceneView(canvas: HTMLCanvasElement, pack: Pack, kit: Scen
       facilities.dispose()
       money.dispose()
       signs.dispose()
+      lifts.dispose()
       stage.dispose()
       icons.dispose()
-      sun.dispose()
+      sun.light.dispose()
       disposeShapes()
       renderer.dispose()
     },

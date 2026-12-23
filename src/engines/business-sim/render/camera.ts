@@ -1,4 +1,5 @@
 import { OrthographicCamera, Vector3 } from 'three'
+import { levelAt, levelOfSection } from '../content/levels'
 import type { Pack } from '../content/schema'
 import { MAIN, planTiles } from '../content/sections'
 import { CAMERA_OFFSET, SQUEEZE } from './angle'
@@ -19,9 +20,12 @@ export interface Bounds {
 }
 
 /** The part of the map worth looking at: the open sections, and the signs beside them. */
-export function viewBounds(pack: Pack, open: readonly string[]): Bounds {
-  const tiles = planTiles(pack).filter((t) => t.sections.some((s) => s === MAIN || open.includes(s)))
-  const areas: Bounds[] = [...tiles.map((t) => ({ left: t.x, right: t.x + 1, top: t.y, bottom: t.y + 1 })), ...signsFor(pack, open)]
+export function viewBounds(pack: Pack, open: readonly string[], level = 0): Bounds {
+  const tiles = planTiles(pack).filter(
+    (t) => levelOfSection(pack, t.sections[0]) === level && t.sections.some((s) => s === MAIN || open.includes(s)),
+  )
+  const signs = signsFor(pack, open).filter((s) => levelAt(pack, s.door) === level)
+  const areas: Bounds[] = [...tiles.map((t) => ({ left: t.x, right: t.x + 1, top: t.y, bottom: t.y + 1 })), ...signs]
   return {
     left: Math.min(...areas.map((a) => a.left)),
     right: Math.max(...areas.map((a) => a.right)),

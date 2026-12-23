@@ -1,4 +1,5 @@
 import { Group, type Scene, type Sprite } from 'three'
+import { levelAt } from '../content/levels'
 import type { Pack } from '../content/schema'
 import { doorsInto, planTiles } from '../content/sections'
 import { sameTile } from '../core/grid'
@@ -23,6 +24,8 @@ export interface SectionSign {
   right: number
   top: number
   bottom: number
+  /** The door it stands by. */
+  door: Tile
 }
 
 /** The signs to show now: one for each closed section with a door to an open one. */
@@ -31,7 +34,7 @@ export function signsFor(pack: Pack, open: readonly string[]): SectionSign[] {
     const doors = doorsInto(pack, id, open)
     const upgrade = pack.upgrades.find((u) => u.effects.some((e) => e.kind === 'openZone' && e.zone === id))
     if (doors.length === 0 || !upgrade) return []
-    return [{ id, icon, label, price: `${pack.currency.icon} ${upgrade.costs[0]}`, ...spot(pack, id, doors) }]
+    return [{ id, icon, label, price: `${pack.currency.icon} ${upgrade.costs[0]}`, door: doors[0], ...spot(pack, id, doors) }]
   })
 }
 
@@ -63,12 +66,12 @@ export class SignLayer {
     scene.add(this.group)
   }
 
-  draw(open: readonly string[]): void {
-    const key = open.join()
+  draw(open: readonly string[], level = 0): void {
+    const key = `${level}:${open.join()}`
     if (key === this.shown) return
     this.shown = key
     this.group.clear()
-    for (const sign of signsFor(this.pack, open)) {
+    for (const sign of signsFor(this.pack, open).filter((s) => levelAt(this.pack, s.door) === level)) {
       const sprite = this.sprites.get(sign.id) ?? this.icons.board(sign.icon, sign.label, sign.price)
       this.sprites.set(sign.id, sprite)
       sprite.position.set((sign.left + sign.right) / 2, 0, sign.bottom)

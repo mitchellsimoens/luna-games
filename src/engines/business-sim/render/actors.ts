@@ -1,7 +1,10 @@
 import { Group, Mesh, MeshBasicMaterial, PlaneGeometry, type Scene, type Sprite } from 'three'
+import { levelAt } from '../content/levels'
 import type { Pack } from '../content/schema'
+import { tileOf } from '../core/grid'
+import { insideLift } from '../core/rides'
 import { isScored } from '../core/scored'
-import { TILE, type Actor, type Task, type Visit, type World } from '../core/types'
+import { TILE, type Actor, type Point, type Task, type Visit, type World } from '../core/types'
 import type { IconSet } from './icons'
 import type { SceneKit, VehicleLook } from './kit'
 import { buildPerson, type Person, type Pose } from './person'
@@ -39,14 +42,16 @@ export class ActorLayer {
     this.icons = icons
   }
 
-  draw(before: World, now: World, alpha: number, seconds: number): void {
+  draw(before: World, now: World, alpha: number, seconds: number, level = 0): void {
     const earlier = new Map(before.actors.map((a) => [a.id, a]))
     const visits = new Map(now.visits.map((v) => [v.actorId, v]))
     const alive = new Set<string>()
     for (const a of now.actors) {
       alive.add(a.id)
       const f = this.figures.get(a.id) ?? this.add(a, visits.get(a.id))
-      const from = earlier.get(a.id)?.pos ?? a.pos
+      f.person.object.visible = levelAt(this.pack, tileOf(a.pos)) === level && !insideLift(now, a.id)
+      if (!f.person.object.visible) continue
+      const from = cameFrom(earlier.get(a.id), a)
       const x = (from.x + (a.pos.x - from.x) * alpha) / TILE
       const z = (from.y + (a.pos.y - from.y) * alpha) / TILE
       const moving = from.x !== a.pos.x || from.y !== a.pos.y
@@ -179,6 +184,13 @@ export class ActorLayer {
     f.mood.visible = icon !== null
     if (icon) f.mood.material = this.icons.bubble(icon)
   }
+}
+
+/** A rider appears at the other stop: blending there would fly them across the building. */
+export function cameFrom(before: Actor | undefined, now: Actor): Point {
+  if (!before) return now.pos
+  const jumped = Math.abs(before.pos.x - now.pos.x) > TILE || Math.abs(before.pos.y - now.pos.y) > TILE
+  return jumped ? now.pos : before.pos
 }
 
 const heading = (a: Actor): number => Math.atan2(a.facing.x, a.facing.y)

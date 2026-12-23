@@ -10,6 +10,7 @@ import {
   Quaternion,
   Vector3,
 } from 'three'
+import { levelOfSection } from '../content/levels'
 import type { Pack } from '../content/schema'
 import { closedDoors, isSurface, MAIN, mapSize, openDoors, planTiles, type PlanTile } from '../content/sections'
 import { sameTile } from '../core/grid'
@@ -37,8 +38,8 @@ interface Box {
 
 export interface Stage {
   object: Group
-  /** Closed sections are plain ground; new ones rise out of it. */
-  draw(open: readonly string[], growth: Growth): void
+  /** Closed sections are plain ground; new ones rise out of it. Only one level is drawn. */
+  draw(open: readonly string[], growth: Growth, level?: number): void
   dispose(): void
 }
 
@@ -105,8 +106,8 @@ function write(mesh: InstancedMesh, boxes: readonly Box[]): void {
 }
 
 /** Works out every box of the building as it looks now. */
-function layOut(pack: Pack, open: readonly string[], growth: Growth, c: Palette): { floors: Box[]; walls: Box[] } {
-  const tiles = planTiles(pack)
+function layOut(pack: Pack, open: readonly string[], growth: Growth, c: Palette, level: number): { floors: Box[]; walls: Box[] } {
+  const tiles = planTiles(pack).filter((t) => levelOfSection(pack, t.sections[0]) === level)
   const passages = openDoors(pack, open)
   const shut = closedDoors(pack, open)
   const has = (list: readonly Tile[], t: Tile) => list.some((d) => sameTile(d, t))
@@ -171,11 +172,11 @@ export function buildStage(pack: Pack, kit: SceneKit): Stage {
   let shown: string | null = null
   return {
     object,
-    draw(open, growth) {
-      const key = open.map((s) => `${s}:${growth.progress(s)}`).join()
+    draw(open, growth, level = 0) {
+      const key = `${level}|${open.map((s) => `${s}:${growth.progress(s)}`).join()}`
       if (key === shown) return
       shown = key
-      const { floors, walls } = layOut(pack, open, growth, colors)
+      const { floors, walls } = layOut(pack, open, growth, colors, level)
       write(floor, floors)
       write(wall, walls)
     },
