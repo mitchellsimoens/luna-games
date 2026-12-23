@@ -97,7 +97,7 @@ A visit stores its stage as a number. New stages therefore go at the **end** of 
 
 ## How to add a section
 
-1. In the game's `pack/map.ts`, add to `map.sections`: `id`, `label`, `icon`, `at` (the tile of its top-left corner on the whole map) and `rows`. `#` is wall, `.` and `:` are floor in two colours, `~` is road, and a space is not part of the section. A pack may have 8 sections.
+1. In the game's `pack/map.ts`, add to `map.sections`: `id`, `label`, `icon`, `at` (the tile of its top-left corner on the whole map) and `rows`. `#` is wall, `.` and `:` are floor in two colours, `~` is road, and a space is not part of the section. A pack may have any number of sections, as long as a player could own no more than 512 combinations of them, so make later ones require earlier ones.
 2. Choose `at` so that its edge wall lies on its neighbour's. Only wall may overlap wall. Stay to the right of or below the main plan.
 3. Give both sides a door on the same tiles, one or two side by side, in the wall and with floor directly behind. The main plan's doors are in `map.doors`. A door that meets nothing is allowed and stays a wall.
 4. Inside `map.sections`, positions count from the section's own corner. Everything outside it (facilities, queues, hire spots, start and end of a lane) uses the whole map.
@@ -108,6 +108,16 @@ A visit stores its stage as a number. New stages therefore go at the **end** of 
 9. Check the pace: `npm run sim -- <game> --seeds 20 --minutes 30`, also with `--order sectionsFirst`. Then check a player who buys only what the section needs, with `describeEarlySection` from `tests/packs/describeShop.ts`: make it require whatever helpers that takes.
 
 Then the section is drawn, signposted, sold under "Build", saved and included in the soak without further code.
+
+## How to add a level
+
+1. Give the section `level: 1` or higher, and coordinates that neither share nor touch a tile of another level. It needs no doors.
+2. Name every level in `map.levels`, the ground (0) included.
+3. Add a lift to `map.lifts` with one stop per level: the level, a free floor tile (whole-map coordinates) and its section.
+4. Sell it like any section. A `hire` effect may name a `level`, and that worker then only takes jobs there.
+5. `props.lift` in the scene kit changes how the stops look.
+
+A ride is kept in the counter `lift.<actorId>` and a tied worker in `level.<actorId>`, because the save format is frozen. Somebody riding has `step` set to the stop they are going to. On a keyboard the player rides with the level's number or Page Up and Page Down; the arrow keys only steer.
 
 ## How to add an optional stop
 
