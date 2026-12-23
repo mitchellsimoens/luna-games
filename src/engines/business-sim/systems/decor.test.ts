@@ -9,6 +9,7 @@ import { createSim, parseWorld } from './sim'
 import { cashPackInput } from './testCashPack'
 import { decorPackInput } from './testDecorPack'
 import { hire, kit, play, type Kit } from './testKit'
+import { partnerPackInput } from './partnerPack'
 import { testPackInput } from './testPack'
 
 const pack = loadPack(decorPackInput())
@@ -98,6 +99,32 @@ describe('decorating', () => {
     expect(pile).toBe(26)
   })
 
+  it('puts the rush tip on the price with its bonus', () => {
+    const rush = { label: 'Busy', icon: '!', everyTicks: 20, warnTicks: 10, lastTicks: 100_000, arrivals: 10, tipPercent: 50 }
+    const busy = loadPack({ ...decorPackInput(), rush })
+    const world = createSim(busy, 1).snapshot()
+    const styled = { ...world, counters: { 'style.nook.floor': 2, 'style.nook.walls': 1, 'style.nook.bay': 1 } }
+    let first = 0
+    play(busy, { ticks: 2000, from: styled, onTick: (w) => void (first ||= w.counters.earned ?? 0) })
+    // 24, a quarter more for the look, and then half again for the rush.
+    expect(first).toBe(45)
+  })
+
+  it('counts for goals', () => {
+    const base = decorPackInput()
+    const k = kit({ ...base, goals: [...base.goals!, { id: 'pretty', label: 'Decorate', counter: 'decorated', target: 1 }] })
+    decorate(k, 'nook', 'floor', 1)
+    expect(k.world().goalsDone).toContain('pretty')
+  })
+
+  it('takes a save from before the pack had any decorating', () => {
+    const old = createSim(loadPack(testPackInput()), 1)
+    old.step(600)
+    const loaded = parseWorld(JSON.parse(JSON.stringify(old.snapshot())), pack)
+    expect(loaded).toEqual(old.snapshot())
+    expect(play(pack, { ticks: 600, from: loaded }).counters.moved).toBeGreaterThan(0)
+  })
+
   it('counts a saved number that no longer exists as the first', () => {
     const world = createSim(pack, 1).snapshot()
     const odd = { ...world, counters: { 'style.nook.floor': 40, 'layout.nook': 9 } }
@@ -154,10 +181,10 @@ describe('arranging', () => {
   it('is refused while the place or a job there is in use', () => {
     const k = free()
     k.edit((w) => void (w.facilities.find((f) => f.id === 'bay1')!.slots = ['blocked']))
-    k.edit((w) => w.tasks.push({
+    k.edit((w) => void w.tasks.push({
       id: 't9', key: 'slot:bay1:0', defId: 'reset', facilityId: 'bay1', slotIndex: 0, visitId: null, item: null, createdTick: 0,
       ownerId: null, active: false, leaseUntil: 0, progress: 0, sourceId: null, intoId: null, retryTick: 0,
-    }) as unknown as void)
+    }))
     k.edit((w) => void (w.nextId = 20))
     expect(arrange(k, 1)).toBe('busy')
     expect(canArrange(k.world(), pack.decorating!.spots[0])).toBe(false)
@@ -184,6 +211,47 @@ describe('arranging', () => {
     const world = createSim(pack, 1).snapshot()
     const stuck = { ...world, actors: [{ ...world.actors[0], pos: tileCentre({ x: 6, y: 1 }) }], counters: { 'layout.nook': 1 } }
     expect(at(parseWorld(stuck, pack), { x: 6, y: 1 })).toBe(false)
+  })
+})
+
+describe('a spot with a partner', () => {
+  const input = decorPackInput(partnerPackInput())
+  const [nook, den] = input.decorating!.spots
+  const at = (x: number, y: number, slot: [number, number]) => ({ at: { x, y }, work: { x, y: y + 1 }, slots: [{ x: slot[0], y: slot[1] }] })
+  const paired = {
+    ...input,
+    decorating: {
+      ...input.decorating!,
+      spots: [
+        {
+          ...nook, area: { x: 4, y: 1, w: 4, h: 3 }, facilities: ['bay1', 'nook1'],
+          layouts: [{ id: 'usual', label: 'Usual' }, { id: 'swap', label: 'Swapped', facilities: { bay1: at(7, 1, [6, 1]), nook1: at(5, 1, [5, 3]) } }],
+        },
+        { ...den, facilities: ['bay2', 'nook2'], area: { x: 10, y: 3, w: 2, h: 3 }, layouts: [] },
+      ],
+    },
+  }
+
+  it('keeps both working after they move', () => {
+    const k = kit(paired)
+    expect(arrange(k, 1)).toBeNull()
+    const world = play(loadPack(paired), { ticks: 3000, from: k.world(), shoppingList: [] })
+    expect(world.counters['task.tidy']).toBeGreaterThan(0)
+    expect(world.counters['visits.done']).toBeGreaterThan(1)
+  })
+
+  it('will not move while the partner needs tidying', () => {
+    const k = kit(paired)
+    k.edit((w) => {
+      w.nextSpawnTick = 1_000_000
+      w.facilities.find((f) => f.id === 'nook1')!.slots = ['blocked']
+      w.tasks.push({
+        id: 't9', key: 'slot:nook1:0', defId: 'tidy', facilityId: 'nook1', slotIndex: 0, visitId: null, item: null, createdTick: 0,
+        ownerId: null, active: false, leaseUntil: 0, progress: 0, sourceId: null, intoId: null, retryTick: 0,
+      })
+      w.nextId = 20
+    })
+    expect(arrange(k, 1)).toBe('busy')
   })
 })
 

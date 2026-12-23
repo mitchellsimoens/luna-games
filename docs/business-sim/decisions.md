@@ -121,6 +121,14 @@ Something a customer may do before going home, such as a meal.
 
 Example: `pack/meals.ts` in Harbor House.
 
+## How to add decorating
+
+1. Add `decorating` to the pack: `spots` (an area on the floor, its facilities and part ids) and `parts` (`floor`, `walls` or `prop`, each with options). The first option is today's look and is free. Option and layout lists only grow at the end, because a save keeps the number.
+2. A `layouts` entry moves facilities inside the area; the first moves nothing. A spot with layouts must be a dead end: everything else has to be reachable with its whole area filled.
+3. A prop builder takes a second argument, `{ colors, option }`, when the player has chosen something. One that ignores it still works.
+
+Choices are saved in counters only: `style.<spot>.<part>`, `owned.<part>.<option>`, `layout.<spot>`. Goals can count `decorated`.
+
 ## How to add a lane
 
 For customers who drive.

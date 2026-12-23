@@ -63,7 +63,7 @@ describe('the Decorate button and sheet', () => {
     await user.click(sheet.getByRole('button', { name: 'Sand' }))
     await user.click(sheet.getByRole('button', { name: 'Sea' }))
     expect(coins()).toContain('70')
-    expect(sheet.getByRole('status')).toHaveTextContent('customers pay 10% more here')
+    expect(sheet.getByRole('status')).toHaveTextContent('10% more credits from customers here')
   })
 
   it('says how much is missing for one that is too dear', async () => {

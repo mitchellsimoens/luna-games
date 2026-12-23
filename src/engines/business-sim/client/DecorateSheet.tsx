@@ -60,7 +60,7 @@ export function DecorateSheet({ world, pack, spotId, onSpot, send }: SheetProps)
       </div>
       <Tabs id={id} tabs={tabs} shown={shown} labelOf={labelOf} onPick={pickTab} />
       <p className="biz-decor-note" role="status" data-kind={refusal ? 'no' : 'bonus'}>
-        {refusal?.text ?? (percent > 0 ? `⭐ Lovely! ${pack.words.customers} pay ${percent}% more here` : 'Fancy things earn a little more ⭐')}
+        {refusal?.text ?? (percent > 0 ? `⭐ Lovely! ${percent}% more ${pack.currency.label} from ${pack.words.customers} here` : 'Fancy things earn a little more ⭐')}
       </p>
       <div role="tabpanel" id={`${id}-panel`} aria-labelledby={`${id}-${shown}`} className="biz-swatches">
         {shown === LAYOUT ? (
