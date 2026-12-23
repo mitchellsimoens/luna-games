@@ -192,6 +192,8 @@ Then the section is drawn, signposted, sold under "Build", saved and included in
 4. Sell it like any section. A `hire` effect may name a `level`, and that worker then only takes jobs there.
 5. `props.lift` in the scene kit changes how the stops look.
 
+A long chain of upgrades marks each one `quiet`, so the shop lists only the next. Harbor House builds Floor 2 to 10 in `pack/floors.ts` from the shapes in `pack/floorShapes.ts`.
+
 A ride is kept in the counter `lift.<actorId>` and a tied worker in `level.<actorId>`, because the save format is frozen. Somebody riding has `step` set to the stop they are going to. On a keyboard the player rides with the level's number or Page Up and Page Down; the arrow keys only steer.
 
 ## How to add an optional stop

@@ -197,6 +197,8 @@ const upgradeSchema = z.strictObject({
   effects: z.array(effectSchema).min(1),
   /** Starting styles to pick from, for the decorating spots of the section it opens. */
   sets: z.array(styleSetSchema).default([]),
+  /** Listed in the shop only while it can be bought next: not before the upgrades it needs, nor once owned. */
+  quiet: z.boolean().default(false),
 })
 
 /** Now and then many more customers come, and they tip. */

@@ -54,12 +54,16 @@ interface UpgradesProps extends PanelBodyProps {
   onBuy(id: string, level: number, choice?: { plan?: number; set?: number }): void
 }
 
+/** A quiet upgrade waits out of sight until it is next, so that a long chain is one row. */
+const listed = ({ upgrade, problem, missingUpgrades }: Quote): boolean =>
+  !upgrade.quiet || (problem !== 'alreadyBought' && missingUpgrades.length === 0)
+
 export function UpgradesPanel({ world, pack, onBuy }: UpgradesProps) {
   const id = useId()
   /** The upgrade whose shape and style are being picked, and the one to return to afterwards. */
   const [picking, setPicking] = useState<string | null>(null)
   const [last, setLast] = useState<string | null>(null)
-  const quotes = pack.upgrades.map((u) => quote(world, pack, u.id)!)
+  const quotes = pack.upgrades.map((u) => quote(world, pack, u.id)!).filter(listed)
   const order = { null: 0, tooExpensive: 0, locked: 1, alreadyBought: 2 }
   quotes.sort((a, b) => order[a.problem ?? 'null'] - order[b.problem ?? 'null'])
   const build = quotes.filter((q) => upgradeGroup(pack, q.upgrade) === 'build')
