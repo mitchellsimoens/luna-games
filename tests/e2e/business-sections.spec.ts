@@ -67,12 +67,18 @@ test('a hotel guest is served a meal in the restaurant', async ({ page }, testIn
   await goWhenReady(page, `Go: Bring ${dish} (${table})`, 30_000)
   await lookUntil(page, hotel, 'the guest is eating', (w) => isEating(w, visitId), 30_000)
   await page.screenshot({ path: testInfo.outputPath('meal.png') })
-  const paid = await savedUntil(page, hotel, 'the meal is paid for', (w) => paidBy(w, visitId, 'Meal').length > 0, 40_000)
-  expect(paidBy(paid, visitId, 'Meal')).toHaveLength(1)
+  // The money stays on the table until she takes it, and is hers to spend once it is in the register.
+  const held = (w: World) => (w.counters.purse ?? 0) + Object.entries(w.counters).reduce((n, [key, k]) => n + (key.startsWith('pile.') ? k : 0), 0)
+  const eating = await readSave(page, saveKey(hotel))
+  const paid = await savedUntil(page, hotel, 'the money for the meal is left', (w) => !isEating(w, visitId) && held(w) > held(eating), 40_000)
   expect(count(paid, 'visits.leftEarly')).toBe(count(world, 'visits.leftEarly'))
   // The player is still at the table, so they clear it without being told.
   await savedUntil(page, hotel, 'the table is cleared', (w) => count(w, 'task.clearTable') > count(world, 'task.clearTable'), 20_000)
   await savedUntil(page, hotel, 'the guest has gone home', (w) => !w.visits.some((v) => v.id === visitId), 40_000)
+  const full = await savedUntil(page, hotel, 'the money is picked up', (w) => (w.counters.purse ?? 0) > 0, 20_000)
+  await walkTo(page, hotel, hotel.pack.facilities.find((f) => f.id === 'register')!.work)
+  const banked = await savedUntil(page, hotel, 'the purse is emptied into the register', (w) => !w.counters.purse, 20_000)
+  expect(banked.wallet).toBeGreaterThanOrEqual(full.wallet + full.counters.purse)
 })
 
 test('the drive-thru is bought, and a car is served at the window and drives off', async ({ page }, testInfo) => {

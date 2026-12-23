@@ -54,4 +54,17 @@ describe('the garden wing', () => {
   })
 })
 
+describe('the bathroom corners', () => {
+  it('take only their own floor, two tiles in each room, and nothing else that could be walked on', () => {
+    const open = ['wing', 'east', 'restaurant']
+    const before = buildGrid(asRecorded(), open)
+    const now = buildGrid(loadHarborHouse(), open)
+    const taken = before.walkable.flatMap((w, i) => (w && !now.walkable[i] ? [`${i % before.width},${Math.floor(i / before.width)}`] : []))
+    const baths = loadHarborHouse().facilities.filter((f) => f.partnerTask)
+    const theirs = baths.flatMap(({ at }) => [`${at.x},${at.y}`, `${at.x},${at.y + 1}`])
+    expect(baths).toHaveLength(8)
+    expect(taken.sort()).toEqual(theirs.sort())
+  })
+})
+
 describe('the hotel map', () => describeSections(loadHarborHouse()))

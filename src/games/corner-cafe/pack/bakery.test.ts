@@ -198,6 +198,11 @@ describe('the goals', () => {
     sim.step()
     expect(goalNow(sim.snapshot(), pack)!.label).toMatch(/bakery/i)
   })
+  it('keeps the endless goals in their places: a save remembers the running one by its place, so new ones go at the end', () => {
+    expect(pack.endlessGoals.map((g) => g.id)).toEqual([
+      'boxes', 'icing', 'muffinBoxes', 'donutBoxes', 'smiles', 'clearing', 'cars', 'coins', 'pouring', 'fizz', 'rushing',
+    ])
+  })
   it('never runs out: at least 8 kinds, cars only with the drive-thru', () => {
     expect(pack.endlessGoals.length).toBeGreaterThanOrEqual(8)
     expect(pack.endlessGoals.find((g) => g.counter === 'visits.done.driver')!.needs).toEqual(['driveThru'])
