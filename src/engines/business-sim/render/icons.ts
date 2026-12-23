@@ -6,9 +6,27 @@ export const SIGN_WIDTH = 2.6
 export const SIGN_HEIGHT = 2
 const BOARD = { width: SIGN_WIDTH * SIZE, height: SIGN_HEIGHT * SIZE, bottom: 206, text: 284 }
 
+const FONT = 'Fredoka'
+const WEIGHTS = [600, 700]
+
+/** Runs `then` when the font for words has arrived. Not at all if it is there already, or never comes. */
+function onceFontArrives(then: () => void): void {
+  const fonts = document.fonts as FontFaceSet | undefined
+  const waiting = WEIGHTS.map((w) => `${w} 50px ${FONT}`).filter((font) => fonts && !fonts.check(font))
+  if (!fonts || waiting.length === 0) return
+  // Without the font the words stay in the browser's own, which can be read just as well.
+  Promise.all(waiting.map((font) => fonts.load(font))).then(then, () => {})
+}
+
 /** Draws icons and short words onto textures, one per distinct label. */
 export class IconSet {
   private readonly materials = new Map<string, SpriteMaterial>()
+  /** Draws every texture made so far again, each on its own canvas. */
+  private readonly redraws = new Map<string, () => void>()
+
+  constructor() {
+    onceFontArrives(() => this.redraws.forEach((redraw) => redraw()))
+  }
 
   /** An icon in a round white bubble. */
   bubble(icon: string): SpriteMaterial {
@@ -30,7 +48,7 @@ export class IconSet {
   /** Outlined text with no background, for amounts that float up. */
   text(label: string, color: string): SpriteMaterial {
     return this.get(`t:${color}:${label}`, (c) => {
-      c.font = '700 52px Fredoka, sans-serif'
+      c.font = `700 52px ${FONT}, sans-serif`
       c.lineWidth = 12
       c.lineJoin = 'round'
       c.strokeStyle = '#ffffff'
@@ -63,6 +81,7 @@ export class IconSet {
       m.dispose()
     }
     this.materials.clear()
+    this.redraws.clear()
   }
 
   private get(key: string, draw: (c: CanvasRenderingContext2D) => void, width = SIZE, height = SIZE): SpriteMaterial {
@@ -81,6 +100,12 @@ export class IconSet {
     map.colorSpace = SRGBColorSpace
     // Always readable, even behind a wall.
     const material = new SpriteMaterial({ map, depthTest: false, transparent: true })
+    this.redraws.set(key, () => {
+      if (!c) return
+      c.clearRect(0, 0, width, height)
+      draw(c)
+      map.needsUpdate = true
+    })
     this.materials.set(key, material)
     return material
   }
@@ -97,12 +122,12 @@ function drawBoard(c: CanvasRenderingContext2D, icon: string, name: string, pric
   c.fillStyle = '#fffaf0'
   roundBox(c, 17, 17, width - 34, bottom - 30, 21)
   c.fillStyle = '#2b2430'
-  c.font = '600 50px Fredoka, sans-serif'
+  c.font = `600 50px ${FONT}, sans-serif`
   const lines = c.measureText(name).width > BOARD.text ? inTwo(name) : [name]
   const [size, first, gap, last] = lines.length > 1 ? [42, 48, 42, 148] : [50, 66, 0, 138]
-  c.font = `600 ${size}px Fredoka, sans-serif`
+  c.font = `600 ${size}px ${FONT}, sans-serif`
   lines.forEach((line, i) => c.fillText(line, width / 2, first + i * gap, BOARD.text))
-  c.font = '600 52px Fredoka, sans-serif'
+  c.font = `600 52px ${FONT}, sans-serif`
   c.fillText(`${icon} ${price}`, width / 2, last, BOARD.text)
 }
 
