@@ -63,8 +63,9 @@ export const driver: Archetype = {
   id: 'driver', label: 'Driver', weight: 1, looks: [0, 1, 2, 3, 4, 5], patienceTicks: 60 * SECOND,
   section: 'driveThru',
   lane: { start: { x: 25, y: 12 }, end: { x: 25, y: 0 } },
-  // Signs and a bigger café bring more cars too. One at the window, three in line, one driving off.
-  arrivals: { everyTicks: 90 * SECOND, max: 5 },
+  // A bigger café brings a few more cars, not many: they would keep everybody from the people inside.
+  // One at the window, three in line, one driving off.
+  arrivals: { everyTicks: 90 * SECOND, max: 5, share: 5 },
   stages: [
     { id: 'line', kind: 'queue', queue: 'cars', patient: true },
     { id: 'window', kind: 'reserve', tag: 'window' },

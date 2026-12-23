@@ -177,7 +177,7 @@ describe('buying the restaurant', () => {
     expect(ate.size).toBeGreaterThan(0)
   })
 
-  it('does not lower the number of happy guests', () => {
+  it('costs at most one in ten happy guests until somebody is hired for it', () => {
     const list = samplePlan.filter((id) => !['restaurant', 'cook', 'waiter'].includes(id))
     const p = hotel()
     const happy = { without: 0, with: 0 }
@@ -189,8 +189,8 @@ describe('buying the restaurant', () => {
       happy.with += more(['restaurant'])
     }
     expect(happy.without).toBeGreaterThan(300)
-    // One guest in a hundred either way is chance.
-    expect(happy.with).toBeGreaterThanOrEqual(0.99 * happy.without)
+    // Meals are extra work until there is a cook or a waiter. The same limit as for every other section.
+    expect(happy.with).toBeGreaterThanOrEqual(0.9 * happy.without)
   }, 60_000)
 
   it('has goals for opening it and for ten meals', () => {

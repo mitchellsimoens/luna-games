@@ -194,6 +194,9 @@ const rushSchema = z.strictObject({
   lastTicks: positive,
   /** Percent more arrivals, added to the other arrival bonuses. */
   arrivals: positive,
+  /** The first rush brings only this much, and each one after it `grow` more, up to `arrivals`. */
+  first: positive.optional(),
+  grow: whole.default(0),
   tipPercent: positive,
   /** Coins paid at the end of a rush in which nobody gave up. */
   cleanReward: whole.default(0),
@@ -244,7 +247,14 @@ export const packSchema = z.strictObject({
         /** Comes only while a rush is on, from the shared clock. */
         rushOnly: z.boolean().default(false),
         /** Comes on a clock of its own, outside `arrivals.maxCustomers`. */
-        arrivals: z.strictObject({ everyTicks: positive, max: positive }).optional(),
+        arrivals: z
+          .strictObject({
+            everyTicks: positive,
+            max: positive,
+            /** How much of the bonuses on arrivals counts for them, in percent. */
+            share: whole.max(100).default(100),
+          })
+          .optional(),
         stages: z.array(stageSchema).min(1),
       }),
     )

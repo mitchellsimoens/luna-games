@@ -15,6 +15,9 @@ export interface RushNow {
 
 const AT = 'rush.at'
 const LOST_BEFORE = 'rush.lostBefore'
+const JUDGE_AT = 'rush.judgeAt'
+/** The crowd is still in line when a rush ends, so whether anybody gave up is only known a minute later. */
+const CROWD_LEAVES_TICKS = 1200
 /** A rush is felt straight away: the next customer comes at most this long after it starts. */
 const FIRST_CUSTOMER_TICKS = 20
 
@@ -30,21 +33,35 @@ export function rushNow(world: World, pack: Pack): RushNow {
 }
 
 /** Percent more arrivals than usual. */
-export const rushArrivals = (world: World, pack: Pack): number =>
-  rushNow(world, pack).phase === 'on' ? pack.rush!.arrivals : 0
+export function rushArrivals(world: World, pack: Pack): number {
+  if (rushNow(world, pack).phase !== 'on') return 0
+  const { arrivals, first = arrivals, grow } = pack.rush!
+  return Math.min(arrivals, first + grow * (world.counters.rushes ?? 0))
+}
 
 /** What comes on top of a payment, rounded up so it is never nothing while on. */
 export const tipFor = (world: World, pack: Pack, amount: number): number =>
   rushNow(world, pack).phase === 'on' ? Math.ceil((amount * pack.rush!.tipPercent) / 100) : 0
 
-const tell = (ctx: Ctx, phase: Extract<SimEvent, { type: 'rush' }>['phase'], clean = false): void =>
-  void ctx.events.push({ type: 'rush', phase, clean })
+const tell = (ctx: Ctx, phase: Extract<SimEvent, { type: 'rush' }>['phase']): void =>
+  void ctx.events.push({ type: 'rush', phase })
 
 function reward({ world, pack }: Ctx): void {
   const amount = pack.rush!.cleanReward
   // The count of rushes is already up, so each one has an entry of its own.
   if (amount > 0 && post(world, `rush:${world.counters.rushes}:clean`, amount, 'Everybody was happy'))
     count(world, 'earned', amount)
+}
+
+/** Pays for the last rush if nobody gave up, from its start until its crowd had gone. */
+function judge(ctx: Ctx): void {
+  const { counters, tick } = ctx.world
+  if (counters[JUDGE_AT] === undefined || tick < counters[JUDGE_AT]) return
+  delete counters[JUDGE_AT]
+  if ((counters['visits.lost'] ?? 0) !== (counters[LOST_BEFORE] ?? 0)) return
+  count(ctx.world, 'rushes.clean')
+  reward(ctx)
+  tell(ctx, 'clean')
 }
 
 export function updateRush(ctx: Ctx): void {
@@ -57,20 +74,17 @@ export function updateRush(ctx: Ctx): void {
     if (ready) world.counters[AT] = world.tick + rush.everyTicks
     return
   }
-  const lost = world.counters['visits.lost'] ?? 0
+  judge(ctx)
   if (world.tick === at - rush.warnTicks) tell(ctx, 'soon')
   else if (world.tick === at) {
-    world.counters[LOST_BEFORE] = lost
+    world.counters[LOST_BEFORE] = world.counters['visits.lost'] ?? 0
     world.nextSpawnTick = Math.min(world.nextSpawnTick, world.tick + FIRST_CUSTOMER_TICKS)
     tell(ctx, 'on')
   } else if (world.tick >= at + rush.lastTicks) {
-    const clean = lost === (world.counters[LOST_BEFORE] ?? lost)
     count(world, 'rushes')
-    if (clean) {
-      count(world, 'rushes.clean')
-      reward(ctx)
-    }
+    // Always before the next one starts.
+    world.counters[JUDGE_AT] = world.tick + Math.min(CROWD_LEAVES_TICKS, rush.everyTicks - 1)
     world.counters[AT] = world.tick + rush.everyTicks
-    tell(ctx, 'over', clean)
+    tell(ctx, 'over')
   }
 }

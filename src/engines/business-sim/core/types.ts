@@ -149,8 +149,8 @@ export type SimEvent =
   | { type: 'bought'; upgradeId: string; level: number }
   | { type: 'goalDone'; goalId: string }
   | { type: 'extraGoalDone'; label: string; reward: number }
-  /** `clean` is true at the end of a rush in which nobody gave up. */
-  | { type: 'rush'; phase: 'soon' | 'on' | 'over'; clean: boolean }
+  /** `clean` comes a while after `over`, once its crowd has gone and nobody gave up. */
+  | { type: 'rush'; phase: 'soon' | 'on' | 'over' | 'clean' }
   | { type: 'wasted'; item: string; qty: number }
   | { type: 'putBack'; item: string; qty: number }
 

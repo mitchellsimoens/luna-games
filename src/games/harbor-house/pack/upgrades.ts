@@ -36,7 +36,7 @@ export const upgrades: NonNullable<PackInput['upgrades']> = [
     effects: [
       { kind: 'openZone', zone: 'wing' },
       { kind: 'unlockFacility', facility: 'room4' },
-      { kind: 'stat', stat: 'arrivals', add: 50 },
+      { kind: 'stat', stat: 'arrivals', add: 70 },
     ],
   },
   {
@@ -62,12 +62,12 @@ export const upgrades: NonNullable<PackInput['upgrades']> = [
   {
     id: 'room7', label: 'Room 7', description: 'Another room in the east hall.', icon: '🛏️',
     costs: [380], requires: { upgrades: ['east'] },
-    effects: [{ kind: 'unlockFacility', facility: 'room7' }, { kind: 'stat', stat: 'arrivals', add: 120 }],
+    effects: [{ kind: 'unlockFacility', facility: 'room7' }, { kind: 'stat', stat: 'arrivals', add: 140 }],
   },
   {
     id: 'room8', label: 'Room 8', description: 'A quiet room at the end of the east hall.', icon: '🌙',
     costs: [440], requires: { upgrades: ['east'] },
-    effects: [{ kind: 'unlockFacility', facility: 'room8' }, { kind: 'stat', stat: 'arrivals', add: 120 }],
+    effects: [{ kind: 'unlockFacility', facility: 'room8' }, { kind: 'stat', stat: 'arrivals', add: 140 }],
   },
   {
     id: 'restaurant', label: 'Restaurant', description: 'Guests can stay for spaghetti or pancakes before they go home.', icon: '🍽️',
