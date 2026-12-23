@@ -68,14 +68,14 @@ Luna played both games and liked them. She wants to put sheets down, hire someon
 
 **Hotel: East rooms.** Through the far side of the garden wing: a hall and three bedrooms. The section comes with one room ready; the other two are separate purchases. **(call)**
 
-**Hotel: Restaurant (Mitchell).** Through the lobby's right wall, extending down beside and below it. A kitchen with a stove, and four tables. It does not need the garden wing.
+**Hotel: Restaurant (Mitchell).** Through the lobby's right wall, extending down beside and below it. A kitchen with a stove, and four tables. It does not need the garden wing. It does need a room helper, a front desk helper and Quick hands (added after the final review).
 - After checking out, about half the guests want a meal, but only while the restaurant is open and has a free table. Everyone else leaves as they do now.
 - Two dishes. Cook at the stove, carry to the table, guest eats, guest pays, table is cleared. Ingredients are free and never run out. **(call)**
 - Luna can do every job. A cook and a waiter can be hired.
 - Diners are hotel guests only, not people from the street. **(call)**
 - The stay is scored at check-out, and the guest's patience refills for the meal. Giving up on food loses only the meal's money; it never undoes a happy stay or counts as a lost guest. **(call)**
 
-**Café: Bigger dining room.** Through the right wall: four more tables.
+**Café: Bigger dining room.** Through the right wall: four more tables. It needs the two extra tables and one of each helper first (added after the final review).
 
 **Café: Drive-thru (Mitchell).** Through the kitchen's right wall: a small room with a window onto a lane outside.
 - Cars pull up in line, order at the window, wait for a drink, pay and drive off. Up to three wait behind the one being served.

@@ -73,6 +73,10 @@ Built on 2026-12-22 from the [sections design](../superpowers/specs/2026-12-22-b
 | A stay is scored at check-out, before the meal | A slow kitchen can cost the price of the meal, never a happy guest |
 | Drivers do not lose patience in line, only at the window | Cars cannot pass each other, so a car in the middle has no way out |
 | Cars come on their own clock, on top of people who walk in | Buying the drive-thru must not make the café emptier |
+| The restaurant needs a room helper, a front desk helper and Quick hands, but no other section. The front desk helper needs only Room 3, no longer the garden wing | With nothing but happy guests required, buying it early cut happy guests by more than half. With the two helpers alone they still fell from 105 to 86 in 25 minutes; with Quick hands as well, from 107 to 103 |
+| The bigger dining room needs two more tables, a barista, a cashier and a waitress | It brings twice as many people. With a cashier alone, 41% of customers were lost. With a barista too it was 4%, but anybody who also had both street signs made fewer people happy than before |
+| Somebody who bought a section under the older, easier rules keeps it | Requirements are looked at only when buying |
+| A place added later to an upgrade that a save already owns is open when that save loads | The player could never buy the upgrade again |
 | The drive-thru needs a barista, a cashier and a waitress | In a busy café a scripted player lost 8.4% of customers with only a barista and a waitress, and 0.2% with a cashier as well |
 | A second room helper, barista and waitress can be hired | With everything open, one of each could not keep up while the player did something else |
 | What is on a table while people eat is worked out from their current stage | It needed no new field in the save |
@@ -99,7 +103,7 @@ A visit stores its stage as a number. New stages therefore go at the **end** of 
 6. If the section is reached through another bought section, name that one's upgrade in `requires.upgrades`. Requirements on counters do not count for this. Anything sold later inside the section must require its upgrade too.
 7. Add its props to `scene/`, a goal that counts `buy.<upgrade id>`, and the upgrade to `samplePlan`.
 8. Load the pack by running the tests. A mistake is refused with the ids and tiles in the message.
-9. Check the pace: `npm run sim -- <game> --seeds 20 --minutes 30`, also with `--order sectionsFirst`.
+9. Check the pace: `npm run sim -- <game> --seeds 20 --minutes 30`, also with `--order sectionsFirst`. Then check a player who buys only what the section needs, with `describeEarlySection` from `tests/packs/describeShop.ts`: make it require whatever helpers that takes.
 
 Then the section is drawn, signposted, sold under "Build", saved and included in the soak without further code.
 
@@ -138,25 +142,42 @@ Example: `pack/driveThru.ts` in Corner Café.
 
 ## Measured
 
-Scripted player, real prices, 30 minutes of game time, 100 seeds for each buying order, every rule checked on every tick. No rule was ever broken. Times are medians in minutes.
+Scripted player, real prices, 30 minutes of game time, 24 seeds for each buying order, every rule checked on every tick. No rule was ever broken, and every run bought everything. Times are medians in minutes.
 
 | Harbor House | Garden wing | Restaurant | East rooms | Everything bought | Guests lost, median and 90th percentile |
 | --- | --- | --- | --- | --- | --- |
 | Sample order | 5.3 | 11.7 | 15.2 | 20.6 | 0% and 0% |
-| Sections first | 2.9 | 5.0 | 7.8 | 20.9 | 3.9% and 5.4% |
-| Sections first, last one first | 2.9 | 7.5 | 5.4 | 20.3 | 2.4% and 3.4% |
-| Sections last | 12.7 | 15.0 | 17.1 | 23.5 | 0% and 0% |
+| Sections first | 2.9 | 8.4 | 10.5 | 19.6 | 0% and 0% |
+| Sections first, last one first | 2.9 | 9.9 | 5.5 | 19.4 | 0% and 0% |
+| Sections last | 14.9 | 17.3 | 19.4 | 24.5 | 0% and 0% |
 
 | Corner Café | Bigger dining room | Drive-thru | Everything bought | Customers lost, median and 90th percentile |
 | --- | --- | --- | --- | --- |
-| Sample order | 13.6 | 15.3 | 17.8 | 0% and 0.5% |
-| Sections first | 8.8 | 14.5 | 19.3 | 3.3% and 5.6% |
-| Sections first, last one first | 14.5 | 9.3 | 19.6 | 0% and 0.3% |
-| Sections last | 18.2 | 20.0 | 20.0 | 0% and 0.5% |
+| Sample order | 13.5 | 15.3 | 17.8 | 0% and 0.2% |
+| Sections first | 10.8 | 13.2 | 18.4 | 0% and 1.6% |
+| Sections first, last one first | 14.3 | 9.2 | 19.4 | 0% and 0.3% |
+| Sections last | 18.1 | 19.8 | 19.8 | 0% and 0.3% |
 
-In the café with sections first, one game in 100 had not opened the dining room after 30 minutes. That script works alone and saves for two more tables, which need 10 happy customers, and buys nothing else while it waits. The coins for sneakers or a helper were there, so nobody is stuck, but a lone player in the café does make few people happy.
+**Opening sections before hiring misses the aim of losing fewer than 5%.** The restaurant, the bigger dining room and the drive-thru therefore need helpers first. The garden wing and the East rooms do not, so a player can still do it there. The orders above hide this, because they go on to hire. Below, the player buys the list and then nothing more: 25 minutes, 24 seeds, averages.
+
+| Bought | Happy, without and with the last one | Lost, without and with |
+| --- | --- | --- |
+| Room 3, then the garden wing | 58 and 51 | 4.9% and 8.0% |
+| Room 3 and the garden wing, then the East rooms | 51 and 42 | 8.0% and 13.5% |
+| What the restaurant needs, then the restaurant | 107 and 103 | 0% and 0% |
+| What the dining room needs, then the dining room | 130 and 225 | 2.7% and 1.6% |
+| What the drive-thru needs, then the drive-thru | 146 and 156 | 0.1% and 0.1% |
+
+`tests/packs/describeShop.ts` checks the last three. It works out what each one needs from `requires`, so it follows a change to the rules.
 
 Most draw calls in one frame, café full with everything open, 1440 x 900, production build: 127. The limit is 200, and a browser test checks it.
+
+## What a factory or a school would still need from the engine
+
+- **Work that starts by itself.** A job starts only from a customer's visit, from a place they have left, or from a refill.
+- **A production line.** A refill comes only from a supply that never runs out (`content/validate.ts`), so parts cannot move from machine to machine yet.
+- **Other vehicles.** Every vehicle is the same small car.
+- **A timetable.** Nothing can happen at a set time, such as a lesson or a delivery.
 
 ## Not tested
 
