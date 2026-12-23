@@ -7,7 +7,7 @@ import { saveFile, type SavedGame } from '../saves/files'
 import {
   buy, cafe, goWhenReady, hotel, look, lookUntil, openSaved, playerOf, playerTile, readSave, saveKey, savedUntil, storageFor, stride, walkTo, type Game,
 } from './business'
-import { busyCafe, cafeReadyForCars, hotelReadyToGrow, hotelWithHungryGuest, hotelWithSpareSheets, isEating } from './businessSaves'
+import { busyCafe, busyHotel, cafeReadyForCars, hotelReadyToGrow, hotelWithHungryGuest, hotelWithSpareSheets, isEating } from './businessSaves'
 import { onlyChromium } from './helpers'
 
 /** Buildings that grow, on every project: a phone and a tablet in WebKit, and a desktop in Chromium. */
@@ -176,3 +176,15 @@ for (const [place, tile] of [['counter', { x: 6, y: 3 }], ['dining room', { x: 1
     expect(most, 'the counting works').toBeGreaterThan(30)
     expect(most).toBeLessThan(200)
   })
+
+test('the full hotel with every bathroom and money everywhere draws in under 200 calls', async ({ page }, testInfo) => {
+  test.skip(!onlyChromium(testInfo), 'The number of draw calls does not depend on the browser; the widest view has the most.')
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await countDrawCalls(page)
+  await open(page, hotel, busyHotel())
+  const most = await mostDrawCalls(page, 150)
+  testInfo.annotations.push({ type: 'draw calls', description: String(most) })
+  await page.screenshot({ path: testInfo.outputPath('busy-hotel.png') })
+  expect(most, 'the counting works').toBeGreaterThan(30)
+  expect(most).toBeLessThan(200)
+})
