@@ -21,6 +21,16 @@ export function BoxCloseUp({ wants, items, onDone, onLater }: CloseUpProps) {
     root.current?.focus()
   }, [step])
 
+  useEffect(() => {
+    if (!ready) return
+    // The box is packed: Escape must not throw it away while it is being wrapped. Asked first, before the game.
+    const keep = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') e.preventDefault()
+    }
+    window.addEventListener('keydown', keep, true)
+    return () => window.removeEventListener('keydown', keep, true)
+  }, [ready])
+
   const finish = () => {
     if (told.current) return
     told.current = true

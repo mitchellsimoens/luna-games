@@ -1,33 +1,8 @@
-import { ball, box, cylinder, fuseParts, type PropBuilder, type SceneKit } from '../../../engines/business-sim'
+import { ball, box, cylinder, type PropBuilder, type SceneKit } from '../../../engines/business-sim'
 import { BRASS, CHERRY, IRON, LINEN, NAVY, PANCAKE, PASTA, TEAL, TIMBER, TIMBER_DARK, WICKER, WICKER_DARK, solid } from './palette'
 import { restaurantProps } from './restaurant'
-
-/** A made bed when ready; blankets thrown about when it needs cleaning. */
-const bed: PropBuilder = ({ h }) => {
-  const made = [
-    box(TEAL, [0.82, 0.12, h * 0.55], [0, 0.42, h * 0.16]),
-    box(BRASS, [0.84, 0.13, 0.12], [0, 0.42, -h * 0.1]),
-    box(LINEN, [0.56, 0.14, 0.3], [0, 0.44, -h * 0.3]),
-  ]
-  const blanket = box(TEAL, [0.7, 0.16, 0.6], [0.16, 0.42, 0.42])
-  blanket.rotation.y = 0.5
-  const pillow = box(LINEN, [0.5, 0.13, 0.28], [-0.2, 0.44, -0.3])
-  pillow.rotation.y = -0.7
-  const sock = ball('#e2725b', 0.12, [0.32, 0.08, h * 0.44], 0.6)
-  const frame = [
-    box(TIMBER, [0.92, 0.28, h * 0.94]),
-    box(LINEN, [0.84, 0.16, h * 0.88], [0, 0.28, 0]),
-    box(TIMBER_DARK, [0.94, 0.85, 0.1], [0, 0, -h * 0.47]),
-  ]
-  const { object, show } = fuseParts(frame, { made, messy: [blanket, pillow, sock] })
-  return {
-    object,
-    update({ slots }) {
-      const messy = slots.includes('blocked')
-      show({ made: !messy, messy })
-    },
-  }
-}
+import { rug } from './rugs'
+import { styleProps } from './styles'
 
 const desk: PropBuilder = ({ w }) => ({
   object: solid(
@@ -69,6 +44,23 @@ const hamper: PropBuilder = () => {
   }
 }
 
+/** How high the front desk's top is. */
+const DESK_TOP = 0.7
+
+/** A shop till standing on the desk, with a screen, keys, a drawer and a big coin on top. */
+const register: PropBuilder = () => {
+  const object = solid(
+    box(CHERRY, [0.56, 0.24, 0.46], [0, DESK_TOP, 0]),
+    box(IRON, [0.3, 0.22, 0.06], [-0.1, DESK_TOP + 0.24, -0.12]),
+    box('#bfe4f0', [0.24, 0.15, 0.02], [-0.1, DESK_TOP + 0.27, -0.08]),
+    ...[-0.18, -0.06, 0.06].flatMap((x) => [0.04, 0.15].map((z) => box(LINEN, [0.08, 0.04, 0.07], [x, DESK_TOP + 0.24, z]))),
+    box(BRASS, [0.44, 0.09, 0.02], [0, DESK_TOP + 0.05, 0.24]),
+    box(BRASS, [0.04, 0.16, 0.04], [0.17, DESK_TOP + 0.24, -0.12]),
+    cylinder('#f5bf2f', 0.15, 0.05, [0.17, DESK_TOP + 0.38, -0.12]),
+  )
+  return { object }
+}
+
 const plant: PropBuilder = () => ({
   object: solid(
     cylinder('#e2725b', 0.18, 0.32, [0, 0, 0], 0.24),
@@ -85,16 +77,6 @@ const bench: PropBuilder = () => ({
     box(TIMBER_DARK, [0.9, 0.7, 0.1], [0, 0, 0.3]),
   ),
 })
-
-const rug: PropBuilder = ({ w, h }) => {
-  const object = solid(
-    box(NAVY, [w * 0.94, 0.012, h * 0.94]),
-    box(BRASS, [w * 0.82, 0.018, h * 0.82]),
-    box('#3b5b90', [w * 0.76, 0.024, h * 0.76]),
-  )
-  object.castShadow = false
-  return { object }
-}
 
 const look = (
   skin: string,
@@ -121,7 +103,7 @@ export const sceneKit: SceneKit = {
   wallTop: '#fbf4e6',
   ground: '#a5cd94',
   door: TIMBER,
-  props: { bed, desk, closet, hamper, plant, bench, rug, ...restaurantProps },
+  props: { desk, register, closet, hamper, plant, bench, rug, ...restaurantProps, ...styleProps },
   player: look('#e8b48c', '#5a3422', '#e2725b', NAVY, 'bun', LINEN),
   staff: [
     look('#8d5a3b', '#2b1c16', TEAL, '#33475f', 'short', LINEN),

@@ -13,7 +13,7 @@ export const ICINGS = [
 
 export function Colours({ colour, onPick }: { colour: string; onPick(colour: string): void }) {
   return (
-    <div className="bx-colours" role="group" aria-label="Icing colour">
+    <div className="bx-colours" role="group" aria-label="Icing color">
       {ICINGS.map((icing) => (
         <button
           key={icing.colour}

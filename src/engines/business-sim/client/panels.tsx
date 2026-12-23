@@ -121,7 +121,7 @@ export function TeamPanel({ world, pack }: PanelBodyProps) {
   const waiting = Object.values(world.queues).reduce((n, q) => n + q.length, 0)
   const undone = world.tasks.filter((t) => !t.ownerId).length
   const recent = world.ledger
-    .filter((e) => e.amount > 0 && e.id.startsWith('pay:') && e.tick > world.tick - 60 * TICKS_PER_SECOND)
+    .filter((e) => e.amount > 0 && /^(pay:|bank)/.test(e.id) && e.tick > world.tick - 60 * TICKS_PER_SECOND)
     .reduce((n, e) => n + e.amount, 0)
   return (
     <>

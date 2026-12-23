@@ -5,6 +5,7 @@ import { tileCentre, tileOf } from '../core/grid'
 import type { Command, Tile, World } from '../core/types'
 import { bonusPercent, canArrange, optionState } from './decor'
 import { checkInvariants } from './invariants'
+import { nextCommands } from './policy'
 import { createSim, parseWorld } from './sim'
 import { cashPackInput } from './testCashPack'
 import { decorPackInput } from './testDecorPack'
@@ -169,16 +170,18 @@ describe('arranging', () => {
     expect(checkInvariants(k.world(), pack)).toEqual([])
   })
 
-  it('is refused while somebody else stands in the area', () => {
+  it('moves a helper who is only standing about, too', () => {
     const k = free()
     hire(k)
     const worker = k.world().actors.find((a) => a.kind === 'worker')!
-    k.put(worker.id, { x: 4, y: 2 })
-    expect(arrange(k, 1)).toBe('busy')
-    expect(k.world().counters['layout.nook']).toBeUndefined()
+    k.put(worker.id, { x: 6, y: 1 })
+    expect(arrange(k, 1)).toBeNull()
+    expect(k.world().counters['layout.nook']).toBe(1)
+    expect(checkInvariants(k.world(), pack)).toEqual([])
   })
 
-  it('is refused while the place or a job there is in use', () => {
+  /** The place is being used, and nobody does anything about it. */
+  const inUse = (): Kit => {
     const k = free()
     k.edit((w) => void (w.facilities.find((f) => f.id === 'bay1')!.slots = ['blocked']))
     k.edit((w) => void w.tasks.push({
@@ -186,7 +189,73 @@ describe('arranging', () => {
       ownerId: null, active: false, leaseUntil: 0, progress: 0, sourceId: null, intoId: null, retryTick: 0,
     }))
     k.edit((w) => void (w.nextId = 20))
-    expect(arrange(k, 1)).toBe('busy')
+    return k
+  }
+  const tidied = (k: Kit) => {
+    k.edit((w) => void (w.facilities.find((f) => f.id === 'bay1')!.slots = ['free']))
+    k.edit((w) => void (w.tasks = []))
+    k.run(1)
+  }
+
+  it('waits until the place is free, then moves by itself', () => {
+    const k = inUse()
+    expect(arrange(k, 1)).toBeNull()
+    expect(k.world().counters).toMatchObject({ 'wish.nook': 2 })
+    expect(k.world().counters['layout.nook']).toBeUndefined()
+    expect(k.world().counters.decorated ?? 0).toBe(0)
+    k.run(50)
+    expect(k.world().counters['layout.nook']).toBeUndefined()
+    tidied(k)
+    expect(k.world().counters).toMatchObject({ 'layout.nook': 1, decorated: 1 })
+    expect(k.world().counters['wish.nook']).toBeUndefined()
+  })
+
+  it('keeps a wish over a reload, takes the latest one, and drops it when she goes back', () => {
+    const k = inUse()
+    arrange(k, 1)
+    arrange(k, 2)
+    expect(parseWorld(JSON.parse(JSON.stringify(k.world())), pack).counters['wish.nook']).toBe(3)
+    arrange(k, 0)
+    expect(k.world().counters['wish.nook']).toBeUndefined()
+    tidied(k)
+    expect(k.world().counters['layout.nook'] ?? 0).toBe(0)
+  })
+
+  it('drops a wish for a layout that no longer exists', () => {
+    const k = free()
+    k.edit((w) => void (w.counters['wish.nook'] = 9))
+    k.run(1)
+    expect(k.world().counters['wish.nook']).toBeUndefined()
+    expect(k.world().counters['layout.nook']).toBeUndefined()
+  })
+
+  it('gives a place with a wish to nobody new, so that its turn always comes', () => {
+    const sim = createSim(pack, 1)
+    let asked = false
+    let wait = 0
+    for (let i = 0; i < 4000; i++) {
+      for (const c of nextCommands(sim.snapshot(), pack, { shoppingList: [], works: true })) sim.enqueue(c)
+      if (!asked && sim.snapshot().facilities.find((f) => f.id === 'bay1')!.slots[0] === 'inUse') {
+        asked = true
+        sim.enqueue({ type: 'arrange', spotId: 'nook', layout: 1 })
+      }
+      sim.step()
+      if (sim.snapshot().counters['wish.nook']) wait++
+    }
+    expect(sim.snapshot().counters['layout.nook']).toBe(1)
+    expect(asked).toBe(true)
+    expect(wait).toBeGreaterThan(0)
+    expect(wait).toBeLessThan(1200)
+  })
+
+  it('knows when the place or a job there is in use', () => {
+    const k = free()
+    k.edit((w) => void (w.facilities.find((f) => f.id === 'bay1')!.slots = ['blocked']))
+    k.edit((w) => void w.tasks.push({
+      id: 't9', key: 'slot:bay1:0', defId: 'reset', facilityId: 'bay1', slotIndex: 0, visitId: null, item: null, createdTick: 0,
+      ownerId: null, active: false, leaseUntil: 0, progress: 0, sourceId: null, intoId: null, retryTick: 0,
+    }))
+    k.edit((w) => void (w.nextId = 20))
     expect(canArrange(k.world(), pack.decorating!.spots[0])).toBe(false)
   })
 
@@ -240,7 +309,7 @@ describe('a spot with a partner', () => {
     expect(world.counters['visits.done']).toBeGreaterThan(1)
   })
 
-  it('will not move while the partner needs tidying', () => {
+  it('waits while the partner needs tidying', () => {
     const k = kit(paired)
     k.edit((w) => {
       w.nextSpawnTick = 1_000_000
@@ -251,7 +320,8 @@ describe('a spot with a partner', () => {
       })
       w.nextId = 20
     })
-    expect(arrange(k, 1)).toBe('busy')
+    expect(arrange(k, 1)).toBeNull()
+    expect(k.world().counters['layout.nook']).toBeUndefined()
   })
 })
 
@@ -262,5 +332,37 @@ describe('a pack without decorating', () => {
     const within = play(pack, list)
     expect(within).toEqual(without)
     expect(Object.keys(without.counters).some((c) => /^(style|owned|layout)\./.test(c))).toBe(false)
+  })
+})
+
+describe('furniture that is not there yet', () => {
+  /** The first spot with a second thing in it, still to be bought, and a part for that alone. */
+  const input = () => {
+    const base = decorPackInput()
+    const [nook, ...rest] = base.decorating!.spots
+    return {
+      ...base,
+      upgrades: [...base.upgrades!, { id: 'buyExtra', label: 'Extra', description: 'One more.', icon: 'E', costs: [10], effects: [{ kind: 'unlockFacility' as const, facility: 'extra' }] }],
+      facilities: [
+        ...base.facilities,
+        { id: 'extra', label: 'Extra', icon: 'E', prop: 'mat', at: { x: 4, y: 2 }, work: { x: 4, y: 2 }, solid: false, unlocked: false },
+      ],
+      decorating: {
+        spots: [{ ...nook, layouts: [], facilities: ['bay1', 'extra'], parts: ['mat'] }, ...rest],
+        parts: [
+          ...base.decorating!.parts,
+          {
+            id: 'mat', label: 'Mat', paints: 'prop' as const, props: ['mat'],
+            options: [{ id: 'plain', label: 'Plain', colors: ['#000000'] }, { id: 'red', label: 'Red', colors: ['#ff0000'] }],
+          },
+        ],
+      },
+    }
+  }
+
+  it('cannot be chosen for until it has been', () => {
+    const k = kit(input())
+    expect(decorate(k, 'nook', 'mat', 1)).toBe('locked')
+    expect(k.world().counters['style.nook.mat']).toBeUndefined()
   })
 })

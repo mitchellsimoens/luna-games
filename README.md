@@ -72,6 +72,8 @@ E2E projects: `iphone` and `ipad` (WebKit) and `chromium-desktop`. Specs live in
 | `offline.spec.ts` | offline reload plays a full puzzle; a new deploy waits and applies on the next launch (Chromium only) |
 | `business.spec.ts` | Harbor House and Corner Café: first customer, hiring, reload mid-visit, a real 3D picture (Chromium); every browser either plays or explains why it cannot |
 | `business-controls.spec.ts` | walking, panels, two tabs, offline, full storage, fit at small and wide sizes (Chromium) |
+| `bakery.spec.ts` | the café's bakery: a box iced, packed and paid for, and a rush (every project) |
+| `decorate.spec.ts` | decorating in both games: choosing, buying once, prizes, and a reload (every project) |
 | `business-sections.spec.ts` | the hamper, buying a section and walking in, a meal, a car at the window, saves from the live game (every project); draw calls in a full café (Chromium) |
 | `visual.spec.ts` | screenshots at 320 / 375 / 768 / 1024 / 1440 for all three themes, no horizontal overflow, content ≤ 1024px and centred; win celebration paints WebGL (Chromium only) |
 

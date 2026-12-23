@@ -25,10 +25,14 @@ const TABLES = ['diner1', 'diner2', 'diner3', 'diner4']
 const stageOf = (p: Pack, v: World['visits'][number]) => p.archetypes.find((a) => a.id === v.archetype)!.stages[v.stage]?.id ?? ''
 const isEating = (p: Pack, v: World['visits'][number]) => v.status === 'active' && stageOf(p, v).startsWith('eat-')
 const tables = (w: World) => w.facilities.filter((f) => TABLES.includes(f.id)).flatMap((f) => f.slots)
-const mealPay = (events: SimEvent[]) => events.filter((e) => e.type === 'paid' && /:eat-/.test(e.id))
+/** A meal is paid for by leaving money on the table. */
+const mealPay = (events: SimEvent[]) => events.filter((e) => e.type === 'leftMoney' && TABLES.includes(e.facilityId))
+/** Everything guests have paid, banked or not. */
+const paidSoFar = (w: World) =>
+  Object.entries(w.counters).reduce((n, [c, v]) => (c.startsWith('pile.') || c === 'purse' || c === 'earned' ? n + v : n), 0)
 
 /** The hotel with money to spend, and a restaurant that needs nothing else first. `everyoneEats` leaves out the choice to go home while there is a table. */
-function hotel({ everyoneEats = false, gap = 17 * TICKS_PER_SECOND } = {}): Pack {
+function hotel({ everyoneEats = false, gap = harborHouseInput.arrivals.everyTicks } = {}): Pack {
   const input = structuredClone(harborHouseInput) as PackInput
   input.currency.initial = 5000
   input.arrivals.everyTicks = gap
@@ -62,7 +66,7 @@ describe('the restaurant', () => {
     expect(count(w, 'visits.done')).toBeGreaterThan(5)
     expect(count(w, 'visits.leftEarly')).toBe(0)
   })
-  it('tempts about half of the guests who check out while there is a table', () => {
+  it('tempts about a quarter of the guests who check out while there is a table', () => {
     const p = hotel({ gap: 6 * TICKS_PER_SECOND })
     let [choices, meals] = [0, 0]
     const dishes = new Set<string>()
@@ -80,8 +84,8 @@ describe('the restaurant', () => {
         },
       })
     expect(choices).toBeGreaterThanOrEqual(200)
-    expect(meals / choices).toBeGreaterThan(0.4)
-    expect(meals / choices).toBeLessThan(0.6)
+    expect(meals / choices).toBeGreaterThan(0.18)
+    expect(meals / choices).toBeLessThan(0.33)
     expect([...dishes].sort()).toEqual([...DISHES].sort())
   }, 30_000)
 })
@@ -146,11 +150,11 @@ describe('a meal', () => {
   it('that never comes costs only the meal: the stay stays paid and happy, and nobody is lost', () => {
     const p = hotel({ everyoneEats: true, gap: 1_000_000 })
     const seated = run({ p, ticks: 4 * MINUTE, buy: ['restaurant'], until: (w) => w.visits.some((v) => isEating(p, v)) })
-    const paid = count(seated, 'earned')
+    const paid = paidSoFar(seated)
     expect(paid).toBeGreaterThan(0)
     const w = run({ p, from: standAside(p, seated), ticks: 3 * MINUTE, works: false, until: (now) => now.visits.length === 0 })
     expect(w.visits).toEqual([])
-    expect(count(w, 'earned')).toBe(paid)
+    expect(paidSoFar(w)).toBe(paid)
     expect(['done', 'happy', 'lost', 'leftEarly'].map((c) => count(w, `visits.${c}`))).toEqual([1, 1, 0, 1])
     expect(tables(w)).toEqual(['free', 'free', 'free', 'free'])
   })
@@ -173,7 +177,7 @@ describe('buying the restaurant', () => {
     expect(ate.size).toBeGreaterThan(0)
   })
 
-  it('does not lower the number of happy guests', () => {
+  it('costs at most one in ten happy guests until somebody is hired for it', () => {
     const list = samplePlan.filter((id) => !['restaurant', 'cook', 'waiter'].includes(id))
     const p = hotel()
     const happy = { without: 0, with: 0 }
@@ -185,7 +189,8 @@ describe('buying the restaurant', () => {
       happy.with += more(['restaurant'])
     }
     expect(happy.without).toBeGreaterThan(300)
-    expect(happy.with).toBeGreaterThanOrEqual(happy.without)
+    // Meals are extra work until there is a cook or a waiter. The same limit as for every other section.
+    expect(happy.with).toBeGreaterThanOrEqual(0.9 * happy.without)
   }, 60_000)
 
   it('has goals for opening it and for ten meals', () => {

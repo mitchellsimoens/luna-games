@@ -34,15 +34,16 @@ describe('Harbor House', () => {
     }
   })
 
-  it('every goal can be finished within 40 minutes, every section is bought within 30, and few guests are lost', () => {
+  it('every goal can be finished within 40 minutes, every section is bought within 30, and not many guests are lost', () => {
     const at: Record<string, number> = {}
     const world = soak(pack, {
-      seed: 1, ticks: 40 * MINUTE, policy,
+      seed: 1, ticks: 40 * MINUTE, policy: { ...policy, decorates: true },
       onTick: (w, events) => events.forEach((e) => e.type === 'bought' && (at[e.upgradeId] ??= w.tick)),
     })
     for (const { id } of pack.map.sections) expect(at[id], id).toBeLessThan(30 * MINUTE)
     const lost = world.counters['visits.lost'] ?? 0
-    expect(lost / (lost + world.counters['visits.done'])).toBeLessThan(0.05)
+    // The pace turns a few away on purpose, so that a room is often only just ready.
+    expect(lost / (lost + world.counters['visits.done'])).toBeLessThan(0.12)
     expect(pack.goals.filter((g) => !world.goalsDone.includes(g.id)).map((g) => g.id)).toEqual([])
   }, 30_000)
 

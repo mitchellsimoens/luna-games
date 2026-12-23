@@ -32,6 +32,81 @@ Built unattended on 2026-12-22 from the [PRD](../PRDs/luna-business-sim-engine-p
 - **When storage is full, nothing better is dropped to keep something worse.** In order: the playable game with the most play, the game being played, other playable games, then saves this version cannot read. A game the player continued or chose may therefore replace a save nobody can open. A new game that began by itself may not, because that save could be the player's real game from a newer version: it is played in memory, the "can't save" note shows, and "Start over" moves on.
 - **When the device drops the 3D picture**, a message explains it and offers a way back to the hub.
 
+## Livelier businesses, part 1
+
+The design and its reasons: `docs/superpowers/specs/2026-12-23-livelier-businesses-design.md`.
+
+| Decision | Why |
+| --- | --- |
+| Rushes, endless goals, orders and hands-on jobs are off unless a pack asks for them | A pack without them plays exactly as before, random numbers included |
+| Whether everybody was happy in a rush is decided a minute after it ends | The crowd is still in line at the end. It used to be praised first and walk out afterwards |
+| A clean rush pays coins; it is not a goal | A goal somebody cannot reach would hide every goal behind it |
+| Café rushes start small and grow (`first`, `grow`) | A save with one helper went from losing 3% to over 20% when the first rush was full size |
+| Cars and box orders take only 5% of the arrival bonuses (`arrivals.share`) | They took all of it. In a rush a box order came every few seconds, and only the player can pack one |
+| The biggest café crowds come with an upgrade of their own, the newspaper, for a full team | A café saved before they existed must not get them overnight |
+| Helpers and cleaning keep their speed; the pressure comes from more guests | Slowing helpers also worked, but a slow helper looks like a broken one |
+| Day guests come only in a full house, nap for 8 seconds and pay less | Rooms were the limit, so nothing the player did mattered. Now cleaning fast does |
+| Hands-on jobs never start by walking past, and a customer waiting for one never gives up | She may be in the middle of drawing |
+
+A scripted player who starts a new job at most every two seconds, 40 minutes, 8 seeds. Medians, in minutes. "Lost" is everybody who left, rushes included.
+
+| Harbor House | Garden wing | Restaurant | East rooms | Everything bought | Guests lost |
+| --- | --- | --- | --- | --- | --- |
+| Sample order | 7.0 | 12.5 | 16.2 | 21.6 | 3.7% |
+| Sections first | 3.7 | 9.9 | 11.3 | 20.6 | 3.6% |
+| Sections first, last one first | 3.7 | 11.1 | 7.7 | 20.5 | 3.0% |
+| Sections last | 15.4 | 18.0 | 19.6 | 24.9 | 1.8% |
+
+| Corner Café | Bakery | Bigger dining room | Drive-thru | Everything bought | Customers lost |
+| --- | --- | --- | --- | --- | --- |
+| Sample order | 1.3 | 21.5 | 24.1 | 28.0 | 2.8% |
+| Sections first | 1.3 | 13.7 | 16.8 | 25.8 | 1.9% |
+| Sections first, last one first | 23.2 | 23.2 | 17.2 | 32.3 | 3.7% |
+| Sections last | 29.0 | 33.0 | 34.6 | 37.4 | 0.6% |
+
+This is calmer than the 5 to 10% first aimed for. The stronger settings hurt old saves and players with few helpers most. `tests/packs/pace.ts` holds the rules: working must beat standing still in a rush, and old saves must stay fair.
+
+## Livelier businesses, part 2: money and bathrooms
+
+| Decision | Why |
+| --- | --- |
+| Guests leave their money where they were, and only the player picks it up and banks it. Piles never vanish | She asked for stacks of money to carry. A helper who did it would take the fun away, and a pile that vanished would punish a child for being busy |
+| Piles and the purse are entries in `counters`. The café still pays at once | The save format is frozen, and only packs with `cash` use it |
+| The register stands on the front desk | It takes no floor, so nobody walks further and no old save has anybody standing in it |
+| Bathrooms are sold for a part of the hotel at a time, three rows in the shop | Eight rows would bury everything else |
+| A room is offered again only when bed and bathroom are both clean, and helpers prefer the job that finishes such a pair | Without that preference they left pairs half done all over the hotel |
+| A guest pays extra only if their own room has its bathroom | Buying the first set must not raise the price of a room without one |
+| The floor of a bathroom that is not bought yet is a low step | It cannot be walked on, so that nobody can be trapped by buying it, and an invisible wall feels broken |
+| Travelers wait 104 seconds, explorers 63 and day guests 70 | Carrying money and cleaning bathrooms takes time that the old limits did not allow for |
+| New endless goals go at the **end** of the list | A save keeps the running one by its place. Added in the middle, one froze at 0 of 10 for good in a save from the live game. A test in each game pins the order |
+
+Harbor House, measured as in part 1. Medians, in minutes.
+
+| Buying order | Garden wing | First bathrooms | Restaurant | East rooms | Everything bought | Guests lost |
+| --- | --- | --- | --- | --- | --- | --- |
+| Sample order | 7.0 | 8.5 | 14.1 | 17.4 | 23.1 | 2.1% |
+| Sections first | 3.9 | 12.7 | 10.3 | 11.9 | 23.1 | 1.7% |
+| Sections first, last one first | 3.9 | 12.2 | 11.5 | 8.3 | 22.7 | 1.7% |
+| Sections last | 14.4 | 7.2 | 15.7 | 17.3 | 24.6 | 0.7% |
+
+## Livelier businesses, part 3: decorating
+
+A pack's `decorating` names spots (a room, the kitchen), parts (bed, floor, walls) and options. The games keep theirs in `pack/decorating.ts` and draw the shapes in `scene/`.
+
+| Decision | Why |
+| --- | --- |
+| Choices, things owned and layouts are numbers in `counters` | The save format is frozen. Options and layouts are therefore only ever added at the end |
+| The first option of every part is the look from before decorating, and is free | An old save opens looking exactly as it did |
+| Something bought once can be used everywhere it fits | Paying again for each of eight rooms would make her stop trying things |
+| At least half of the options are free, and several of the best are prizes for goals | She can decorate from the first minute, and goals give something other than coins |
+| The nicest place earns 15% more | Enough to feel, too little to be the only way to play |
+| The first pack with other layouts is worked out from the first one and remembered (`content/layouts.ts`) | Everything that asks where something stands gets the same answer |
+| Only a dead end can be rearranged: hotel rooms and the big dining room, not the café floor | People walk through the café to reach other rooms, and no layout may ever block the way |
+| Layouts change only while nobody uses the place. Until then the choice waits (`wish.<spot>`), and the place is given to nobody new | A hotel room is free less than 3% of the time, and the game stands still while the sheet is open, so "try again soon" never came true |
+| A round of endless goals has a fixed length (`endlessLap`) | It used to be the length of the list. One more goal in the list made the goal a save was in the middle of smaller |
+| Decorating is not an endless goal | Two taps on free colors would have earned coins for ever |
+| A prop that has to be turned over is turned inside a group | The scene sets the scale of each prop when it hops, which would turn it back |
+
 ## Found by the final review and fixed
 
 Two independent reviewers read the branch and reported 18 problems. All were fixed. The ones a player would have noticed:
@@ -139,7 +214,7 @@ Example: `pack/meals.ts` in Harbor House.
 
 In a building with levels, a spot lies on one level and no layout may cover a lift. Picking a spot on another level in the sheet shows that level until the sheet closes.
 
-Choices are saved in counters only: `style.<spot>.<part>`, `owned.<part>.<option>`, `layout.<spot>`. Goals can count `decorated`.
+Choices are saved in counters only: `style.<spot>.<part>`, `owned.<part>.<option>`, `layout.<spot>`. `wish.<spot>` is one more than a layout that waits for the place to be free. Goals can count `decorated`.
 
 ## How to add a lane
 
@@ -162,9 +237,9 @@ Example: `pack/driveThru.ts` in Corner Café.
 - A new car waits until the start of the lane is clear. Spacing is not otherwise checked while the game runs, and the checks assume cars about 1.5 tiles long.
 - Cars move at walking speed.
 
-## Measured
+## Measured before rushes
 
-Scripted player, real prices, 30 minutes of game time, 24 seeds for each buying order, every rule checked on every tick. No rule was ever broken, and every run bought everything. Times are medians in minutes.
+Both games are busier now; see part 1 above for the present numbers. Scripted player, real prices, 30 minutes of game time, 24 seeds for each buying order, every rule checked on every tick. No rule was ever broken, and every run bought everything. Times are medians in minutes.
 
 | Harbor House | Garden wing | Restaurant | East rooms | Everything bought | Guests lost, median and 90th percentile |
 | --- | --- | --- | --- | --- | --- |
@@ -192,7 +267,7 @@ Scripted player, real prices, 30 minutes of game time, 24 seeds for each buying 
 
 `tests/packs/describeShop.ts` checks all but the first. It works out what each one needs from `requires`, so it follows a change to the rules.
 
-Most draw calls in one frame, café full with everything open, 1440 x 900, production build: 127. The limit is 200, and a browser test checks it.
+Most draw calls in one frame, café full with everything open, 1440 x 900, production build: 152. The limit is 200, and a browser test checks it.
 
 ## What a factory or a school would still need from the engine
 

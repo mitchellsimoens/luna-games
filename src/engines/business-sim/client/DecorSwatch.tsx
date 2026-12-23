@@ -10,6 +10,8 @@ interface SwatchProps {
   state: SwatchState
   /** Counts up each time it is refused, so that it wiggles again. */
   wiggle: number
+  /** Whether a bonus means anything here. */
+  earns: boolean
   onClick(): void
 }
 
@@ -20,13 +22,13 @@ const NAMES: Record<SwatchState, (o: DecorOption, pack: Pack) => string> = {
   locked: (o) => `${o.label}, locked`,
 }
 
-export function DecorSwatch({ pack, part, option, state, wiggle, onClick }: SwatchProps) {
+export function DecorSwatch({ pack, part, option, state, wiggle, earns, onClick }: SwatchProps) {
   const [a, b = a] = option.colors
   return (
     <button
       type="button"
       className="biz-swatch"
-      aria-label={NAMES[state](option, pack)}
+      aria-label={NAMES[state](option, pack) + (earns && option.bonus > 0 ? `, earns ${option.bonus}% more` : '')}
       aria-pressed={state === 'chosen'}
       data-state={state}
       // Two names for the same wiggle, so that the next refusal starts it again.
@@ -41,7 +43,7 @@ export function DecorSwatch({ pack, part, option, state, wiggle, onClick }: Swat
         {state === 'yours' && 'Yours'}
         {state === 'chosen' && '✓'}
       </span>
-      {option.bonus > 0 && <span className="biz-swatch-bonus" aria-hidden="true">+{option.bonus}%</span>}
+      {earns && option.bonus > 0 && <span className="biz-swatch-bonus" aria-hidden="true">+{option.bonus}%</span>}
     </button>
   )
 }

@@ -7,7 +7,7 @@ import { saveFile, type SavedGame } from '../saves/files'
 import {
   buy, cafe, goWhenReady, hotel, look, lookUntil, openSaved, playerOf, playerTile, readSave, saveKey, savedUntil, storageFor, stride, walkTo, type Game,
 } from './business'
-import { busyCafe, cafeReadyForCars, hotelReadyToGrow, hotelWithHungryGuest, hotelWithSpareSheets, isEating } from './businessSaves'
+import { busyCafe, busyHotel, cafeReadyForCars, hotelReadyToGrow, hotelWithHungryGuest, hotelWithSpareSheets, isEating } from './businessSaves'
 import { onlyChromium } from './helpers'
 
 /** Buildings that grow, on every project: a phone and a tablet in WebKit, and a desktop in Chromium. */
@@ -67,12 +67,18 @@ test('a hotel guest is served a meal in the restaurant', async ({ page }, testIn
   await goWhenReady(page, `Go: Bring ${dish} (${table})`, 30_000)
   await lookUntil(page, hotel, 'the guest is eating', (w) => isEating(w, visitId), 30_000)
   await page.screenshot({ path: testInfo.outputPath('meal.png') })
-  const paid = await savedUntil(page, hotel, 'the meal is paid for', (w) => paidBy(w, visitId, 'Meal').length > 0, 40_000)
-  expect(paidBy(paid, visitId, 'Meal')).toHaveLength(1)
+  // The money stays on the table until she takes it, and is hers to spend once it is in the register.
+  const held = (w: World) => (w.counters.purse ?? 0) + Object.entries(w.counters).reduce((n, [key, k]) => n + (key.startsWith('pile.') ? k : 0), 0)
+  const eating = await readSave(page, saveKey(hotel))
+  const paid = await savedUntil(page, hotel, 'the money for the meal is left', (w) => !isEating(w, visitId) && held(w) > held(eating), 40_000)
   expect(count(paid, 'visits.leftEarly')).toBe(count(world, 'visits.leftEarly'))
   // The player is still at the table, so they clear it without being told.
   await savedUntil(page, hotel, 'the table is cleared', (w) => count(w, 'task.clearTable') > count(world, 'task.clearTable'), 20_000)
   await savedUntil(page, hotel, 'the guest has gone home', (w) => !w.visits.some((v) => v.id === visitId), 40_000)
+  const full = await savedUntil(page, hotel, 'the money is picked up', (w) => (w.counters.purse ?? 0) > 0, 20_000)
+  await walkTo(page, hotel, hotel.pack.facilities.find((f) => f.id === 'register')!.work)
+  const banked = await savedUntil(page, hotel, 'the purse is emptied into the register', (w) => !w.counters.purse, 20_000)
+  expect(banked.wallet).toBeGreaterThanOrEqual(full.wallet + full.counters.purse)
 })
 
 test('the drive-thru is bought, and a car is served at the window and drives off', async ({ page }, testInfo) => {
@@ -91,12 +97,13 @@ test('the drive-thru is bought, and a car is served at the window and drives off
 /** The section each recorded save can open next, what it must get first, and a tile inside it. */
 const GROWN = [
   { game: hotel, first: [], label: 'Restaurant', section: 'restaurant', inside: { x: 10, y: 9 } },
-  { game: cafe, first: ['Hire a cashier'], label: 'Bigger dining room', section: 'dining', inside: { x: 14, y: 8 } },
+  // The bakery: the dining room now takes too long to earn in a browser test.
+  { game: cafe, first: [], label: 'Bakery', section: 'bakery', inside: { x: 8, y: 13 } },
 ]
 
 for (const { game, first, label, section, inside } of GROWN)
   test(`${game.title}: a save from the live game opens with everything in it, and can grow`, async ({ page }) => {
-    // The café has to earn the last coins for its dining room.
+    // A save may have to earn the last coins.
     test.setTimeout(TEST_TIME * 2)
     const { world: saved } = JSON.parse(readFileSync(saveFile(game.id, 't16800'), 'utf8')) as SavedGame
     await open(page, game, saved)
@@ -169,3 +176,15 @@ for (const [place, tile] of [['counter', { x: 6, y: 3 }], ['dining room', { x: 1
     expect(most, 'the counting works').toBeGreaterThan(30)
     expect(most).toBeLessThan(200)
   })
+
+test('the full hotel with every bathroom and money everywhere draws in under 200 calls', async ({ page }, testInfo) => {
+  test.skip(!onlyChromium(testInfo), 'The number of draw calls does not depend on the browser; the widest view has the most.')
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await countDrawCalls(page)
+  await open(page, hotel, busyHotel())
+  const most = await mostDrawCalls(page, 150)
+  testInfo.annotations.push({ type: 'draw calls', description: String(most) })
+  await page.screenshot({ path: testInfo.outputPath('busy-hotel.png') })
+  expect(most, 'the counting works').toBeGreaterThan(30)
+  expect(most).toBeLessThan(200)
+})

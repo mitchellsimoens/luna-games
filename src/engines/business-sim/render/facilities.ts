@@ -1,4 +1,4 @@
-import { Group, Mesh, MeshBasicMaterial, RingGeometry, type Object3D, type Scene, type Sprite } from 'three'
+import { BoxGeometry, Group, Mesh, MeshBasicMaterial, RingGeometry, type Object3D, type Scene, type Sprite } from 'three'
 import { effectivePack } from '../content/layouts'
 import { levelAt } from '../content/levels'
 import type { FacilityDef, Pack } from '../content/schema'
@@ -10,12 +10,19 @@ import type { IconSet } from './icons'
 import type { PropModel, PropPaint, SceneKit } from './kit'
 import { decorPaint, hop, propPaint, spotKey } from './restyle'
 import { servedAt } from './served'
-import { box, release } from './shapes'
+import { box, paint as painted, release } from './shapes'
 import { placeSigns } from './signsOfPlace'
 
 /** Tall enough to hide any furniture under the floor before it rises. */
 const DEPTH = 2
 const NOTHING: readonly string[] = []
+
+/** A closed place wears a lock. A partner does not: it comes with its place, and a lock would clutter it. */
+export const showsLock = (def: Pick<FacilityDef, 'partnerTask'>, unlocked: boolean): boolean => !unlocked && !def.partnerTask
+
+/** Until a partner is bought its floor is marked, so nobody is stopped by something they cannot see. */
+export const showsPlan = (def: Pick<FacilityDef, 'partnerTask' | 'solid'>, unlocked: boolean): boolean =>
+  !unlocked && def.partnerTask !== undefined && def.solid
 
 /** A prop, and what it was built from. */
 interface Built {
@@ -26,7 +33,9 @@ interface Built {
 }
 
 interface Spot extends Built {
+  def: FacilityDef
   lock: Sprite
+  plan: Mesh
   job: Sprite
   ring: Mesh
   home: Home
@@ -54,6 +63,7 @@ export class FacilityLayer {
   private readonly decor: Array<Built & { home: Home }> = []
   private readonly ringShape = new RingGeometry(0.3, 0.42, 32)
   private readonly ringPaint = new MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.75, depthWrite: false })
+  private readonly planShape = new BoxGeometry(1, 0.12, 1)
   private readonly pointer: Sprite
   private pack: Pack
   private readonly base: Pack
@@ -75,8 +85,10 @@ export class FacilityLayer {
       const job = icons.sprite(icons.bubble('❗'), 0.85)
       const ring = new Mesh(this.ringShape, this.ringPaint)
       ring.rotation.x = -Math.PI / 2
-      this.group.add(lock, job, ring)
-      const spot = { model: this.stand(f.prop, f), key: keyOf(f), age: Infinity, lock, job, ring, home: { section: sectionOf(pack, f), tile: f.at } }
+      const plan = new Mesh(this.planShape, painted('#d9c7a3'))
+      plan.receiveShadow = true
+      this.group.add(lock, plan, job, ring)
+      const spot: Spot = { def: f, model: this.stand(f.prop, f), key: keyOf(f), age: Infinity, lock, plan, job, ring, home: { section: sectionOf(pack, f), tile: f.at } }
       spot.model.object.name = `facility:${f.id}`
       this.spots.set(f.id, spot)
       this.settle(spot, f)
@@ -95,10 +107,12 @@ export class FacilityLayer {
   }
 
   /** Puts the signs of a facility where it stands now. */
-  private settle({ lock, job, ring, home }: Spot, f: FacilityDef): void {
+  private settle({ lock, plan, job, ring, home }: Spot, f: FacilityDef): void {
     const x = f.at.x + f.size.w / 2
     const z = f.at.y + f.size.h / 2
     lock.position.set(x, 0.5, z)
+    plan.position.set(x, 0.06, z)
+    plan.scale.set(f.size.w * 0.88, 1, f.size.h * 0.94)
     job.position.set(x, 1.5, z)
     ring.position.set(f.work.x + 0.5, 0.02, f.work.y + 0.5)
     home.tile = f.at
@@ -161,14 +175,15 @@ export class FacilityLayer {
     for (const state of world.facilities) {
       const spot = this.spots.get(state.id)
       if (!spot) continue
-      const { model, lock, job, ring } = spot
+      const { model, lock, plan, job, ring } = spot
       if (!here(spot.home)) {
-        model.object.visible = lock.visible = job.visible = ring.visible = false
+        model.object.visible = lock.visible = plan.visible = job.visible = ring.visible = false
         continue
       }
       const rise = this.raise(model.object, spot.home, growth)
       model.object.visible &&= state.unlocked
-      lock.visible = !state.unlocked && rise === 1
+      lock.visible = showsLock(spot.def, state.unlocked) && rise === 1
+      plan.visible = showsPlan(spot.def, state.unlocked) && rise === 1
       model.update?.(state, served.get(state.id) ?? NOTHING, placeSigns(world, this.pack, state.id))
       spot.age += seconds
       model.object.scale.setScalar(hop(spot.age))
@@ -195,6 +210,7 @@ export class FacilityLayer {
   dispose(): void {
     this.group.removeFromParent()
     this.ringShape.dispose()
+    this.planShape.dispose()
     this.ringPaint.dispose()
   }
 }

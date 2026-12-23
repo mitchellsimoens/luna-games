@@ -70,11 +70,11 @@ const dirtyDishes = (guest: 1 | -1, y = TABLE_TOP) => {
  * A white tablecloth over a cherry one. Flowers when it is free, a place laid for a guest, their dish once
  * it has come, or dirty dishes.
  */
-const diningTable =
-  (guest: 1 | -1): PropBuilder =>
+export const diningTableOf =
+  (guest: 1 | -1, furniture: (guest: 1 | -1) => Mesh[] = tableAndChair): PropBuilder =>
   () => {
     const plateAt = [guest * 0.16, TABLE_TOP + 0.012, 0] as const
-    const { object, show } = fuseParts(tableAndChair(guest), {
+    const { object, show } = fuseParts(furniture(guest), {
       free: flowers(),
       laid: placeSetting(guest),
       dirty: dirtyDishes(guest),
@@ -219,6 +219,6 @@ const diningRug: PropBuilder = ({ w, h }) => {
 }
 
 export const restaurantProps: Record<string, PropBuilder> = {
-  diningTable: diningTable(1), diningTableLeft: diningTable(-1),
+  diningTable: diningTableOf(1), diningTableLeft: diningTableOf(-1),
   stove, pass, menuBoard, kitchenTiles, diningRug,
 }

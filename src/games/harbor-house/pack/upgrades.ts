@@ -4,11 +4,11 @@ import { restaurantPlaces } from './meals'
 /** Nothing can be bought before the first guest, so the starting coins do not skip the opening. */
 const afterFirstGuest = { counters: { 'visits.done': 1 } }
 
-export const upgrades: PackInput['upgrades'] = [
+export const upgrades: NonNullable<PackInput['upgrades']> = [
   {
     id: 'room3', label: 'Room 3', description: 'One more room, so more guests can stay.', icon: '🛏️',
     costs: [90], requires: afterFirstGuest,
-    effects: [{ kind: 'unlockFacility', facility: 'room3' }, { kind: 'stat', stat: 'arrivals', add: 25 }],
+    effects: [{ kind: 'unlockFacility', facility: 'room3' }, { kind: 'stat', stat: 'arrivals', add: 30 }],
   },
   {
     id: 'shoes', label: 'Comfy shoes', description: 'You walk faster.', icon: '👟',
@@ -36,7 +36,7 @@ export const upgrades: PackInput['upgrades'] = [
     effects: [
       { kind: 'openZone', zone: 'wing' },
       { kind: 'unlockFacility', facility: 'room4' },
-      { kind: 'stat', stat: 'arrivals', add: 25 },
+      { kind: 'stat', stat: 'arrivals', add: 70 },
     ],
   },
   {
@@ -47,7 +47,7 @@ export const upgrades: PackInput['upgrades'] = [
   {
     id: 'room5', label: 'Room 5', description: 'The best room, with a garden view.', icon: '🌻',
     costs: [320], requires: { upgrades: ['wing'] },
-    effects: [{ kind: 'unlockFacility', facility: 'room5' }, { kind: 'stat', stat: 'arrivals', add: 25 }],
+    effects: [{ kind: 'unlockFacility', facility: 'room5' }, { kind: 'stat', stat: 'arrivals', add: 90 }],
   },
   {
     id: 'east', label: 'East rooms', description: 'A new hall past the garden wing, with Room 6 ready to use.', icon: '🌅',
@@ -62,12 +62,12 @@ export const upgrades: PackInput['upgrades'] = [
   {
     id: 'room7', label: 'Room 7', description: 'Another room in the east hall.', icon: '🛏️',
     costs: [380], requires: { upgrades: ['east'] },
-    effects: [{ kind: 'unlockFacility', facility: 'room7' }, { kind: 'stat', stat: 'arrivals', add: 25 }],
+    effects: [{ kind: 'unlockFacility', facility: 'room7' }, { kind: 'stat', stat: 'arrivals', add: 140 }],
   },
   {
     id: 'room8', label: 'Room 8', description: 'A quiet room at the end of the east hall.', icon: '🌙',
     costs: [440], requires: { upgrades: ['east'] },
-    effects: [{ kind: 'unlockFacility', facility: 'room8' }, { kind: 'stat', stat: 'arrivals', add: 25 }],
+    effects: [{ kind: 'unlockFacility', facility: 'room8' }, { kind: 'stat', stat: 'arrivals', add: 140 }],
   },
   {
     id: 'restaurant', label: 'Restaurant', description: 'Guests can stay for spaghetti or pancakes before they go home.', icon: '🍽️',

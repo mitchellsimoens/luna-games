@@ -1,7 +1,11 @@
 import { loadPack, type PackInput } from '../../../engines/business-sim/headless'
 import { map } from './map'
+import { dayGuest, endlessGoals, rush } from './lively'
 import { afterStay, mealItems, mealTasks, restaurantPlaces } from './meals'
 import { upgrades } from './upgrades'
+import { bathExtra, bathPlaces, bathTasks, bathUpgrades } from './bathrooms'
+import { cash, moneyTasks, register } from './money'
+import { decorating } from './decorating'
 
 const SECOND = 20
 
@@ -15,6 +19,7 @@ const room = (n: number, x: number, y: number, unlocked: boolean): PackInput['fa
   size: { w: 1, h: 2 },
   work: { x: x + 1, y: y + 2 },
   slots: [{ x: x + 1, y: y + 1 }],
+  partner: `bath${n}`,
   pose: 'lie',
   unlocked,
 })
@@ -26,8 +31,8 @@ export const harborHouseInput: PackInput = {
   words: { customer: 'guest', customers: 'guests' },
   currency: { label: 'coins', icon: '💰', initial: 40 },
   map,
-  player: { start: { x: 9, y: 6 }, tilesPerMinute: 180, carry: 2, skills: ['welcome', 'clean', 'cook', 'serve'] },
-  arrivals: { everyTicks: 17 * SECOND, firstTick: 1 * SECOND, maxCustomers: 20 },
+  player: { start: { x: 9, y: 6 }, tilesPerMinute: 180, carry: 2, skills: ['welcome', 'clean', 'cook', 'serve', 'money'] },
+  arrivals: { everyTicks: 24 * SECOND, firstTick: 1 * SECOND, maxCustomers: 24 },
   items: [{ id: 'linen', label: 'Clean sheets', icon: '🧺' }, ...mealItems],
   facilities: [
     {
@@ -51,27 +56,39 @@ export const harborHouseInput: PackInput = {
     room(7, 21, 1, false),
     { ...room(8, 23, 8, false), work: { x: 22, y: 8 }, slots: [{ x: 22, y: 9 }] },
     ...restaurantPlaces,
+    register,
+    ...bathPlaces,
   ],
   queues: [
     {
       id: 'arrivals', label: 'Front desk line',
-      slots: [{ x: 5, y: 8 }, { x: 5, y: 9 }, { x: 5, y: 10 }, { x: 6, y: 10 }, { x: 7, y: 10 }, { x: 7, y: 9 }],
+      slots: [
+        { x: 5, y: 8 }, { x: 5, y: 9 }, { x: 5, y: 10 }, { x: 6, y: 10 }, { x: 7, y: 10 },
+        { x: 7, y: 9 }, { x: 7, y: 8 }, { x: 6, y: 8 }, { x: 6, y: 9 },
+      ],
     },
   ],
   tasks: [
     { id: 'checkIn', label: 'Check in a guest', icon: '🛎️', skill: 'welcome', ticks: 30, priority: 5 },
     { id: 'cleanRoom', label: 'Clean the room', icon: '🧹', skill: 'clean', ticks: 60, priority: 4, needs: [{ item: 'linen', from: 'hands' }] },
     ...mealTasks,
+    ...moneyTasks,
+    ...bathTasks,
   ],
+  cash,
+  decorating,
+  // Explorers are in a hurry: in a full line they are the first to go. Everybody waits long enough to
+  // allow for the money being carried to the register and for bathrooms to be cleaned.
   archetypes: [
     {
-      id: 'traveler', label: 'Traveler', weight: 3, looks: [0, 1, 2, 3], patienceTicks: 50 * SECOND,
-      stages: stay(24 * SECOND, 24),
+      id: 'traveler', label: 'Traveler', weight: 6, looks: [0, 1, 2, 3], patienceTicks: 104 * SECOND,
+      stages: stay(31 * SECOND, 24, 10),
     },
     {
-      id: 'explorer', label: 'Explorer', weight: 1, looks: [4, 5], patienceTicks: 65 * SECOND,
-      stages: stay(32 * SECOND, 34),
+      id: 'explorer', label: 'Explorer', weight: 1, looks: [4, 5], patienceTicks: 63 * SECOND,
+      stages: stay(42 * SECOND, 34, 14),
     },
+    dayGuest,
   ],
   roles: [
     { id: 'attendant', label: 'Room helper', icon: '🧹', skills: ['clean'], tilesPerMinute: 130, carry: 2, look: 0 },
@@ -79,12 +96,13 @@ export const harborHouseInput: PackInput = {
     { id: 'cook', label: 'Cook', icon: '🍳', skills: ['cook'], tilesPerMinute: 130, carry: 1, look: 2 },
     { id: 'waiter', label: 'Waiter', icon: '🍽️', skills: ['serve'], tilesPerMinute: 140, carry: 2, look: 3 },
   ],
-  upgrades,
+  upgrades: [...upgrades, ...bathUpgrades],
   goals: [
     { id: 'firstGuest', label: 'Look after your first guest', counter: 'visits.done', target: 1, reward: 10 },
     { id: 'firstBuy', label: 'Buy an upgrade', counter: 'bought', target: 1 },
     { id: 'happy5', label: 'Send home 5 happy guests', counter: 'visits.happy', target: 5, reward: 30 },
     { id: 'hire', label: 'Hire a helper', counter: 'hired', target: 1, reward: 20 },
+    { id: 'fullHouse', label: 'Get through a full house', counter: 'rushes', target: 1, reward: 60 },
     { id: 'wing', label: 'Open the garden wing', counter: 'buy.wing', target: 1, reward: 40 },
     { id: 'happy20', label: 'Send home 20 happy guests', counter: 'visits.happy', target: 20, reward: 60 },
     { id: 'room5', label: 'Open Room 5', counter: 'buy.room5', target: 1, reward: 60 },
@@ -94,24 +112,33 @@ export const harborHouseInput: PackInput = {
     // A table is cleared once for every meal that was eaten and paid for.
     { id: 'meals10', label: 'Serve 10 meals and clear the tables', counter: 'task.clearTable', target: 10, reward: 80 },
     { id: 'happy100', label: 'Send home 100 happy guests', counter: 'visits.happy', target: 100, reward: 150 },
+    { id: 'bathroom', label: 'Add your first bathrooms', counter: 'buy.bathMain', target: 1, reward: 80 },
+    { id: 'baths10', label: 'Clean 10 bathrooms', counter: 'task.cleanBath', target: 10, reward: 80 },
+    { id: 'decorate1', label: 'Decorate something', counter: 'decorated', target: 1, reward: 20 },
+    { id: 'decorate5', label: 'Decorate 5 times', counter: 'decorated', target: 5, reward: 40 },
   ],
+  endlessGoals,
+  endlessLap: 10,
+  rush,
   tips: [
     { id: 'move', text: 'Drag anywhere to walk. On a keyboard, use the arrow keys.', counter: 'moved', until: 3 },
     { id: 'checkIn', text: 'A guest is coming! Stand behind the front desk to check them in.', counter: 'task.checkIn', until: 1, facility: 'desk' },
     { id: 'clean', text: 'When a guest leaves, pick up clean sheets here, then stand by the bed.', counter: 'task.cleanRoom', until: 1, facility: 'closet' },
+    { id: 'money', text: 'Pick up the money, then take it to the register.', counter: 'task.bankMoney', until: 1, facility: 'register' },
     { id: 'buy', text: 'You have coins to spend! Open Upgrades.', counter: 'bought', until: 1 },
+    { id: 'decorate', text: 'Make a room yours! Tap 🎨 Decorate.', counter: 'decorated', until: 1 },
     { id: 'putBack', text: 'Too many sheets? Stop at the hamper to put them back.', counter: 'putBack', until: 1, facility: 'hamper' },
   ],
 }
 
-function stay(ticks: number, price: number): PackInput['archetypes'][number]['stages'] {
+function stay(ticks: number, price: number, bathPrice: number): PackInput['archetypes'][number]['stages'] {
   return [
     { id: 'line', kind: 'queue', queue: 'arrivals' },
     { id: 'book', kind: 'reserve', tag: 'room' },
     { id: 'checkIn', kind: 'task', task: 'checkIn', at: 'desk' },
     { id: 'toRoom', kind: 'walk' },
     { id: 'sleep', kind: 'wait', ticks },
-    { id: 'pay', kind: 'settle', amount: price, reason: 'Room stay' },
+    { id: 'pay', kind: 'settle', amount: price, reason: 'Room stay', leaves: true, extra: bathExtra(bathPrice) },
     { id: 'checkOut', kind: 'release', task: 'cleanRoom', goto: 'score' },
     ...afterStay,
   ]
@@ -120,4 +147,7 @@ function stay(ticks: number, price: number): PackInput['archetypes'][number]['st
 export const loadHarborHouse = () => loadPack(harborHouseInput)
 
 /** A sensible buying order, used to check pacing without a person playing. */
-export const samplePlan = ['room3', 'attendant', 'shoes', 'training', 'wing', 'basket', 'host', 'room5', 'shoes', 'restaurant', 'cook', 'waiter', 'east', 'training', 'room7', 'attendant', 'room8', 'shoes']
+export const samplePlan = [
+  'room3', 'attendant', 'shoes', 'training', 'wing', 'bathMain', 'basket', 'host', 'room5', 'shoes', 'bathWing',
+  'restaurant', 'cook', 'waiter', 'east', 'training', 'room7', 'attendant', 'room8', 'shoes', 'bathEast',
+]

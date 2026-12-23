@@ -170,6 +170,18 @@ describe('boxing', () => {
     expect(screen.queryByRole('button', { name: 'Later' })).not.toBeInTheDocument()
   })
 
+  it('is not lost to the Escape key once it is packed', async () => {
+    const { user } = open({ donut: 1 })
+    const heard = vi.fn((e: KeyboardEvent) => e.defaultPrevented)
+    window.addEventListener('keydown', heard)
+    await user.keyboard('{Escape}')
+    await toBox(user)
+    await click(user, /^donut 1,/i)
+    await user.keyboard('{Escape}')
+    window.removeEventListener('keydown', heard)
+    expect(heard.mock.results.map((r) => r.value)).toEqual([false, true])
+  })
+
   it('can be left for later', async () => {
     const { user, onLater, onDone } = open()
     await click(user, 'Later')
