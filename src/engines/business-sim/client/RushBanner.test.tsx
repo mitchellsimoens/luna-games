@@ -50,9 +50,9 @@ describe('RushBanner', () => {
 
 describe('the news at the end of a rush', () => {
   it('praises a clean one, and only tells of the end', () => {
-    expect(toastFor({ type: 'rush', phase: 'over', clean: true }, pack)).toEqual({ icon: '⭐', text: 'You did it! Everybody was happy.' })
-    expect(toastFor({ type: 'rush', phase: 'over', clean: false }, pack)).toEqual({ icon: '💨', text: 'Phew! The rush is over.' })
-    expect(toastFor({ type: 'rush', phase: 'soon', clean: false }, pack)).toBeNull()
-    expect(toastFor({ type: 'rush', phase: 'on', clean: false }, pack)).toBeNull()
+    expect(toastFor({ type: 'rush', phase: 'clean' }, pack)).toEqual({ icon: '⭐', text: 'You did it! Everybody was happy.' })
+    expect(toastFor({ type: 'rush', phase: 'over' }, pack)).toEqual({ icon: '💨', text: 'Phew! The rush is over.' })
+    expect(toastFor({ type: 'rush', phase: 'soon' }, pack)).toBeNull()
+    expect(toastFor({ type: 'rush', phase: 'on' }, pack)).toBeNull()
   })
 })

@@ -129,6 +129,8 @@ function badReferences(pack: Pack): string[] {
     !pack.rush || pack.rush.warnTicks < pack.rush.everyTicks,
     'the rush warns no sooner than it starts: "warnTicks" must be less than "everyTicks"',
   )
+  for (const a of pack.archetypes)
+    need(!a.rushOnly || (pack.rush !== undefined && !a.arrivals), `customer "${a.id}" comes only in a rush, so it needs one and the shared clock`)
   const counterUse = [
     ...Object.entries(pack.rush?.after ?? {}).map(([c, n]) => ['the rush', c, n] as const),
     ...pack.goals.map((g) => [`goal "${g.id}"`, g.counter, g.target] as const),
