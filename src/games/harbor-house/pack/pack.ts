@@ -1,5 +1,6 @@
 import { loadPack, type PackInput } from '../../../engines/business-sim/headless'
 import { map } from './map'
+import { endlessGoals, rush } from './lively'
 import { afterStay, mealItems, mealTasks, restaurantPlaces } from './meals'
 import { upgrades } from './upgrades'
 
@@ -27,7 +28,7 @@ export const harborHouseInput: PackInput = {
   currency: { label: 'coins', icon: '💰', initial: 40 },
   map,
   player: { start: { x: 9, y: 6 }, tilesPerMinute: 180, carry: 2, skills: ['welcome', 'clean', 'cook', 'serve'] },
-  arrivals: { everyTicks: 17 * SECOND, firstTick: 1 * SECOND, maxCustomers: 20 },
+  arrivals: { everyTicks: 21 * SECOND, firstTick: 1 * SECOND, maxCustomers: 24 },
   items: [{ id: 'linen', label: 'Clean sheets', icon: '🧺' }, ...mealItems],
   facilities: [
     {
@@ -63,14 +64,15 @@ export const harborHouseInput: PackInput = {
     { id: 'cleanRoom', label: 'Clean the room', icon: '🧹', skill: 'clean', ticks: 60, priority: 4, needs: [{ item: 'linen', from: 'hands' }] },
     ...mealTasks,
   ],
+  // Explorers are in a hurry: in a full line they are the first to go, so most others still leave happy.
   archetypes: [
     {
-      id: 'traveler', label: 'Traveler', weight: 3, looks: [0, 1, 2, 3], patienceTicks: 50 * SECOND,
-      stages: stay(24 * SECOND, 24),
+      id: 'traveler', label: 'Traveler', weight: 3, looks: [0, 1, 2, 3], patienceTicks: 70 * SECOND,
+      stages: stay(31 * SECOND, 24),
     },
     {
-      id: 'explorer', label: 'Explorer', weight: 1, looks: [4, 5], patienceTicks: 65 * SECOND,
-      stages: stay(32 * SECOND, 34),
+      id: 'explorer', label: 'Explorer', weight: 1, looks: [4, 5], patienceTicks: 33 * SECOND,
+      stages: stay(42 * SECOND, 34),
     },
   ],
   roles: [
@@ -85,6 +87,7 @@ export const harborHouseInput: PackInput = {
     { id: 'firstBuy', label: 'Buy an upgrade', counter: 'bought', target: 1 },
     { id: 'happy5', label: 'Send home 5 happy guests', counter: 'visits.happy', target: 5, reward: 30 },
     { id: 'hire', label: 'Hire a helper', counter: 'hired', target: 1, reward: 20 },
+    { id: 'fullHouse', label: 'Get through a full house', counter: 'rushes', target: 1, reward: 60 },
     { id: 'wing', label: 'Open the garden wing', counter: 'buy.wing', target: 1, reward: 40 },
     { id: 'happy20', label: 'Send home 20 happy guests', counter: 'visits.happy', target: 20, reward: 60 },
     { id: 'room5', label: 'Open Room 5', counter: 'buy.room5', target: 1, reward: 60 },
@@ -94,7 +97,10 @@ export const harborHouseInput: PackInput = {
     // A table is cleared once for every meal that was eaten and paid for.
     { id: 'meals10', label: 'Serve 10 meals and clear the tables', counter: 'task.clearTable', target: 10, reward: 80 },
     { id: 'happy100', label: 'Send home 100 happy guests', counter: 'visits.happy', target: 100, reward: 150 },
+    { id: 'fullHouseHappy', label: 'Get through a full house with everybody happy', counter: 'rushes.clean', target: 1, reward: 150 },
   ],
+  endlessGoals,
+  rush,
   tips: [
     { id: 'move', text: 'Drag anywhere to walk. On a keyboard, use the arrow keys.', counter: 'moved', until: 3 },
     { id: 'checkIn', text: 'A guest is coming! Stand behind the front desk to check them in.', counter: 'task.checkIn', until: 1, facility: 'desk' },

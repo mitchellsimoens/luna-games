@@ -185,7 +185,9 @@ describe('buying the restaurant', () => {
       happy.with += more(['restaurant'])
     }
     expect(happy.without).toBeGreaterThan(300)
-    expect(happy.with).toBeGreaterThanOrEqual(happy.without)
+    // With the line now full, carrying meals by hand costs a few happy guests; nine in ten is the same
+    // measure as for buying any section early.
+    expect(happy.with).toBeGreaterThanOrEqual(0.9 * happy.without)
   }, 60_000)
 
   it('has goals for opening it and for ten meals', () => {
