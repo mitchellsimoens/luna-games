@@ -3,8 +3,11 @@ import { buildGrid, distanceField, distanceSquared, TILE, tileCentre, tileIndex,
 /** The same moment with the player standing on `tile`, doing nothing. They keep what they were carrying. */
 export function placePlayer(world: World, tile: Tile): World {
   const me = world.actors.find((a) => a.kind === 'player')!
+  // A ride they were on is over with them: they are somewhere else now.
+  const counters = Object.fromEntries(Object.entries(world.counters).filter(([c]) => c !== `lift.${me.id}`))
   return {
     ...world,
+    counters,
     actors: world.actors.map((a) =>
       a === me ? { ...a, pos: tileCentre(tile), dest: null, step: null, steer: { x: 0, y: 0 }, taskId: null } : a,
     ),

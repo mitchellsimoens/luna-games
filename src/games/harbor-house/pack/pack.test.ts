@@ -4,9 +4,9 @@ import { describe, expect, it } from 'vitest'
 import { minutesToFirstUse } from '../../../../tests/packs/firstUse'
 import { saveFile, type SavedGame } from '../../../../tests/saves/files'
 import { createSim, parseWorld, soak, TICKS_PER_SECOND, TILE, type World } from '../../../engines/business-sim/headless'
-import { loadHarborHouse, samplePlan } from './pack'
+import { loadGroundHotel, samplePlan } from './pack'
 
-const pack = loadHarborHouse()
+const pack = loadGroundHotel()
 const MINUTE = 60 * TICKS_PER_SECOND
 const policy = { shoppingList: samplePlan, works: true }
 

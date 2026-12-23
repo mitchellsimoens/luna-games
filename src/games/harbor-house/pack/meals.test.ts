@@ -15,9 +15,9 @@ import {
   type SimEvent,
   type World,
 } from '../../../engines/business-sim/headless'
-import { harborHouseInput, loadHarborHouse, samplePlan } from './pack'
+import { groundInput, loadGroundHotel, samplePlan } from './pack'
 
-const pack = loadHarborHouse()
+const pack = loadGroundHotel()
 const MINUTE = 60 * TICKS_PER_SECOND
 const DISHES = ['spaghetti', 'pancakes']
 const TABLES = ['diner1', 'diner2', 'diner3', 'diner4']
@@ -32,8 +32,8 @@ const paidSoFar = (w: World) =>
   Object.entries(w.counters).reduce((n, [c, v]) => (c.startsWith('pile.') || c === 'purse' || c === 'earned' ? n + v : n), 0)
 
 /** The hotel with money to spend, and a restaurant that needs nothing else first. `everyoneEats` leaves out the choice to go home while there is a table. */
-function hotel({ everyoneEats = false, gap = harborHouseInput.arrivals.everyTicks } = {}): Pack {
-  const input = structuredClone(harborHouseInput) as PackInput
+function hotel({ everyoneEats = false, gap = groundInput.arrivals.everyTicks } = {}): Pack {
+  const input = structuredClone(groundInput) as PackInput
   input.currency.initial = 5000
   input.arrivals.everyTicks = gap
   input.upgrades = input.upgrades!.map((u) => ({ ...u, requires: u.id === 'restaurant' ? {} : { ...u.requires, counters: {} } }))

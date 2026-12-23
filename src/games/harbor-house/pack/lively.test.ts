@@ -2,9 +2,9 @@
 import { describe, expect, it } from 'vitest'
 import { lostFromSave, playAtPace, share } from '../../../../tests/packs/pace'
 import { TICKS_PER_SECOND } from '../../../engines/business-sim/headless'
-import { loadHarborHouse, samplePlan } from './pack'
+import { loadGroundHotel, samplePlan } from './pack'
 
-const pack = loadHarborHouse()
+const pack = loadGroundHotel()
 const SECOND = TICKS_PER_SECOND
 const MINUTE = 60 * SECOND
 describe('a full house', () => {

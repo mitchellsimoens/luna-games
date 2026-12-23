@@ -3,9 +3,9 @@ import { describe, expect, it } from 'vitest'
 import { count, run, wealthy } from '../../../../tests/packs/run'
 import { standAside } from '../../../../tests/packs/standAside'
 import { buildGrid, distanceField, tileIndex, TICKS_PER_SECOND, type World } from '../../../engines/business-sim/headless'
-import { harborHouseInput, loadHarborHouse } from './pack'
+import { groundInput, loadGroundHotel } from './pack'
 
-const pack = loadHarborHouse()
+const pack = loadGroundHotel()
 const MINUTE = 60 * TICKS_PER_SECOND
 const settles = pack.archetypes.flatMap((a) => a.stages.flatMap((s) => (s.kind === 'settle' ? [s] : [])))
 const piles = (w: World) => Object.entries(w.counters).filter(([c]) => c.startsWith('pile.'))
@@ -36,7 +36,7 @@ describe('money at the hotel', () => {
   })
 
   it('is picked up and carried by the player alone: with nobody at the controls it only piles up', () => {
-    const p = wealthy(harborHouseInput)
+    const p = wealthy(groundInput)
     const hired = run({ p, ticks: 3 * MINUTE, buy: ['attendant', 'host'] })
     const idle = run({ p, from: standAside(p, hired), ticks: 3 * MINUTE, works: false })
     expect(piles(idle).length).toBeGreaterThan(0)
