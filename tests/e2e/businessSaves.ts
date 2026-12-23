@@ -91,6 +91,18 @@ export function busyCafe(tile: Tile): World {
   return world
 }
 
+/** Everything bought, a crowd in the house and money left all over it, because the player does nothing. */
+export function busyHotel(): World {
+  const start = soak(hotel.pack, { seed: 3, ticks: 32 * MINUTE, policy: { shoppingList: hotel.plan, works: true } })
+  expect(start.counters.bought, 'upgrades in the prepared save').toBe(hotel.plan.length)
+  const piles = (w: World) => Object.keys(w.counters).filter((k) => k.startsWith('pile.') && w.counters[k] > 0).length
+  const full = (w: World) => w.visits.length >= 14 && piles(w) >= 6
+  const crowd = { ...hotel.pack, arrivals: { ...hotel.pack.arrivals, everyTicks: 80 } }
+  const world = run({ p: crowd, from: start, ticks: 20 * MINUTE, works: false, until: full })
+  expect(full(world), 'a full hotel with money everywhere in the prepared save').toBe(true)
+  return world
+}
+
 /** The bakery open, a box customer at the counter and the player at the table, not yet started. */
 export function cafeWithBoxOrder(): World {
   const waiting = (w: World) => w.tasks.some((t) => t.defId === 'packBox')
