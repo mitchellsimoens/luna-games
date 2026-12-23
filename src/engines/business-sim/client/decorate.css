@@ -22,8 +22,11 @@
 
 .biz-swatches {
   flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: grid; align-content: start;
+  /* A card is as tall as its words: left to itself a short sheet squeezes the rows and the price spills out. */
+  grid-auto-rows: max-content;
   grid-template-columns: repeat(auto-fill, minmax(5rem, 1fr)); gap: 0.5rem; padding: 0.45rem 0.3rem 0.3rem;
 }
+.biz-swatches .biz-empty { grid-column: 1 / -1; margin: 0; text-align: center; }
 .biz-swatch {
   position: relative; display: grid; justify-items: center; align-content: start; gap: 0.1rem; min-height: 5.6rem; padding: 0.3rem 0.25rem;
   border: 3px solid var(--biz-line); border-radius: 1.1rem; background: #fff; color: var(--biz-ink); font: inherit; cursor: pointer;
@@ -48,6 +51,17 @@
 .biz-plan-thing { fill: var(--biz-accent); opacity: 0.8; }
 .biz-plan-seat { fill: var(--biz-ink); }
 
+/* A small phone: everything above the choices is packed closer, so that a whole row of them shows. */
+@media (max-width: 22.5rem) and (min-height: 30.01rem) {
+  .biz-decor .biz-panel { height: min(60dvh, 28rem); }
+  .biz-decor .biz-panel-head { padding-top: 0.3rem; }
+  .biz-decor .biz-panel-body { padding-inline: 0.6rem; }
+  .biz-decor .biz-round { width: 2.75rem; height: 2.75rem; }
+  .biz-surprise-words { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .biz-surprise { min-width: 2.75rem; padding-inline: 0.6rem; }
+  .biz-tabs { margin-top: 0.3rem; }
+  .biz-decor-note { margin: 0.2rem 0; font-size: 0.85rem; }
+}
 @media (max-height: 30rem) {
   .biz .biz-decor { align-items: stretch; justify-items: end; }
   .biz-decor .biz-panel { width: min(24rem, 52vw); height: 100%; border-radius: 1.4rem 0 0 1.4rem; }

@@ -140,7 +140,6 @@ export type RejectReason =
   | 'taskGone'
   | 'taskTaken'
   | 'taskBlocked'
-  | 'busy'
 
 export type SimEvent =
   | { type: 'command'; ok: true; command: Command }

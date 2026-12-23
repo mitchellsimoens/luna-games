@@ -1,5 +1,5 @@
 /**
- * Ready-made choices for decorating, as plain data: a name a child can read and two colours. The first
+ * Ready-made choices for decorating, as plain data: a name a child can read and two colors. The first
  * of each is the hotel as it is today. For furniture `id` also picks the shape.
  */
 export interface Look {
@@ -12,7 +12,7 @@ const look = (id: string, label: string, main: string, trim: string): Look => ({
 
 /** Cover, then stripes and trimmings. */
 export const BED_LOOKS: readonly Look[] = [
-  look('classic', 'Cosy bed', '#1f8a83', '#d9a441'),
+  look('classic', 'Cozy bed', '#1f8a83', '#d9a441'),
   look('canopy', 'Princess bed', '#b57bd6', '#fff1d6'),
   look('car', 'Race car', '#e0453c', '#ffd23f'),
   look('cloud', 'Cloud bed', '#7fc4ee', '#ffd95a'),
@@ -56,4 +56,13 @@ export const WALL_LOOKS: readonly Look[] = [
   look('leaf', 'Leaf green', '#9fce7c', '#f1fae6'),
   look('peach', 'Peach', '#f4a979', '#fff0e3'),
   look('night', 'Starry night', '#3f5590', '#ffd95a'),
+]
+
+/** The rug in the front hall: outside, then the edge. */
+export const RUG_LOOKS: readonly Look[] = [
+  look('classic', 'Blue rug', '#27406b', '#d9a441'),
+  look('berry', 'Berry rug', '#b8356f', '#ffd3e6'),
+  look('meadow', 'Meadow rug', '#4f9d5d', '#fff1a8'),
+  look('rainbow', 'Rainbow', '#e0453c', '#ffd23f'),
+  look('star', 'Star rug', '#3f5590', '#ffd95a'),
 ]

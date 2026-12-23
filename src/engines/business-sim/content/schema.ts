@@ -281,6 +281,8 @@ export const packSchema = z.strictObject({
   upgrades: z.array(upgradeSchema).default([]),
   goals: z.array(z.strictObject({ id, label, counter: z.string(), target: positive, reward: whole.default(0) })).default([]),
   endlessGoals: z.array(endlessGoalSchema).default([]),
+  /** How many of them make a round, after which they ask for more. Fixed, so that a longer list changes no running goal. */
+  endlessLap: positive.optional(),
   rush: rushSchema.optional(),
   decorating: decoratingSchema.optional(),
   /** Money left behind: the player's jobs to pick it up and to take it to the till. */

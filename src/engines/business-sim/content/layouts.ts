@@ -9,6 +9,15 @@ import type { DecorPart, DecorSpot, FacilityDef, Pack } from './schema'
 
 export const layoutKey = (spotId: string): string => `layout.${spotId}`
 
+/** One more than the layout asked for while the place was in use. */
+export const wishKey = (spotId: string): string => `wish.${spotId}`
+
+/** The layout that is waiting for the place to be free. */
+export const wishedLayout = (counters: Counts, spot: DecorSpot): number | null => {
+  const n = counters[wishKey(spot.id)] ?? 0
+  return n > 0 && n <= spot.layouts.length ? n - 1 : null
+}
+
 /** A saved number that no longer exists counts as the first. */
 export function layoutIndex(counters: Counts, spot: DecorSpot): number {
   const n = counters[layoutKey(spot.id)] ?? 0

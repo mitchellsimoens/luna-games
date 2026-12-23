@@ -26,9 +26,9 @@ function running(world: World, pack: Pack): EndlessGoalDef | null {
   return def && owned(world, def) ? def : null
 }
 
-/** Grows once each time round the whole list. */
+/** Grows once each time round. */
 function targetOf(world: World, pack: Pack, def: EndlessGoalDef): number {
-  const times = Math.floor((world.counters[ROUND] ?? 0) / pack.endlessGoals.length)
+  const times = Math.floor((world.counters[ROUND] ?? 0) / (pack.endlessLap ?? pack.endlessGoals.length))
   return Math.min(def.most, def.target + def.grow * times)
 }
 
