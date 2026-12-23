@@ -46,7 +46,7 @@ export function parseWorld(raw: unknown, pack: Pack): World {
   if (!parsed.success) throw new SaveError(parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`))
   // Where things stand depends on the layouts the save has chosen.
   const laidOut = effectivePack(pack, parsed.data.counters)
-  const placed = moveOutOfWalls(addMissingContent(dropLostMarks(parsed.data), laidOut), laidOut)
+  const placed = moveOutOfWalls(addMissingContent(dropLostMarks(parsed.data, laidOut), laidOut), laidOut)
   const world = restoreMoney(repairLifts(placed, laidOut), laidOut)
   const problems = checkInvariants(world, pack)
   if (problems.length > 0) throw new SaveError(problems)

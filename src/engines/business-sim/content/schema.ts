@@ -137,6 +137,8 @@ const stageSchema = z.discriminatedUnion('kind', [
   z.strictObject({ ...next, kind: z.literal('queue'), queue: id, patient: z.boolean().default(false) }),
   z.strictObject({ ...next, kind: z.literal('reserve'), tag: id }),
   z.strictObject({ ...next, kind: z.literal('walk') }),
+  /** A driver leaves the car at the place held and goes on by foot from `to`, a floor tile beside it. */
+  z.strictObject({ ...next, kind: z.literal('getOut'), to: tile }),
   /** `at` is a facility tag, or 'slot' for the place this customer has reserved. */
   z.strictObject({ ...next, kind: z.literal('task'), task: id, at: id, /** Never costs patience. */ patient: z.boolean().default(false) }),
   /** Decides what this customer wants: between `min` and `max` things, remembered until they leave. */

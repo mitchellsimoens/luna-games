@@ -1,3 +1,4 @@
+import { footKey } from '../core/drivers'
 import { isScored, scoredKey } from '../core/scored'
 import type { Visit, World } from '../core/types'
 import { count } from './context'
@@ -31,5 +32,6 @@ export const wasHappy = (world: World, v: Visit): boolean => world.counters[scor
 /** Call when the visit is gone for good. */
 export function forget(world: World, v: Visit): void {
   delete world.counters[scoredKey(v)]
+  delete world.counters[footKey(v.id)]
   forgetWants(world, v)
 }

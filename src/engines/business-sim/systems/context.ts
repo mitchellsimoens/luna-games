@@ -1,6 +1,7 @@
 import { buildGrid } from '../content/packGrid'
 import type { ArchetypeDef, FacilityDef, ItemDef, Pack, TaskDef } from '../content/schema'
 import type { Surface } from '../content/sections'
+import { footKey } from '../core/drivers'
 import { distanceField, tileIndex, type Grid } from '../core/grid'
 import type { Actor, FacilityState, SimEvent, Task, Tile, Visit, World } from '../core/types'
 
@@ -48,6 +49,8 @@ export function createNav(pack: Pack): Nav {
 export function laneOf(world: World, pack: Pack, a: Actor): ArchetypeDef['lane'] {
   if (a.kind !== 'customer') return undefined
   const visit = world.visits.find((v) => v.actorId === a.id)
+  // Whoever has left the car walks like everybody else.
+  if (visit && footKey(visit.id) in world.counters) return undefined
   return pack.archetypes.find((x) => x.id === visit?.archetype)?.lane
 }
 

@@ -6,6 +6,7 @@ import { distanceField, distanceSquared, isWalkable, tileCentre, tileIndex, tile
 import { SCORED, scoredKey } from '../core/scored'
 import type { Actor, FacilityState, Point, Tile, World } from '../core/types'
 import { laneOf } from './context'
+import { lostDrivers } from './drivers'
 import { fits } from './movement'
 import { lostWants } from './orders'
 
@@ -63,10 +64,10 @@ export function addMissingContent(world: World, pack: Pack): World {
   return { ...world, facilities: [...world.facilities, ...missing.map(added)], queues }
 }
 
-/** Forgets early counts and orders of visits that are not in the save. Nothing else depends on them. */
-export function dropLostMarks(world: World): World {
+/** Forgets early counts, orders and drivers of visits that are not in the save, and cars nobody is waiting on. */
+export function dropLostMarks(world: World, pack: Pack): World {
   const kept = new Set(world.visits.map(scoredKey))
-  const lost = new Set(lostWants(world))
+  const lost = new Set([...lostWants(world), ...lostDrivers(world, pack)])
   const counters = Object.fromEntries(
     Object.entries(world.counters).filter(([c]) => !lost.has(c) && (!c.startsWith(SCORED) || kept.has(c))),
   )

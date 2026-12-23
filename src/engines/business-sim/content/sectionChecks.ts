@@ -2,6 +2,8 @@ import { distanceField, sameTile, tileIndex } from '../core/grid'
 import type { Tile } from '../core/types'
 import { buildGrid } from './packGrid'
 import type { Door, FacilityDef, Pack, UpgradeDef } from './schema'
+import { driverStages } from './getOut'
+import { kerbSteps } from './getOutChecks'
 import { lanesInto } from './laneChecks'
 import { isSurface, MAIN, neighbours, place, plansOf, planTiles, tilesOf, toWorld, type Plan } from './sections'
 
@@ -34,18 +36,20 @@ export function requirementChain(pack: Pack, id: string): string[] | null {
 export function badPlans(pack: Pack): string[] {
   const plans = plansOf(pack)
   const pairs = plans.flatMap((a, i) => plans.slice(i + 1).map((b) => [a, b] as const))
-  return [...plans.flatMap(badDoors), ...badLaneEdges(plans), ...pairs.flatMap(([a, b]) => badPair(a, b))]
+  return [...plans.flatMap(badDoors), ...badLaneEdges(plans, kerbSteps(pack)), ...pairs.flatMap(([a, b]) => badPair(a, b))]
 }
 
 /**
  * A lane is outdoors. It may run along grass with nothing between, but a wall has to part it from the
- * floor, and no door may open onto it. A window is a facility that stands on that wall.
+ * floor, and no door may open onto it. A window is a facility that stands on that wall. A section where
+ * somebody gets out of a car is the exception: its floor may be a kerb.
  */
-function badLaneEdges(plans: Plan[]): string[] {
+function badLaneEdges(plans: Plan[], steps: Tile[]): string[] {
   const lane = new Set(plans.flatMap(tilesOf).filter((t) => isSurface(t.char, 'lane')).map(place))
   const besideLane = (t: Tile) => beside(t).some((n) => lane.has(place(n)))
   return plans.flatMap((plan) => {
-    const bare = tilesOf(plan).find((t) => isSurface(t.char, 'floor') && besideLane(t))
+    const kerbed = tilesOf(plan).some((t) => steps.some((s) => sameTile(s, t)))
+    const bare = kerbed ? undefined : tilesOf(plan).find((t) => isSurface(t.char, 'floor') && besideLane(t))
     const doors = plan.doors.flatMap((d) => d.tiles.map((t) => ({ id: d.id, at: toWorld(plan, t) }))).filter((d) => besideLane(d.at))
     return [
       ...(bare ? [`a lane touches the floor at ${place(bare)} in "${plan.id}" with no wall between them`] : []),
@@ -213,6 +217,9 @@ function spotsOf(pack: Pack): Spot[] {
         lane ? [one(`the start of "${id}"`, lane.start, needs, lane.start), one(`the end of "${id}"`, lane.end, needs, lane.start)] : [],
       ),
     ),
+    ...pack.archetypes.flatMap(({ id, section, stages }) =>
+      stages.flatMap((s) => (s.kind === 'getOut' ? waysToOpen(pack, section).map((needs) => one(`where "${id}" gets out`, s.to, needs)) : [])),
+    ),
     ...pack.facilities.filter((f) => f.unlocked).flatMap((f) => facilitySpots(f, [])),
     ...pack.upgrades.flatMap((u) => {
       const needs = sectionsWith(pack, u.id)
@@ -233,7 +240,8 @@ const waysToOpen = (pack: Pack, section: string | undefined): string[][] =>
 /** A line exists as soon as anybody could join it, on the surface they use. One nobody joins is checked as floor. */
 function queueSpots(pack: Pack, { id, slots }: Pack['queues'][number]): Array<{ tile: Tile; needs: string[]; lane?: Tile }> {
   const users = pack.archetypes.filter((a) => a.stages.some((s) => s.kind === 'queue' && s.queue === id))
-  const ways = users.flatMap((a) => waysToOpen(pack, a.section).map((needs) => ({ needs, lane: a.lane?.start })))
+  const driven = (a: Pack['archetypes'][number]) => driverStages(a).some((s) => s.kind === 'queue' && s.queue === id)
+  const ways = users.flatMap((a) => waysToOpen(pack, a.section).map((needs) => ({ needs, lane: driven(a) ? a.lane!.start : undefined })))
   return (ways.length > 0 ? ways : [{ needs: [] }]).flatMap((way) => slots.map((tile) => ({ tile, ...way })))
 }
 

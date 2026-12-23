@@ -3,8 +3,9 @@ import { weightedIndex } from '../core/rng'
 import { isScored } from '../core/scored'
 import type { SlotRef, Task, Visit, World } from '../core/types'
 import { leaveMoney, moneyMoved, payNow } from './cash'
-import { actor, count, facility, facilityDef, findTask, findVisit, type Ctx } from './context'
+import { actor, count, facility, facilityDef, findTask, findVisit, laneOf, type Ctx } from './context'
 import { decorBonus } from './decor'
+import { driveOff, getOut, parked } from './drivers'
 import { stepDone } from './growing'
 import { forgetRider } from './lifts'
 import { isAt, walk } from './movement'
@@ -54,6 +55,7 @@ function vacate(ctx: Ctx, v: Visit, task: string | undefined): void {
   if (task) openTask(ctx, { key: `slot:${facilityId}:${index}`, defId: task, facilityId, slotIndex: index })
   if (task && partner) dirtyPartner(ctx, partner)
   forgetEarly(ctx.world, facilityId)
+  if (!task) driveOff(ctx.world, facilityId, index)
   v.slot = null
 }
 
@@ -111,6 +113,9 @@ export function enterStage(ctx: Ctx, v: Visit): void {
         visitId: v.id,
       }).id
       return
+    case 'getOut':
+      getOut(ctx, v, stage.to)
+      return advance(ctx, v)
     case 'wait':
       v.timer = 0
       return
@@ -144,6 +149,7 @@ export function enterStage(ctx: Ctx, v: Visit): void {
 export function taskFinished(ctx: Ctx, task: Task): void {
   moneyMoved(ctx, task)
   stepDone(ctx, task)
+  parked(ctx.world, task)
   const visit = findVisit(ctx.world, task.visitId)
   if (!visit || visit.taskId !== task.id) return
   visit.taskId = null
@@ -226,7 +232,7 @@ export function updateVisits(ctx: Ctx): void {
       continue
     }
     const a = actor(world, v.actorId)
-    const wayOut = archetype(pack, v.archetype).lane?.end ?? pack.map.exit
+    const wayOut = laneOf(world, pack, a)?.end ?? pack.map.exit
     if (isAt(a, wayOut)) {
       forget(world, v)
       forgetRider(world, a.id)

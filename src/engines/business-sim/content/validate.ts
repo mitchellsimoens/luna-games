@@ -3,6 +3,7 @@ import { REACH } from '../core/types'
 import { badCash } from './cashChecks'
 import { badDecor, badLayouts } from './decorChecks'
 import { badEndless } from './endlessChecks'
+import { badGetOut } from './getOutChecks'
 import { badJourneys } from './journeyChecks'
 import { badDrives, badLaneUse } from './laneChecks'
 import { badLevels } from './liftChecks'
@@ -37,6 +38,7 @@ export function loadPack(raw: unknown): Pack {
     ...badLaneUse(pack),
     ...badOrders(pack),
     ...badOutdoors(pack),
+    ...badGetOut(pack),
     ...badCash(pack),
     ...badPartners(pack),
     ...badUnlocks(pack),
