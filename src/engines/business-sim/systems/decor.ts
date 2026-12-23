@@ -8,6 +8,7 @@ import { tileOf } from '../core/grid'
 import type { Command, RejectReason, World } from '../core/types'
 import { count, facility, type Ctx } from './context'
 import { post } from './economy'
+import { bloomPercent, totalPercent } from './growing'
 import { moveOutOfWalls } from './setup'
 
 const ownedKey = (partId: string, optionId: string): string => `owned.${partId}.${optionId}`
@@ -29,9 +30,11 @@ export function bonusPercent(world: World, pack: Pack, facilityId: string): numb
   return spot.parts.reduce((n, id) => n + partOf(pack, id)!.options[styleOf(world, spot, id, pack)].bonus, 0)
 }
 
-/** The part of a price that the decoration adds, to the nearest coin. */
-export const decorBonus = (world: World, pack: Pack, facilityId: string | undefined, price: number): number =>
-  facilityId ? Math.floor((price * bonusPercent(world, pack, facilityId) + 50) / 100) : 0
+/** The part of a price that the decoration, and anything in bloom, adds, to the nearest coin. */
+export function decorBonus(world: World, pack: Pack, facilityId: string | undefined, price: number): number {
+  const decor = facilityId ? bonusPercent(world, pack, facilityId) : 0
+  return Math.floor((price * totalPercent(decor, bloomPercent(world, pack)) + 50) / 100)
+}
 
 /** Furniture only moves when nothing there is in use and nobody but the player is standing about. */
 export function canArrange(world: World, spot: DecorSpot): boolean {

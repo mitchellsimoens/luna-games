@@ -5,6 +5,7 @@ import type { SlotRef, Task, Visit, World } from '../core/types'
 import { leaveMoney, moneyMoved, payNow } from './cash'
 import { actor, count, facility, facilityDef, findTask, findVisit, type Ctx } from './context'
 import { decorBonus } from './decor'
+import { stepDone } from './growing'
 import { forgetRider } from './lifts'
 import { isAt, walk } from './movement'
 import { placeOrder, settleAmount } from './orders'
@@ -142,6 +143,7 @@ export function enterStage(ctx: Ctx, v: Visit): void {
 /** Called when a task belonging to a visit has been completed. */
 export function taskFinished(ctx: Ctx, task: Task): void {
   moneyMoved(ctx, task)
+  stepDone(ctx, task)
   const visit = findVisit(ctx.world, task.visitId)
   if (!visit || visit.taskId !== task.id) return
   visit.taskId = null

@@ -76,6 +76,16 @@ const upkeepSchema = z.strictObject({
   closes: z.boolean().default(false),
 })
 
+/** Job, wait, job, wait, and then in bloom for a while. */
+const growsSchema = z.strictObject({
+  steps: z.array(z.strictObject({ task: id, ticks: positive })).min(1),
+  /** Percent more on every payment while in bloom. */
+  bonus: positive,
+  lasts: positive,
+  /** The job of the step to start over at; the last one when missing. */
+  again: id.optional(),
+})
+
 const facilitySchema = z.strictObject({
   id,
   label,
@@ -103,6 +113,7 @@ const facilitySchema = z.strictObject({
   /** On a partner: the job it needs after being used. */
   partnerTask: id.optional(),
   upkeep: upkeepSchema.optional(),
+  grows: growsSchema.optional(),
 })
 
 const taskSchema = z.strictObject({

@@ -8,6 +8,7 @@ import { createNav, findTask, player, type Ctx, type Nav } from './context'
 import { arrange, decorate } from './decor'
 import { buy, updateGoals } from './economy'
 import { updateEndless } from './endless'
+import { updateGrowing } from './growing'
 import { finishTask, putDown } from './handsOn'
 import { checkInvariants } from './invariants'
 import { repairLifts, ride, updateRides } from './lifts'
@@ -114,6 +115,7 @@ function tick(ctx: Ctx, commands: readonly Command[], look: Looks): void {
   updateVisits(ctx)
   openRestocks(ctx)
   updateUpkeep(ctx)
+  updateGrowing(ctx)
   updatePlayer(ctx)
   updateWorkers(ctx)
   updateGoals(ctx)

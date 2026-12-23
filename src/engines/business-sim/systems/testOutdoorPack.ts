@@ -1,6 +1,13 @@
 import type { PackInput } from '../content/schema'
 import { testPackInput } from './testPack'
 
+type Facility = PackInput['facilities'][number]
+
+/** A growing place: planted once, then watered again after each bloom. */
+export const plot = (id: string, x: number, y: number): Facility => ({
+  id, label: 'Plot', icon: 'L', prop: 'box', at: { x, y }, work: { x, y: y - 1 },
+  grows: { steps: [{ task: 'plant', ticks: 60 }, { task: 'water', ticks: 80 }], bonus: 20, lasts: 200 },
+})
 
 /** Adds the three jobs, taught to the player and the helper. */
 function withJobs(base: PackInput): PackInput {
@@ -26,6 +33,7 @@ export function outdoorPackInput(base: PackInput = testPackInput()): PackInput {
     ...input,
     facilities: [
       ...input.facilities.map((f) => (f.id === 'bay1' ? { ...f, upkeep: { task: 'skim', everyTicks: 200, closes: true } } : f)),
+      plot('plot', 6, 6),
     ],
   }
 }
