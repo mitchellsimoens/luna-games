@@ -1,9 +1,10 @@
 /** Things outside the hotel: the pool and the garden here, the front entrance in `entrance`. */
+import type { Mesh } from 'three'
 import { ball, box, cylinder, fuseParts, type PropBuilder } from '../../../engines/business-sim'
 import { entranceProps } from './entrance'
 import { gardenProps } from './garden'
 import { yardProps } from './yard'
-import { BRASS, CHERRY, LINEN, SHINE, TEAL, TIMBER, TIMBER_DARK, WHITE, oval, solid, sparkle, turned } from './palette'
+import { BRASS, CHERRY, LINEN, SHINE, TEAL, TIMBER, TIMBER_DARK, WHITE, moved, oval, solid, sparkle, turned } from './palette'
 
 const STONE = '#f1e6d0'
 const POOL_WATER = '#4fc3e8'
@@ -64,6 +65,7 @@ const pool: PropBuilder = ({ w, h }) => {
   let [untidy, swimming] = [false, false]
   const look = () => show({ clear: !untidy, leaves: untidy, float: swimming })
   look()
+  object.castShadow = false
   return {
     object,
     update(state, _served, signs) {
@@ -74,8 +76,7 @@ const pool: PropBuilder = ({ w, h }) => {
 }
 
 /** A wooden lounger with a striped towel. Its bed is low enough for a guest to lie on. */
-const poolChair: PropBuilder = () => ({
-  object: solid(
+export const chairParts = (): Mesh[] => [
     ...[-0.3, 0.3].flatMap((x) => [-0.68, 0.68].map((z) => box(TIMBER_DARK, [0.09, 0.24, 0.09], [x, 0, z]))),
     box(TIMBER, [0.74, 0.1, 1.66], [0, 0.22, 0]),
     box(LINEN, [0.64, 0.08, 1.56], [0, 0.32, 0]),
@@ -83,26 +84,28 @@ const poolChair: PropBuilder = () => ({
     ...[-0.02, 0.26, 0.54].map((z) => box(WHITE, [0.665, 0.04, 0.1], [0, 0.39, z])),
     box(TEAL, [0.66, 0.16, 0.04], [0, 0.24, 0.84]),
     box('#ffd23f', [0.5, 0.14, 0.3], [0, 0.38, -0.62]),
-  ),
-})
+]
 
 /** Rings of two colors, one above another, make a striped sunshade. */
-const parasol: PropBuilder = (_size, paint) => {
+const shade = (main: string, trim: string): Mesh[] => [
+  cylinder(STONE, 0.22, 0.07),
+  cylinder(LINEN, 0.035, 1.4),
+  cylinder(main, 0.61, 0.1, [0, 1.22, 0], 0.45),
+  cylinder(trim, 0.45, 0.11, [0, 1.32, 0], 0.27),
+  cylinder(main, 0.27, 0.12, [0, 1.43, 0], 0.03),
+  ball(BRASS, 0.06, [0, 1.59, 0]),
+  ...Array.from({ length: 12 }, (_, i) => {
+    const a = (i / 12) * Math.PI * 2
+    return ball(i % 2 ? trim : main, 0.09, [Math.cos(a) * 0.55, 1.22, Math.sin(a) * 0.55], 0.7)
+  }),
+]
+
+/** One sunshade at each end of its tiles, as one mesh so that both cost one draw. */
+const parasol: PropBuilder = ({ w }, paint) => {
   const [main, trim = WHITE] = paint?.colors ?? [CHERRY, WHITE]
-  return {
-    object: solid(
-      cylinder(STONE, 0.22, 0.07),
-      cylinder(LINEN, 0.035, 1.4),
-      cylinder(main, 0.61, 0.1, [0, 1.22, 0], 0.45),
-      cylinder(trim, 0.45, 0.11, [0, 1.32, 0], 0.27),
-      cylinder(main, 0.27, 0.12, [0, 1.43, 0], 0.03),
-      ball(BRASS, 0.06, [0, 1.59, 0]),
-      ...Array.from({ length: 12 }, (_, i) => {
-        const a = (i / 12) * Math.PI * 2
-        return ball(i % 2 ? trim : main, 0.09, [Math.cos(a) * 0.55, 1.22, Math.sin(a) * 0.55], 0.7)
-      }),
-    ),
-  }
+  const object = solid(...[-1, 1].flatMap((side) => moved(shade(main, trim), (side * (w - 1)) / 2, 0)))
+  object.castShadow = false
+  return { object }
 }
 
-export const outdoorProps: Record<string, PropBuilder> = { pool, poolChair, parasol, ...gardenProps, ...entranceProps, ...yardProps }
+export const outdoorProps: Record<string, PropBuilder> = { pool, parasol, ...gardenProps, ...entranceProps, ...yardProps }

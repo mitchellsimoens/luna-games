@@ -4,8 +4,10 @@
  */
 import { Group, Mesh } from 'three'
 import { ball, box, cylinder, type PropBuilder } from '../../../engines/business-sim'
+import { canopyParts, cartParts, standParts } from './entrance'
 import { benchParts, treeParts } from './garden'
-import { BRASS, CHERRY, IRON, LINEN, TEAL, TIMBER, WHITE, oval, solid } from './palette'
+import { chairParts } from './outdoors'
+import { BRASS, CHERRY, IRON, LINEN, TEAL, TIMBER, WHITE, moved, oval, solid } from './palette'
 
 const PAVING = ['#e9dcc0', '#ded0b2']
 const HEDGE = '#3f8a4c'
@@ -53,11 +55,6 @@ const path = (x: number, z: number, long: number): Mesh[] =>
     [-0.47, 0.47].map((dx) => slab(PAVING[(i + (dx > 0 ? 1 : 0)) % 2], x + dx, z + i * 0.5 + 0.25, 0.86, 0.44, 0.025)),
   ).flat()
 
-const moved = (parts: Mesh[], x: number, z: number): Mesh[] => {
-  for (const m of parts) m.position.set(m.position.x + x, m.position.y, m.position.z + z)
-  return parts
-}
-
 /** Eight across and seven deep: the front door at the top, the way to the drive at the bottom. */
 const gardenYard: PropBuilder = ({ w, h }) => {
   const at = frame(w, h)
@@ -77,8 +74,9 @@ const gardenYard: PropBuilder = ({ w, h }) => {
       ...moved(benchParts(2), at.x(1), at.z(1.45)),
       ...moved(treeParts(), at.x(0.55), at.z(5.5)),
       ...moved(treeParts(), at.x(7.45), at.z(5.5)),
-      ...lamp(at.x(2.75), at.z(3.5)),
-      ...lamp(at.x(5.25), at.z(3.5)),
+      // Beside the path, where a post hides no flowers.
+      ...lamp(at.x(3.1), at.z(5.6)),
+      ...lamp(at.x(4.9), at.z(5.6)),
       // Little daisies in the grass.
       ...[[0.5, 3.2], [2.4, 1.6], [6.6, 3.4], [7.5, 2.6], [2.6, 5.8], [6.2, 1.5], [0.7, 4.1]].flatMap(([x, z], i) => [
         oval(BLOOMS[i % 4], 0.07, 0.07, 0.035, [at.x(x), 0, at.z(z)]),
@@ -105,6 +103,13 @@ const driveYard: PropBuilder = ({ w, h }) => {
       ...pot(at.x(2.5), at.z(1.35), '#f2788f'),
       ...pot(at.x(5.5), at.z(1.35), '#ffd23f'),
       ...lamp(at.x(0.5), at.z(2.6)),
+      // The roof the cars stop under, the valet's stand and the luggage cart.
+      ...moved(canopyParts(5, 3), at.x(5.5), at.z(2.5)),
+      ...moved(standParts(), at.x(7.5), at.z(1.5)),
+      ...moved(cartParts(), at.x(1.5), at.z(1.5)),
+      // Painted lines where a car pulls up.
+      ...[3.04, 3.96].map((z) => box(WHITE, [0.96, 0.012, 0.06], [at.x(6.5), 0, at.z(z)])),
+      ...[6.04, 6.96].map((x) => box(WHITE, [0.06, 0.013, 0.96], [at.x(x), 0, at.z(3.5)])),
     ),
   }
 }
@@ -112,8 +117,9 @@ const driveYard: PropBuilder = ({ w, h }) => {
 /** Eight across and eight deep, with the restaurant's wall on the left. */
 const poolYard: PropBuilder = ({ w, h }) => {
   const at = frame(w, h)
-  return {
-    object: solid(
+  const object = solid(
+      // Two loungers.
+      ...[2.5, 4.5].flatMap((tx) => moved(chairParts(), at.x(tx), at.z(6))),
       ...Array.from({ length: 56 }, (_, i) =>
         slab((i + Math.floor(i / 7)) % 2 ? '#f3dfb4' : '#ebd3a2', at.x((i % 7) + 1.5), at.z(Math.floor(i / 7) + 0.5), 0.98, 0.98),
       ),
@@ -127,17 +133,10 @@ const poolYard: PropBuilder = ({ w, h }) => {
       ...[CHERRY, '#4aa8d8', '#ffd23f'].map((c, i) => ball(c, 0.11, [at.x(1.6) + (i - 1) * 0.1, 0.3, at.z(6.9) + 0.07])),
       ...pot(at.x(1.4), at.z(0.6), '#b57bd6'),
       ...pot(at.x(7.3), at.z(7.3), '#f2788f'),
-    ),
-  }
+  )
+  object.castShadow = false
+  return { object }
 }
-
-/** Painted lines where a car pulls up. */
-const parkingSpot: PropBuilder = () => ({
-  object: solid(
-    ...[-0.46, 0.46].map((z) => box(WHITE, [0.96, 0.012, 0.06], [0, 0, z])),
-    ...[-0.46, 0.46].map((x) => box(WHITE, [0.06, 0.013, 0.96], [x, 0, 0])),
-  ),
-})
 
 /** Takes its tiles, so nobody walks through what a yard has drawn there, and draws nothing. */
 const nothing: PropBuilder = () => {
@@ -146,4 +145,4 @@ const nothing: PropBuilder = () => {
   return { object: new Group().add(unseen) }
 }
 
-export const yardProps: Record<string, PropBuilder> = { gardenYard, driveYard, poolYard, parkingSpot, nothing }
+export const yardProps: Record<string, PropBuilder> = { gardenYard, driveYard, poolYard, nothing }

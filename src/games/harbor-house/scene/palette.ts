@@ -55,3 +55,9 @@ export const sized = (parts: Mesh[], by: number): Mesh[] => {
   }
   return parts
 }
+
+/** The same parts, set down somewhere else. */
+export const moved = (parts: Mesh[], x: number, z: number): Mesh[] => {
+  for (const part of parts) part.position.set(part.position.x + x, part.position.y, part.position.z + z)
+  return parts
+}

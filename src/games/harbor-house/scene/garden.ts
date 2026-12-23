@@ -122,6 +122,8 @@ const bedOf =
     const look = (stage: Stage) =>
       show({ soil: stage === 'soil', sprout: stage === 'sprout', bud: stage === 'bud', bloom: stage === 'bloom', thirsty: stage === 'thirsty' })
     look('bloom')
+    // Low enough to do without, and a bed then costs one draw instead of two.
+    object.castShadow = false
     return { object, update: (_state, _served, signs) => look(stageOf(signs?.grow)) }
   }
 
@@ -163,6 +165,7 @@ const fountain: PropBuilder = ({ w }) => {
   )
   const look = (untidy: boolean) => show({ leaves: untidy })
   look(false)
+  object.castShadow = false
   return { object, update: (_state, _served, signs) => look(signs?.untidy ?? false) }
 }
 

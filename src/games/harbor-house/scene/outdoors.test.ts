@@ -4,9 +4,9 @@ import { sceneKit } from './kit'
 import { build, drawnBy, meshesIn, show } from './testProp'
 
 const SIZES = [
-  ['pool', 6, 3], ['poolChair', 1, 2], ['parasol', 1, 1], ['flowerBed', 2, 1], ['fountain', 2, 2], ['parkBench', 2, 1],
-  ['tree', 1, 1], ['entranceCanopy', 6, 3], ['spinningDoor', 2, 1], ['sunflowerBed', 2, 1], ['violetBed', 2, 1], ['daisyBed', 2, 1], ['gardenYard', 8, 7], ['driveYard', 11, 4],
-  ['poolYard', 8, 8], ['parkingSpot', 1, 1], ['valetStand', 1, 1], ['luggageCart', 1, 1],
+  ['pool', 6, 3], ['parasol', 4, 1], ['flowerBed', 2, 1], ['fountain', 2, 2], ['parkBench', 2, 1],
+  ['tree', 1, 1], ['spinningDoor', 2, 1], ['sunflowerBed', 2, 1], ['violetBed', 2, 1], ['daisyBed', 2, 1], ['gardenYard', 8, 7], ['driveYard', 11, 4],
+  ['poolYard', 8, 8], 
 ] as const
 
 describe('the things outdoors', () => {

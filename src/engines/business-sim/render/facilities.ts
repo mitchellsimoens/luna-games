@@ -1,4 +1,4 @@
-import { BoxGeometry, Group, Mesh, MeshBasicMaterial, RingGeometry, type Object3D, type Scene, type Sprite } from 'three'
+import { BoxGeometry, Group, Mesh, type Object3D, type Scene, type Sprite } from 'three'
 import { effectivePack } from '../content/layouts'
 import { levelAt } from '../content/levels'
 import type { FacilityDef, Pack } from '../content/schema'
@@ -9,6 +9,7 @@ import type { Growth } from './growth'
 import type { IconSet } from './icons'
 import type { PropModel, PropPaint, SceneKit } from './kit'
 import { decorPaint, hop, propPaint, spotKey } from './restyle'
+import { Rings } from './rings'
 import { servedAt } from './served'
 import { box, paint as painted, release } from './shapes'
 import { placeSigns } from './signsOfPlace'
@@ -48,7 +49,8 @@ interface Spot extends Built {
   lock: Sprite
   plan: Mesh
   job: Sprite
-  ring: Mesh
+  /** Where its jobs are done from. */
+  work: Tile
   home: Home
 }
 
@@ -72,8 +74,7 @@ export class FacilityLayer {
   private readonly group = new Group()
   private readonly spots = new Map<string, Spot>()
   private readonly decor: Array<Built & { home: Home }> = []
-  private readonly ringShape = new RingGeometry(0.3, 0.42, 32)
-  private readonly ringPaint = new MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.75, depthWrite: false })
+  private readonly rings: Rings
   private readonly planShape = new BoxGeometry(1, 0.12, 1)
   private readonly pointer: Sprite
   private pack: Pack
@@ -94,19 +95,18 @@ export class FacilityLayer {
     for (const f of pack.facilities) {
       const lock = icons.sprite(icons.bubble('🔒'), 0.7)
       const job = icons.sprite(icons.bubble('❗'), 0.85)
-      const ring = new Mesh(this.ringShape, this.ringPaint)
-      ring.rotation.x = -Math.PI / 2
       const plan = new Mesh(this.planShape, painted('#d9c7a3'))
       plan.receiveShadow = true
-      this.group.add(lock, plan, job, ring)
-      const spot: Spot = { def: f, model: this.stand(f.prop, f), key: keyOf(f), age: Infinity, lock, plan, job, ring, home: { section: sectionOf(pack, f), tile: f.at } }
+      this.group.add(lock, plan, job)
+      const spot: Spot = { def: f, model: this.stand(f.prop, f), key: keyOf(f), age: Infinity, lock, plan, job, work: f.work, home: { section: sectionOf(pack, f), tile: f.at } }
       spot.model.object.name = `facility:${f.id}`
       this.spots.set(f.id, spot)
       this.settle(spot, f)
     }
     this.decor.forEach((d, i) => (d.key = keyOf(placedDecor(pack)[i])))
     this.pointer = icons.sprite(icons.bubble('👇'), 0.9)
-    this.group.add(this.pointer)
+    this.rings = new Rings(pack.facilities.length)
+    this.group.add(this.pointer, this.rings.mesh)
     scene.add(this.group)
   }
 
@@ -118,14 +118,15 @@ export class FacilityLayer {
   }
 
   /** Puts the signs of a facility where it stands now. */
-  private settle({ lock, plan, job, ring, home }: Spot, f: FacilityDef): void {
+  private settle(spot: Spot, f: FacilityDef): void {
+    const { lock, plan, job, home } = spot
     const x = f.at.x + f.size.w / 2
     const z = f.at.y + f.size.h / 2
     lock.position.set(x, 0.5, z)
     plan.position.set(x, 0.06, z)
     plan.scale.set(f.size.w * 0.88, 1, f.size.h * 0.94)
     job.position.set(x, 1.5, z)
-    ring.position.set(f.work.x + 0.5, 0.02, f.work.y + 0.5)
+    spot.work = f.work
     home.tile = f.at
   }
 
@@ -183,12 +184,13 @@ export class FacilityLayer {
     this.time += seconds
     const bounce = Math.sin(this.time * 5) * 0.07
     const served = servedAt(this.pack, world)
+    const waiting: Tile[] = []
     for (const state of world.facilities) {
       const spot = this.spots.get(state.id)
       if (!spot) continue
-      const { model, lock, plan, job, ring } = spot
+      const { model, lock, plan, job } = spot
       if (!here(spot.home)) {
-        model.object.visible = lock.visible = plan.visible = job.visible = ring.visible = false
+        model.object.visible = lock.visible = plan.visible = job.visible = false
         continue
       }
       const rise = this.raise(model.object, spot.home, growth)
@@ -203,12 +205,13 @@ export class FacilityLayer {
       // The most important job at this spot decides the sign.
       const defs = open.map((t) => this.pack.tasks.find((d) => d.id === t.defId)!)
       const top = defs.reduce<(typeof defs)[number] | null>((best, d) => (best && best.priority >= d.priority ? best : d), null)
-      job.visible = ring.visible = top !== null
+      job.visible = top !== null
       if (!top) continue
       job.material = this.icons.bubble(top.icon)
       job.position.y = 1.5 + bounce
-      ring.scale.setScalar(1 + bounce)
+      waiting.push(spot.work)
     }
+    this.rings.show(waiting, 1 + bounce)
     return changed
   }
 
@@ -221,8 +224,7 @@ export class FacilityLayer {
 
   dispose(): void {
     this.group.removeFromParent()
-    this.ringShape.dispose()
+    this.rings.dispose()
     this.planShape.dispose()
-    this.ringPaint.dispose()
   }
 }

@@ -1,4 +1,4 @@
-/** The front of the hotel: the covered patio, the spinning door, the valet's stand and the luggage cart. */
+/** The front of the hotel: the spinning door, and the parts of the covered patio, the valet's stand and the luggage cart. */
 import type { Mesh } from 'three'
 import { ball, box, cylinder, type PropBuilder } from '../../../engines/business-sim'
 import { BRASS, CHERRY, IRON, LINEN, NAVY, SHINE, TIMBER, TIMBER_DARK, WHITE, sized, solid, turned } from './palette'
@@ -22,10 +22,9 @@ const sideEdge = (x: number, length: number, y: number): Mesh[] => {
 }
 
 /** Posts and a striped rim over open air, so whoever is underneath stays in sight. */
-const entranceCanopy: PropBuilder = ({ w, h }) => {
+export const canopyParts = (w: number, h: number): Mesh[] => {
   const [x, z] = [w / 2 - 0.12, h / 2 - 0.12]
-  return {
-    object: solid(
+  return [
       ...[-x, x].flatMap((px) =>
         [-z, z].flatMap((pz) => [
           cylinder(BRASS, 0.055, 1.42, [px, 0, pz]),
@@ -35,8 +34,7 @@ const entranceCanopy: PropBuilder = ({ w, h }) => {
       ),
       ...awning(w - 0.2, 0.26, 1.46, -z + 0.04),
       ...[-x, x].flatMap((px) => sideEdge(px, h - 0.3, 1.42)),
-    ),
-  }
+  ]
 }
 
 /** One wing of the door: a brass frame with a few pale glints, so it reads as glass. */
@@ -70,6 +68,7 @@ const spinningDoor: PropBuilder = () => {
     ball(BRASS, 0.11, [0, 1.38, 0]),
     ...[0, 1, 2, 3].flatMap((i) => wing(0.5 + (i * Math.PI) / 2)),
   ], 0.84))
+  object.castShadow = false
   return { object, turns: object }
 }
 
@@ -80,8 +79,7 @@ const key = (x: number, y: number, color: string): Mesh[] => [
 ]
 
 /** A little desk with a board of car keys behind it. */
-const valetStand: PropBuilder = () => ({
-  object: solid(
+export const standParts = (): Mesh[] => [
     box(TIMBER, [0.66, 0.52, 0.36], [0, 0, 0.1]),
     box(NAVY, [0.56, 0.36, 0.03], [0, 0.08, 0.285]),
     box(BRASS, [0.74, 0.07, 0.44], [0, 0.52, 0.1]),
@@ -95,8 +93,7 @@ const valetStand: PropBuilder = () => ({
     cylinder(BRASS, 0.07, 0.05, [0.2, 0.59, 0.14]),
     ball(BRASS, 0.055, [0.2, 0.66, 0.14]),
     box(LINEN, [0.22, 0.02, 0.18], [-0.12, 0.59, 0.14]),
-  ),
-})
+]
 
 const suitcase = (color: string, size: [number, number, number], x: number, y: number): Mesh[] => [
   box(color, size, [x, y, 0]),
@@ -105,8 +102,7 @@ const suitcase = (color: string, size: [number, number, number], x: number, y: n
 ]
 
 /** A brass cart with a hoop over the top and suitcases stacked on its carpet. */
-const luggageCart: PropBuilder = () => ({
-  object: solid(
+export const cartParts = (): Mesh[] => [
     ...[-0.34, 0.34].flatMap((x) => [-0.2, 0.2].map((z) => ball(IRON, 0.08, [x, 0.08, z]))),
     box(BRASS, [0.88, 0.07, 0.56], [0, 0.12, 0]),
     box(CHERRY, [0.8, 0.03, 0.48], [0, 0.19, 0]),
@@ -122,7 +118,6 @@ const luggageCart: PropBuilder = () => ({
     ...suitcase('#d98a3d', [0.54, 0.22, 0.36], -0.04, 0.46),
     ...suitcase('#e2725b', [0.36, 0.2, 0.3], 0.06, 0.68),
     ball('#ffd23f', 0.07, [0.14, 0.6, 0.2], 1),
-  ),
-})
+]
 
-export const entranceProps: Record<string, PropBuilder> = { entranceCanopy, spinningDoor, valetStand, luggageCart }
+export const entranceProps: Record<string, PropBuilder> = { spinningDoor }
