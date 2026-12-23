@@ -14,6 +14,7 @@ import { repairLifts, ride, updateRides } from './lifts'
 import { addMissingContent, createWorld, dropLostMarks, moveOutOfWalls } from './setup'
 import { updateRush } from './rush'
 import { updatePlayer, updateWorkers } from './staff'
+import { updateUpkeep } from './upkeep'
 import { blockedFor, claim, openRestocks } from './tasks'
 import { updateVisits } from './visits'
 import { worldSchema } from './worldSchema'
@@ -112,6 +113,7 @@ function tick(ctx: Ctx, commands: readonly Command[], look: Looks): void {
   spawnCustomers(ctx)
   updateVisits(ctx)
   openRestocks(ctx)
+  updateUpkeep(ctx)
   updatePlayer(ctx)
   updateWorkers(ctx)
   updateGoals(ctx)

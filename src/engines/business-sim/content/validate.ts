@@ -7,6 +7,7 @@ import { badJourneys } from './journeyChecks'
 import { badDrives, badLaneUse } from './laneChecks'
 import { badLevels } from './liftChecks'
 import { badOrders, madeCounters } from './orderChecks'
+import { badOutdoors } from './outdoorChecks'
 import { badPartners } from './partnerChecks'
 import { packSchema, type Pack } from './schema'
 import { badCombinations, badPlans, badSales, requirementChain, unreachable } from './sectionChecks'
@@ -35,6 +36,7 @@ export function loadPack(raw: unknown): Pack {
     ...pack.archetypes.flatMap((a) => badJourneys(pack, a)),
     ...badLaneUse(pack),
     ...badOrders(pack),
+    ...badOutdoors(pack),
     ...badCash(pack),
     ...badPartners(pack),
     ...badUnlocks(pack),

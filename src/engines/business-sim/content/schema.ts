@@ -68,6 +68,14 @@ const stockSchema = z.strictObject({
   restock: z.strictObject({ from: id, task: id, lowAt: whole }).optional(),
 })
 
+/** Some time after it was last tidied, a place needs its job again. */
+const upkeepSchema = z.strictObject({
+  task: id,
+  everyTicks: positive,
+  /** Its places are not offered while the job waits. */
+  closes: z.boolean().default(false),
+})
+
 const facilitySchema = z.strictObject({
   id,
   label,
@@ -94,6 +102,7 @@ const facilitySchema = z.strictObject({
   partner: id.optional(),
   /** On a partner: the job it needs after being used. */
   partnerTask: id.optional(),
+  upkeep: upkeepSchema.optional(),
 })
 
 const taskSchema = z.strictObject({

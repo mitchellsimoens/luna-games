@@ -13,6 +13,7 @@ import { tipFor } from './rush'
 import { countDone, forget, score, wasHappy } from './scoring'
 import { available, discardUnowed, stockDef } from './stock'
 import { cancelTask, openTask } from './tasks'
+import { isShut } from './upkeep'
 
 const archetype = (pack: Pack, id: string): ArchetypeDef => pack.archetypes.find((a) => a.id === id)!
 export const currentStage = (pack: Pack, v: Visit): Stage | undefined => archetype(pack, v.archetype).stages[v.stage]
@@ -28,6 +29,7 @@ function freePlace({ world, pack }: Ctx, tag: string): SlotRef | null {
   for (const f of pack.facilities) {
     if (!f.tags.includes(tag)) continue
     const state = facility(world, f.id)
+    if (isShut(world, pack, f.id)) continue
     const index = state.unlocked ? state.slots.indexOf('free') : -1
     if (index >= 0 && partnerReady(world, pack, f.id)) return { facilityId: f.id, index }
   }
