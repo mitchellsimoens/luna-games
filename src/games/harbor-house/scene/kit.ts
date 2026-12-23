@@ -1,5 +1,6 @@
 import { ball, box, cylinder, fuseParts, type PropBuilder, type SceneKit } from '../../../engines/business-sim'
 import { BRASS, CHERRY, IRON, LINEN, NAVY, PANCAKE, PASTA, TEAL, TIMBER, TIMBER_DARK, WICKER, WICKER_DARK, solid } from './palette'
+import { bathroomProps } from './bathroom'
 import { restaurantProps } from './restaurant'
 
 /** A made bed when ready; blankets thrown about when it needs cleaning. */
@@ -121,7 +122,7 @@ export const sceneKit: SceneKit = {
   wallTop: '#fbf4e6',
   ground: '#a5cd94',
   door: TIMBER,
-  props: { bed, desk, closet, hamper, plant, bench, rug, ...restaurantProps },
+  props: { bed, desk, closet, hamper, plant, bench, rug, ...restaurantProps, ...bathroomProps },
   player: look('#e8b48c', '#5a3422', '#e2725b', NAVY, 'bun', LINEN),
   staff: [
     look('#8d5a3b', '#2b1c16', TEAL, '#33475f', 'short', LINEN),
