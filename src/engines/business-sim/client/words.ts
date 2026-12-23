@@ -12,7 +12,13 @@ export interface Toast {
 const byId = <T extends { id: string }>(defs: readonly T[], id: string | null): T | undefined => defs.find((d) => d.id === id)
 
 export function toastFor(e: SimEvent, pack: Pack): Omit<Toast, 'id'> | null {
+  if (e.type === 'rush' && e.phase === 'over') return { icon: '💨', text: 'Phew! The rush is over.' }
+  if (e.type === 'rush' && e.phase === 'clean') {
+    const reward = pack.rush?.cleanReward
+    return { icon: '⭐', text: reward ? `Everybody was happy! +${reward} ${pack.currency.label}` : 'You did it! Everybody was happy.' }
+  }
   if (e.type === 'goalDone') return { icon: '🎉', text: `Goal done: ${byId(pack.goals, e.goalId)?.label ?? ''}` }
+  if (e.type === 'extraGoalDone') return { icon: '🌟', text: `Goal done: ${e.label} +${e.reward} ${pack.currency.label}` }
   if (e.type === 'bought') {
     const u = byId(pack.upgrades, e.upgradeId)
     return u ? { icon: u.icon, text: `You got: ${u.label}` } : null

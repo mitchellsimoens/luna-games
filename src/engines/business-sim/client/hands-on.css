@@ -1,0 +1,32 @@
+.biz-hands {
+  position: absolute; left: 50%; translate: -50% 0; bottom: calc(max(0.75rem, env(safe-area-inset-bottom)) + 4.9rem);
+  width: max-content; max-width: calc(100vw - 1.5rem);
+}
+.biz-hands-button {
+  display: flex; align-items: center; gap: 0.7rem; min-height: 4.2rem; padding: 0.6rem 1.6rem;
+  border: 0; border-radius: 99px; background: var(--biz-accent); color: var(--biz-on-accent);
+  font-family: var(--font-display, inherit); font-size: 1.4rem; cursor: pointer; box-shadow: 0 5px 0 var(--biz-line);
+  animation: biz-rise 0.3s var(--ease-out, ease-out);
+}
+.biz-hands-button > span:first-child { font-size: 2rem; line-height: 1; }
+.biz-hands-button progress { width: 4.5rem; height: 0.7rem; accent-color: var(--biz-paper); }
+.biz-hands-button:hover:not(:disabled) { filter: brightness(1.07); }
+.biz-hands-button:active:not(:disabled) { transform: translateY(2px); }
+.biz-hands-button:focus-visible { outline: 3px solid var(--biz-ink); outline-offset: 3px; }
+.biz-hands-button:disabled { cursor: default; }
+/* The button takes the tip's place while it is there. */
+.biz:has(.biz-hands) .biz-tip { display: none; }
+
+.biz-closeup {
+  position: absolute; inset: 0; overflow: auto; overscroll-behavior: contain;
+  background: var(--biz-bg); animation: biz-fade 0.2s;
+}
+.biz-closeup:focus { outline: none; }
+
+@media (max-height: 30rem) {
+  .biz-hands { left: auto; right: max(0.75rem, env(safe-area-inset-right)); translate: none; bottom: calc(max(0.75rem, env(safe-area-inset-bottom)) + 3.8rem); }
+  .biz-hands-button { min-height: 3.2rem; font-size: 1.15rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .biz-hands-button, .biz-closeup { animation: none; transition: none; }
+}

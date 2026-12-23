@@ -1,4 +1,5 @@
 import { ball, box, cylinder, fuseParts, type PropBuilder, type SceneKit } from '../../../engines/business-sim'
+import { bakeryProps } from './bakery'
 import { driveThruProps } from './driveThru'
 import { COCOA, CREAM, LEAF, LEAF_LIGHT, MINT, ROAD, STEEL, TERRACOTTA, TERRACOTTA_DARK, WOOD, solid } from './palette'
 
@@ -139,7 +140,7 @@ export const sceneKit: SceneKit = {
   ground: '#b9c988',
   door: WOOD,
   lane: ROAD,
-  props: { counter, machine, pantry, case: pastryCase, shelf, table, plant, menu, rug, ...driveThruProps },
+  props: { counter, machine, pantry, case: pastryCase, shelf, table, plant, menu, rug, ...driveThruProps, ...bakeryProps },
   player: look('#c98a5e', '#2b1c16', '#3f7d6b', COCOA, 'bun', CREAM),
   staff: [
     look('#f2c9a5', '#6b3f2a', TERRACOTTA, COCOA, 'cap', CREAM),
@@ -162,5 +163,16 @@ export const sceneKit: SceneKit = {
     { body: '#f3e3c8', trim: COCOA },
     { body: '#d95d6a', trim: CREAM },
   ],
-  items: { coffeeMix: '#6b4631', cocoaMix: '#c07a4b', pastry: '#e0a04f', coffee: '#fffdf8', cocoa: '#e6b18f' },
+  items: {
+    coffeeMix: '#6b4631',
+    cocoaMix: '#c07a4b',
+    pastry: '#e0a04f',
+    coffee: '#fffdf8',
+    cocoa: '#e6b18f',
+    croissant: '#e0a04f',
+    muffin: '#a8663d',
+    donut: '#f59ab5',
+    lemonade: '#f6dd62',
+    soda: '#e4572e',
+  },
 }

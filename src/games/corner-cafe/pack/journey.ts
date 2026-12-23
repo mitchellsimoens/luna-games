@@ -1,5 +1,7 @@
 import type { PackInput } from '../../../engines/business-sim/headless'
 
+import { coldDrinkChoices, coldDrinkStages } from './menu'
+
 type Stages = PackInput['archetypes'][number]['stages']
 
 export const DRINKS = [
@@ -36,7 +38,7 @@ const pastry: Stages = [
   { id: 'pastry-leave', kind: 'release', goto: 'end' },
 ]
 
-export function visit(weights: { takeaway: number; dineIn: number; pastry: number }): Stages {
+export function visit(weights: { takeaway: number; dineIn: number; pastry: number; cold: number }): Stages {
   return [
     { id: 'line', kind: 'queue', queue: 'counter' },
     { id: 'order', kind: 'task', task: 'takeOrder', at: 'counter' },
@@ -49,10 +51,12 @@ export function visit(weights: { takeaway: number; dineIn: number; pastry: numbe
           { weight: weights.dineIn, goto: `sit-${d.id}` },
         ]),
         { weight: weights.pastry, goto: 'pastry', inStock: 'pastry' },
+        ...coldDrinkChoices(weights.cold),
       ],
     },
     ...DRINKS.flatMap((d) => [...takeaway(d.id, d.price), ...dineIn(d.id, d.price, 200)]),
     ...pastry,
     { id: 'end', kind: 'leave' },
+    ...coldDrinkStages,
   ]
 }

@@ -91,12 +91,13 @@ test('the drive-thru is bought, and a car is served at the window and drives off
 /** The section each recorded save can open next, what it must get first, and a tile inside it. */
 const GROWN = [
   { game: hotel, first: [], label: 'Restaurant', section: 'restaurant', inside: { x: 10, y: 9 } },
-  { game: cafe, first: ['Hire a cashier'], label: 'Bigger dining room', section: 'dining', inside: { x: 14, y: 8 } },
+  // The bakery: the dining room now takes too long to earn in a browser test.
+  { game: cafe, first: [], label: 'Bakery', section: 'bakery', inside: { x: 8, y: 13 } },
 ]
 
 for (const { game, first, label, section, inside } of GROWN)
   test(`${game.title}: a save from the live game opens with everything in it, and can grow`, async ({ page }) => {
-    // The café has to earn the last coins for its dining room.
+    // A save may have to earn the last coins.
     test.setTimeout(TEST_TIME * 2)
     const { world: saved } = JSON.parse(readFileSync(saveFile(game.id, 't16800'), 'utf8')) as SavedGame
     await open(page, game, saved)

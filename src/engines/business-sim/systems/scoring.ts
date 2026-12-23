@@ -1,6 +1,7 @@
 import { isScored, scoredKey } from '../core/scored'
 import type { Visit, World } from '../core/types'
 import { count } from './context'
+import { forgetWants } from './orders'
 
 /** Customers with at least this share of patience left go home happy. */
 const HAPPY_PERCENT = 40
@@ -30,4 +31,5 @@ export const wasHappy = (world: World, v: Visit): boolean => world.counters[scor
 /** Call when the visit is gone for good. */
 export function forget(world: World, v: Visit): void {
   delete world.counters[scoredKey(v)]
+  forgetWants(world, v)
 }

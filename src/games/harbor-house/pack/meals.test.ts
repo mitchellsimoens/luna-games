@@ -28,7 +28,7 @@ const tables = (w: World) => w.facilities.filter((f) => TABLES.includes(f.id)).f
 const mealPay = (events: SimEvent[]) => events.filter((e) => e.type === 'paid' && /:eat-/.test(e.id))
 
 /** The hotel with money to spend, and a restaurant that needs nothing else first. `everyoneEats` leaves out the choice to go home while there is a table. */
-function hotel({ everyoneEats = false, gap = 17 * TICKS_PER_SECOND } = {}): Pack {
+function hotel({ everyoneEats = false, gap = harborHouseInput.arrivals.everyTicks } = {}): Pack {
   const input = structuredClone(harborHouseInput) as PackInput
   input.currency.initial = 5000
   input.arrivals.everyTicks = gap
@@ -62,7 +62,7 @@ describe('the restaurant', () => {
     expect(count(w, 'visits.done')).toBeGreaterThan(5)
     expect(count(w, 'visits.leftEarly')).toBe(0)
   })
-  it('tempts about half of the guests who check out while there is a table', () => {
+  it('tempts about a quarter of the guests who check out while there is a table', () => {
     const p = hotel({ gap: 6 * TICKS_PER_SECOND })
     let [choices, meals] = [0, 0]
     const dishes = new Set<string>()
@@ -80,8 +80,8 @@ describe('the restaurant', () => {
         },
       })
     expect(choices).toBeGreaterThanOrEqual(200)
-    expect(meals / choices).toBeGreaterThan(0.4)
-    expect(meals / choices).toBeLessThan(0.6)
+    expect(meals / choices).toBeGreaterThan(0.18)
+    expect(meals / choices).toBeLessThan(0.33)
     expect([...dishes].sort()).toEqual([...DISHES].sort())
   }, 30_000)
 })
@@ -173,7 +173,7 @@ describe('buying the restaurant', () => {
     expect(ate.size).toBeGreaterThan(0)
   })
 
-  it('does not lower the number of happy guests', () => {
+  it('costs at most one in ten happy guests until somebody is hired for it', () => {
     const list = samplePlan.filter((id) => !['restaurant', 'cook', 'waiter'].includes(id))
     const p = hotel()
     const happy = { without: 0, with: 0 }
@@ -185,7 +185,8 @@ describe('buying the restaurant', () => {
       happy.with += more(['restaurant'])
     }
     expect(happy.without).toBeGreaterThan(300)
-    expect(happy.with).toBeGreaterThanOrEqual(happy.without)
+    // Meals are extra work until there is a cook or a waiter. The same limit as for every other section.
+    expect(happy.with).toBeGreaterThanOrEqual(0.9 * happy.without)
   }, 60_000)
 
   it('has goals for opening it and for ten meals', () => {

@@ -4,8 +4,11 @@ import type { Command, RejectReason, SimEvent, World } from '../core/types'
 import { spawnCustomers } from './arrivals'
 import { createNav, findTask, player, type Ctx } from './context'
 import { buy, updateGoals } from './economy'
+import { updateEndless } from './endless'
+import { finishTask, putDown } from './handsOn'
 import { checkInvariants } from './invariants'
 import { addMissingContent, createWorld, dropLostMarks, moveOutOfWalls } from './setup'
+import { updateRush } from './rush'
 import { updatePlayer, updateWorkers } from './staff'
 import { blockedFor, claim, openRestocks } from './tasks'
 import { updateVisits } from './visits'
@@ -54,6 +57,10 @@ function apply(ctx: Ctx, command: Command): RejectReason | null {
       return null
     case 'buy':
       return buy(ctx, command)
+    case 'finishTask':
+      return finishTask(ctx, command.taskId)
+    case 'putDown':
+      return putDown(ctx)
     case 'goToTask': {
       const task = findTask(world, command.taskId)
       const a = player(world)
@@ -73,12 +80,14 @@ function tick(ctx: Ctx, commands: readonly Command[]): void {
     const reason = apply(ctx, command)
     ctx.events.push(reason ? { type: 'command', ok: false, command, reason } : { type: 'command', ok: true, command })
   }
+  updateRush(ctx)
   spawnCustomers(ctx)
   updateVisits(ctx)
   openRestocks(ctx)
   updatePlayer(ctx)
   updateWorkers(ctx)
   updateGoals(ctx)
+  updateEndless(ctx)
   ctx.world.tick++
 }
 

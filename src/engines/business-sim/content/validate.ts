@@ -1,7 +1,9 @@
 import { distanceSquared, tileCentre } from '../core/grid'
 import { REACH } from '../core/types'
+import { badEndless } from './endlessChecks'
 import { badJourneys } from './journeyChecks'
 import { badDrives, badLaneUse } from './laneChecks'
+import { badOrders, madeCounters } from './orderChecks'
 import { packSchema, type Pack } from './schema'
 import { badPlans, badSales, requirementChain, unreachable } from './sectionChecks'
 import { MAIN } from './sections'
@@ -15,7 +17,7 @@ export class PackError extends Error {
   }
 }
 
-const COUNTERS = ['visits.done', 'visits.happy', 'visits.lost', 'visits.leftEarly', 'earned', 'hired', 'bought', 'moved', 'putBack']
+const COUNTERS = ['visits.done', 'visits.happy', 'visits.lost', 'visits.leftEarly', 'earned', 'hired', 'bought', 'moved', 'putBack', 'rushes', 'rushes.clean', 'tips']
 
 /** Parses and checks a pack. Throws PackError listing every problem found. */
 export function loadPack(raw: unknown): Pack {
@@ -28,6 +30,7 @@ export function loadPack(raw: unknown): Pack {
     ...badReferences(pack),
     ...pack.archetypes.flatMap((a) => badJourneys(pack, a)),
     ...badLaneUse(pack),
+    ...badOrders(pack),
     ...badUnlocks(pack),
     ...badPlans(pack),
   ]
@@ -48,6 +51,7 @@ function duplicateIds(pack: Pack): string[] {
     role: pack.roles,
     upgrade: pack.upgrades,
     goal: pack.goals,
+    'endless goal': pack.endlessGoals,
     tip: pack.tips,
     section: [{ id: MAIN }, ...pack.map.sections],
   }
@@ -106,11 +110,20 @@ function badReferences(pack: Pack): string[] {
   }
   const counters = new Set([
     ...COUNTERS,
+    ...madeCounters(pack),
     ...pack.archetypes.map((a) => `visits.done.${a.id}`),
     ...pack.tasks.map((t) => `task.${t.id}`),
     ...pack.upgrades.map((u) => `buy.${u.id}`),
   ])
+  out.push(...badEndless(pack, counters))
+  need(
+    !pack.rush || pack.rush.warnTicks < pack.rush.everyTicks,
+    'the rush warns no sooner than it starts: "warnTicks" must be less than "everyTicks"',
+  )
+  for (const a of pack.archetypes)
+    need(!a.rushOnly || (pack.rush !== undefined && !a.arrivals), `customer "${a.id}" comes only in a rush, so it needs one and the shared clock`)
   const counterUse = [
+    ...Object.entries(pack.rush?.after ?? {}).map(([c, n]) => ['the rush', c, n] as const),
     ...pack.goals.map((g) => [`goal "${g.id}"`, g.counter, g.target] as const),
     ...pack.tips.map((t) => [`tip "${t.id}"`, t.counter, t.until] as const),
     ...pack.upgrades.flatMap((u) =>

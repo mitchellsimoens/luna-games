@@ -19,7 +19,7 @@ const jumpsOf = (stage: Stage): Way[] =>
       : []
 
 /** Every way on from stage `i`, by number. Jumps only go forward, so one pass over the stages follows them all. */
-function waysOn(stages: Stages, i: number): Array<{ to: number; whileFree?: string }> {
+export function waysOn(stages: Stages, i: number): Array<{ to: number; whileFree?: string }> {
   const stage = stages[i]
   if (stage.kind === 'leave') return []
   const jumps = jumpsOf(stage)

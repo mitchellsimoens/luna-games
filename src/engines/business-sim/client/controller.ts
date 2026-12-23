@@ -62,6 +62,8 @@ export class GameController {
   private run = 0
   private recent: SimEvent[] = []
   private speed = 1
+  /** A close-up has the keys. */
+  private keysHeld = false
 
   constructor(options: ControllerOptions) {
     this.options = options
@@ -94,7 +96,7 @@ export class GameController {
     this.set({ world: this.previous })
     if (!this.buildView()) return this.set({ phase: 'noGraphics' })
 
-    this.input = createSteerInput(canvas, (x, y) => this.steer(x, y), (joystick) => this.set({ joystick }), () => this.pauses.size === 0)
+    this.input = createSteerInput(canvas, (x, y) => this.steer(x, y), (joystick) => this.set({ joystick }), () => this.pauses.size === 0 && !this.keysHeld)
     canvas.addEventListener('webglcontextlost', this.contextLost)
     canvas.addEventListener('webglcontextrestored', this.contextRestored)
     document.addEventListener('visibilitychange', this.visibility)
@@ -133,6 +135,12 @@ export class GameController {
   setPanelOpen = (open: boolean): void => {
     if (open) this.pause('panel')
     else this.resume('panel')
+  }
+
+  /** Keeps the keys from steering, and lets go of any that are down. The game runs on. */
+  holdKeys(held: boolean): void {
+    this.keysHeld = held
+    if (held) this.input?.reset()
   }
 
   current = (): World => this.sim.snapshot()
@@ -288,7 +296,8 @@ export class GameController {
       const toast = toastFor(e, this.pack)
       if (toast) this.toast(toast.icon, toast.text)
       if (e.type === 'goalDone') this.onGoal(e.goalId)
-      if (e.type === 'goalDone' || e.type === 'bought' || (e.type === 'command' && e.command.type !== 'steer')) important = true
+      const moneyNews = e.type === 'goalDone' || e.type === 'extraGoalDone' || e.type === 'bought'
+      if (moneyNews || (e.type === 'command' && e.command.type !== 'steer')) important = true
     }
     return important
   }

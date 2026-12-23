@@ -4,6 +4,7 @@ import { distanceSquared, tileCentre } from '../core/grid'
 import { randomInt, weightedIndex } from '../core/rng'
 import { TILE, type Actor, type Visit, type World } from '../core/types'
 import { laneOf, newId, type Ctx } from './context'
+import { rushArrivals, rushNow } from './rush'
 import { statBonus } from './stats'
 import { enterStage } from './visits'
 
@@ -26,9 +27,10 @@ const startIsTaken = (world: World, pack: Pack, { lane }: ArchetypeDef): boolean
     (a) => laneOf(world, pack, a) && distanceSquared(a.pos, tileCentre(lane.start)) <= (VEHICLE_GAP * TILE) ** 2,
   )
 
-/** Between 75% and 125% of the usual gap. */
-function nextGap(world: World, pack: Pack, everyTicks: number): number {
-  const every = Math.floor((everyTicks * 100) / (100 + statBonus(world, pack, 'arrivals')))
+/** Between 75% and 125% of the usual gap. `share` is how much of the bonuses counts, in percent. */
+function nextGap(world: World, pack: Pack, everyTicks: number, share = 100): number {
+  const bonus = Math.floor(((statBonus(world, pack, 'arrivals') + rushArrivals(world, pack)) * share) / 100)
+  const every = Math.floor((everyTicks * 100) / (100 + bonus))
   return Math.max(1, Math.floor((every * (75 + randomInt(world, 51))) / 100))
 }
 
@@ -41,7 +43,8 @@ function spawnShared(ctx: Ctx): void {
   const { world, pack } = ctx
   if (world.tick < world.nextSpawnTick) return
   const kinds = pack.archetypes.filter((a) => !a.arrivals)
-  const roomy = kinds.filter((a) => mayCome(world, pack, a))
+  const rushing = rushNow(world, pack).phase === 'on'
+  const roomy = kinds.filter((a) => (rushing || !a.rushOnly) && mayCome(world, pack, a))
   const here = world.visits.filter((v) => kinds.some((a) => a.id === v.archetype)).length
   if (roomy.length === 0 || here >= pack.arrivals.maxCustomers) {
     world.nextSpawnTick = world.tick + RETRY_SPAWN_TICKS
@@ -53,7 +56,7 @@ function spawnShared(ctx: Ctx): void {
 }
 
 /** Touches nothing, random numbers included, while the section is closed: everyone else must come just the same. */
-function spawnOnOwnClock(ctx: Ctx, a: ArchetypeDef, { everyTicks, max }: NonNullable<ArchetypeDef['arrivals']>): void {
+function spawnOnOwnClock(ctx: Ctx, a: ArchetypeDef, { everyTicks, max, share }: NonNullable<ArchetypeDef['arrivals']>): void {
   const { world, pack } = ctx
   if (a.section && !world.zones.includes(a.section)) return
   const clock = `nextSpawn.${a.id}`
@@ -65,7 +68,7 @@ function spawnOnOwnClock(ctx: Ctx, a: ArchetypeDef, { everyTicks, max }: NonNull
     world.counters[clock] = world.tick + RETRY_SPAWN_TICKS
     return
   }
-  world.counters[clock] = world.tick + nextGap(world, pack, everyTicks)
+  world.counters[clock] = world.tick + nextGap(world, pack, everyTicks, share)
   admit(ctx, a)
 }
 

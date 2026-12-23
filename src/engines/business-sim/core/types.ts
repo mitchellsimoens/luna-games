@@ -120,6 +120,10 @@ export type Command =
   | { type: 'goToTask'; taskId: string }
   | { type: 'buy'; upgradeId: string; level: number }
   | { type: 'setTips'; hidden: boolean }
+  /** Finishes the hands-on job the player is at. */
+  | { type: 'finishTask'; taskId: string }
+  /** Leaves the player's current job for later. */
+  | { type: 'putDown' }
 
 export type RejectReason =
   | 'unknown'
@@ -141,6 +145,9 @@ export type SimEvent =
   | { type: 'taskDone'; taskId: string; defId: string; facilityId: string }
   | { type: 'bought'; upgradeId: string; level: number }
   | { type: 'goalDone'; goalId: string }
+  | { type: 'extraGoalDone'; label: string; reward: number }
+  /** `clean` comes a while after `over`, once its crowd has gone and nobody gave up. */
+  | { type: 'rush'; phase: 'soon' | 'on' | 'over' | 'clean' }
   | { type: 'wasted'; item: string; qty: number }
   | { type: 'putBack'; item: string; qty: number }
 
