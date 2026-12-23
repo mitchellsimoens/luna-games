@@ -229,7 +229,14 @@ export const packSchema = z.strictObject({
         /** Comes only while a rush is on, from the shared clock. */
         rushOnly: z.boolean().default(false),
         /** Comes on a clock of its own, outside `arrivals.maxCustomers`. */
-        arrivals: z.strictObject({ everyTicks: positive, max: positive }).optional(),
+        arrivals: z
+          .strictObject({
+            everyTicks: positive,
+            max: positive,
+            /** How much of the bonuses on arrivals counts for them, in percent. */
+            share: whole.max(100).default(100),
+          })
+          .optional(),
         stages: z.array(stageSchema).min(1),
       }),
     )

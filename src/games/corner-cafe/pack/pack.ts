@@ -30,7 +30,7 @@ export const cornerCafeInput: PackInput = {
   currency: { label: 'coins', icon: '💰', initial: 10 },
   map,
   player: { start: { x: 6, y: 5 }, tilesPerMinute: 180, carry: 3, skills: ['counter', 'make', 'serve', 'stock', 'bake'] },
-  arrivals: { everyTicks: 24 * SECOND, firstTick: 1 * SECOND, maxCustomers: 20 },
+  arrivals: { everyTicks: 26 * SECOND, firstTick: 1 * SECOND, maxCustomers: 20 },
   items: [
     { id: 'coffeeMix', label: 'Coffee beans', icon: '🫘' },
     { id: 'cocoaMix', label: 'Cocoa powder', icon: '🍫' },
@@ -70,7 +70,7 @@ export const cornerCafeInput: PackInput = {
     ...coldDrinkFacilities,
   ],
   queues: [
-    { id: 'counter', label: 'Order line', slots: [{ x: 3, y: 5 }, { x: 3, y: 6 }, { x: 3, y: 7 }, { x: 3, y: 8 }, { x: 2, y: 8 }, { x: 2, y: 9 }, { x: 2, y: 10 }] },
+    { id: 'counter', label: 'Order line', slots: [[3, 5], [3, 6], [3, 7], [3, 8], [2, 8], [2, 9], [2, 10], [1, 9], [1, 8], [1, 7], [1, 6]].map(([x, y]) => ({ x, y })) },
     carLine,
     boxLine,
   ],

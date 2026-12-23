@@ -25,7 +25,7 @@ export const upgrades: PackInput['upgrades'] = [
   },
   {
     id: 'sign', label: 'Street sign', description: 'More people stop by.', icon: '🪧',
-    costs: [90, 300], requires: { counters: { 'visits.happy': 5 } }, effects: [{ kind: 'stat', stat: 'arrivals', add: 50 }],
+    costs: [90, 300], requires: { counters: { 'visits.happy': 5 } }, effects: [{ kind: 'stat', stat: 'arrivals', add: 40 }],
   },
   {
     id: 'machine2', label: 'Second machine', description: 'Two drinks at the same time.', icon: '⚙️',
@@ -44,7 +44,7 @@ export const upgrades: PackInput['upgrades'] = [
     effects: [
       { kind: 'openZone', zone: 'dining' },
       ...['table5', 'table6', 'table7', 'table8'].map((facility) => ({ kind: 'unlockFacility' as const, facility })),
-      { kind: 'stat', stat: 'arrivals', add: 650 },
+      { kind: 'stat', stat: 'arrivals', add: 950 },
     ],
   },
   {

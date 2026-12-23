@@ -52,7 +52,8 @@ export const packBox: PackInput['tasks'][number] = {
 export const boxer: Archetype = {
   id: 'boxer', label: 'Box order', weight: 1, looks: [0, 1, 2, 3, 4, 5], patienceTicks: 60 * SECOND,
   section: 'bakery',
-  arrivals: { everyTicks: 80 * SECOND, max: 3 },
+  // Each one is a job only the player can do, so a busier café and a rush bring hardly any more of them.
+  arrivals: { everyTicks: 75 * SECOND, max: 3, share: 5 },
   stages: [
     { id: 'line', kind: 'queue', queue: 'boxes', patient: true },
     { id: 'counter', kind: 'reserve', tag: 'boxPickup' },

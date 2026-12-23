@@ -29,8 +29,8 @@ export const goals: PackInput['goals'] = [
   goal('happy100', 'Make 100 customers happy', 'visits.happy', 100, 120),
   goal('boxes25', 'Pack 25 boxes', 'task.packBox', 25, 100),
   goal('happy200', 'Make 200 customers happy', 'visits.happy', 200, 200),
-  goal('boxes50', 'Pack 50 boxes', 'task.packBox', 50, 150),
-  goal('ice200', 'Ice 200 treats', 'made', 200, 150),
+  goal('boxes40', 'Pack 40 boxes', 'task.packBox', 40, 150),
+  goal('ice100', 'Ice 100 treats', 'made', 100, 150),
   goal('rushes5', 'Get through 5 rushes', 'rushes', 5, 120),
 ]
 
@@ -55,5 +55,5 @@ export const endlessGoals: PackInput['endlessGoals'] = [
 export const rush: PackInput['rush'] = {
   label: 'Morning rush', icon: '☕',
   everyTicks: 210 * SECOND, warnTicks: 15 * SECOND, lastTicks: 75 * SECOND,
-  arrivals: 500, tipPercent: 50, after: { hired: 1 },
+  arrivals: 400, tipPercent: 50, cleanReward: 60, after: { hired: 1 },
 }
