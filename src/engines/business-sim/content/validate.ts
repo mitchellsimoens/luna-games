@@ -2,6 +2,7 @@ import { distanceSquared, tileCentre } from '../core/grid'
 import { REACH } from '../core/types'
 import { badJourneys } from './journeyChecks'
 import { badDrives, badLaneUse } from './laneChecks'
+import { badOrders, madeCounters } from './orderChecks'
 import { packSchema, type Pack } from './schema'
 import { badPlans, badSales, requirementChain, unreachable } from './sectionChecks'
 import { MAIN } from './sections'
@@ -28,6 +29,7 @@ export function loadPack(raw: unknown): Pack {
     ...badReferences(pack),
     ...pack.archetypes.flatMap((a) => badJourneys(pack, a)),
     ...badLaneUse(pack),
+    ...badOrders(pack),
     ...badUnlocks(pack),
     ...badPlans(pack),
   ]
@@ -106,6 +108,7 @@ function badReferences(pack: Pack): string[] {
   }
   const counters = new Set([
     ...COUNTERS,
+    ...madeCounters(pack),
     ...pack.archetypes.map((a) => `visits.done.${a.id}`),
     ...pack.tasks.map((t) => `task.${t.id}`),
     ...pack.upgrades.map((u) => `buy.${u.id}`),

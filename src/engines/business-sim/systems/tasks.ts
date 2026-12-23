@@ -1,6 +1,7 @@
 import type { Pack } from '../content/schema'
 import { TICKS_PER_SECOND, type Actor, type BlockReason, type Task, type World } from '../core/types'
 import { actor, count, facility, facilityDef, findTask, findVisit, newId, taskDef, type Ctx } from './context'
+import { countMade } from './orders'
 import { addTo, available, carried, carriedTotal, findOutput, freeSpace, isEndless, pickupAllowance, stockDef } from './stock'
 import { carryLimit, statBonus } from './stats'
 
@@ -127,7 +128,9 @@ export function work(ctx: Ctx, task: Task): boolean {
   const def = taskDef(ctx.pack, task.defId)
   task.active = true
   task.progress += 100 + statBonus(ctx.world, ctx.pack, 'workSpeed')
-  return task.progress >= def.ticks * 100
+  // Work done by hand waits, full, for the word that it is finished.
+  if (def.handsOn) task.progress = Math.min(task.progress, def.ticks * 100)
+  return !def.handsOn && task.progress >= def.ticks * 100
 }
 
 /** Applies every effect of a finished task at once, then removes it so it cannot finish twice. */
@@ -149,6 +152,7 @@ export function complete(ctx: Ctx, task: Task, a: Actor): void {
     addTo(facility(world, task.intoId).stock, def.makes.item, def.makes.qty)
     if (visit) addTo(visit.owed, def.makes.item, def.makes.qty)
   }
+  if (def.handsOn) countMade(world, task)
   if (task.slotIndex !== null) place.slots[task.slotIndex] = 'free'
   a.taskId = null
   a.dest = null

@@ -1,6 +1,7 @@
 /**
  * Runs a business without a browser and prints how it went.
  *   npm run sim -- harbor-house --seeds 100 --minutes 15 [--idle] [--json]
+ *   --pace <seconds>   the player starts a new job at most this often
  *   --order sample | sectionsFirst | sectionsReversed | sectionsLast   which way to go through the shop
  */
 import { parseArgs } from 'node:util'
@@ -21,6 +22,7 @@ const { values, positionals } = parseArgs({
     seeds: { type: 'string', default: '20' },
     minutes: { type: 'string', default: '15' },
     idle: { type: 'boolean', default: false },
+    pace: { type: 'string' },
     order: { type: 'string', default: 'sample' },
     json: { type: 'boolean', default: false },
   },
@@ -30,8 +32,9 @@ const game = GAMES[positionals[0] as keyof typeof GAMES]
 const seeds = Number(values.seeds)
 const minutes = Number(values.minutes)
 const order = values.order as Order
-if (!game || !(seeds > 0) || !(minutes > 0) || !ORDERS.includes(order)) {
-  console.error(`Usage: npm run sim -- <${Object.keys(GAMES).join('|')}> [--seeds n] [--minutes n] [--order ${ORDERS.join('|')}] [--idle] [--json]`)
+const paceTicks = values.pace === undefined ? undefined : Math.round(Number(values.pace) * TICKS_PER_SECOND)
+if (!game || !(seeds > 0) || !(minutes > 0) || !ORDERS.includes(order) || (paceTicks !== undefined && !(paceTicks > 0))) {
+  console.error(`Usage: npm run sim -- <${Object.keys(GAMES).join('|')}> [--seeds n] [--minutes n] [--order ${ORDERS.join('|')}] [--pace seconds] [--idle] [--json]`)
   process.exit(1)
 }
 
@@ -44,7 +47,7 @@ function run(seed: number) {
   const end = soak(pack, {
     seed,
     ticks: minutes * 60 * TICKS_PER_SECOND,
-    policy: { shoppingList, works: !values.idle },
+    policy: { shoppingList, works: !values.idle, paceTicks },
     onTick(world, events) {
       const mark = (key: string) => (at[key] ??= Math.round(world.tick / TICKS_PER_SECOND))
       longestLine = Math.max(longestLine, ...Object.values(world.queues).map((q) => q.length))

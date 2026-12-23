@@ -4,6 +4,7 @@ import type { Command, RejectReason, SimEvent, World } from '../core/types'
 import { spawnCustomers } from './arrivals'
 import { createNav, findTask, player, type Ctx } from './context'
 import { buy, updateGoals } from './economy'
+import { finishTask, putDown } from './handsOn'
 import { checkInvariants } from './invariants'
 import { addMissingContent, createWorld, dropLostMarks, moveOutOfWalls } from './setup'
 import { updatePlayer, updateWorkers } from './staff'
@@ -55,8 +56,9 @@ function apply(ctx: Ctx, command: Command): RejectReason | null {
     case 'buy':
       return buy(ctx, command)
     case 'finishTask':
+      return finishTask(ctx, command.taskId)
     case 'putDown':
-      return 'taskGone'
+      return putDown(ctx)
     case 'goToTask': {
       const task = findTask(world, command.taskId)
       const a = player(world)

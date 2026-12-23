@@ -5,6 +5,7 @@ import type { SlotRef, Task, Visit, World } from '../core/types'
 import { actor, count, facility, facilityDef, findTask, findVisit, type Ctx } from './context'
 import { post } from './economy'
 import { isAt, walk } from './movement'
+import { placeOrder, settleAmount } from './orders'
 import { countDone, forget, score, wasHappy } from './scoring'
 import { available, discardUnowed, stockDef } from './stock'
 import { cancelTask, openTask } from './tasks'
@@ -105,11 +106,15 @@ export function enterStage(ctx: Ctx, v: Visit): void {
       return
     case 'settle': {
       const id = `pay:${v.id}:${stage.id}`
-      post(world, id, stage.amount, stage.reason)
-      count(world, 'earned', stage.amount)
-      events.push({ type: 'paid', id, amount: stage.amount, at: { ...actor(world, v.actorId).pos } })
+      const amount = settleAmount(world, v, stage)
+      post(world, id, amount, stage.reason)
+      count(world, 'earned', amount)
+      events.push({ type: 'paid', id, amount, at: { ...actor(world, v.actorId).pos } })
       return advance(ctx, v)
     }
+    case 'order':
+      placeOrder(ctx, v, stage)
+      return advance(ctx, v)
     case 'choose':
       v.stage = stageIndex(pack, v, choose(ctx, stage))
       return enterStage(ctx, v)
@@ -167,7 +172,7 @@ function isWaiting(world: World, pack: Pack, v: Visit): boolean {
   if (v.status !== 'active' || inPatientLine(pack, v)) return false
   const stage = currentStage(pack, v)
   if (stage?.kind === 'queue' || stage?.kind === 'reserve') return true
-  return stage?.kind === 'task' && !findTask(world, v.taskId)?.active
+  return stage?.kind === 'task' && !stage.patient && !findTask(world, v.taskId)?.active
 }
 
 function updateVisit(ctx: Ctx, v: Visit): void {

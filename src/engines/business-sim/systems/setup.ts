@@ -7,6 +7,7 @@ import { SCORED, scoredKey } from '../core/scored'
 import type { Actor, FacilityState, Point, Tile, World } from '../core/types'
 import { laneOf } from './context'
 import { fits } from './movement'
+import { lostWants } from './orders'
 
 function newFacility(def: FacilityDef): FacilityState {
   const stock = Object.fromEntries(def.stock.filter((s) => !s.infinite && s.initial > 0).map((s) => [s.item, s.initial]))
@@ -62,10 +63,13 @@ export function addMissingContent(world: World, pack: Pack): World {
   return { ...world, facilities: [...world.facilities, ...missing.map(added)], queues }
 }
 
-/** Forgets that a visit was counted early when the visit itself is not in the save. Nothing else depends on it. */
+/** Forgets early counts and orders of visits that are not in the save. Nothing else depends on them. */
 export function dropLostMarks(world: World): World {
   const kept = new Set(world.visits.map(scoredKey))
-  const counters = Object.fromEntries(Object.entries(world.counters).filter(([c]) => !c.startsWith(SCORED) || kept.has(c)))
+  const lost = new Set(lostWants(world))
+  const counters = Object.fromEntries(
+    Object.entries(world.counters).filter(([c]) => !lost.has(c) && (!c.startsWith(SCORED) || kept.has(c))),
+  )
   return { ...world, counters }
 }
 
