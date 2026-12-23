@@ -107,7 +107,8 @@ const FULL_TILT_PX = 60
 
 /** Walks one way for a moment: with a drag on a touch screen, and an arrow key anywhere else. */
 export async function stride(page: Page, axis: 'x' | 'y', way: 1 | -1, ms: number): Promise<void> {
-  const touch = await page.evaluate(() => navigator.maxTouchPoints > 0)
+  // Not maxTouchPoints: that is 0 in Playwright's WebKit, even as an iPhone.
+  const touch = await page.evaluate(() => matchMedia('(pointer: coarse)').matches)
   if (!touch) {
     const key = axis === 'x' ? (way > 0 ? 'ArrowRight' : 'ArrowLeft') : way > 0 ? 'ArrowDown' : 'ArrowUp'
     return page.keyboard.press(key, { delay: ms })

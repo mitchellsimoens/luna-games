@@ -160,6 +160,6 @@ Most draw calls in one frame, café full with everything open, 1440 x 900, produ
 
 ## Not tested
 
-- A real phone or tablet: speed, heat, battery and how touch feels. The browser tests use iPhone and iPad sizes in WebKit on a Mac.
+- A real phone or tablet: speed, heat, battery and how touch feels. The browser tests imitate an iPhone and an iPad in WebKit on a Mac, and steer with a dragged mouse, not a finger.
 - Whether it is fun, and how long a child takes to get anywhere. All pacing numbers come from a scripted player that never hesitates.
 - A game with more than three added sections. Eight were tried only with made-up packs in engine tests.
