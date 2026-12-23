@@ -9,6 +9,7 @@ import type { CloseUps } from './closeUp'
 import { HandsOn } from './HandsOn'
 import { closeUpJob } from './handsOnJobs'
 import { Panel } from './Panel'
+import { PurseChip } from './PurseChip'
 import { JobsPanel, PausePanel, TeamPanel, UpgradesPanel } from './panels'
 import { RushBanner } from './RushBanner'
 import type { SaveStore } from './saveSession'
@@ -104,6 +105,7 @@ export function BusinessGame(props: BusinessGameProps) {
           <p className="biz-coins">
             <span aria-hidden="true">{pack.currency.icon}</span> <span key={world.wallet} className="biz-pop">{world.wallet}</span>
             <span className="biz-hidden"> {pack.currency.label}</span>
+            <PurseChip world={world} pack={pack} />
           </p>
           <button type="button" className="biz-round" aria-label="Pause" onClick={() => setPanel('pause')}>
             <span aria-hidden="true">Ⅱ</span>

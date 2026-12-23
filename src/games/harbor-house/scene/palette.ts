@@ -1,5 +1,5 @@
 import type { Mesh } from 'three'
-import { fuse } from '../../../engines/business-sim'
+import { ball, box, cylinder, fuse } from '../../../engines/business-sim'
 
 export const TIMBER = '#a8704a'
 export const TIMBER_DARK = '#7d4f34'
@@ -20,3 +20,29 @@ export const GREENS = '#4f9d5d'
 
 /** Parts that never change, drawn as one. */
 export const solid = (...parts: Mesh[]) => fuse(parts)
+
+export const WHITE = '#ffffff'
+export const WATER = '#8fd3ea'
+export const SHINE = '#eafaff'
+
+type At = [number, number, number]
+
+/** A round slab stretched into an oval. `top` widens or narrows it toward the top. */
+export const oval = (color: string, rx: number, rz: number, height: number, at: At = [0, 0, 0], top = 1): Mesh => {
+  const mesh = cylinder(color, rx, height, at, rx * top)
+  mesh.scale.z = rz
+  return mesh
+}
+
+/** Turned about the upright axis, for things that lie at an angle. */
+export const turned = (mesh: Mesh, angle: number): Mesh => {
+  mesh.rotation.y = angle
+  return mesh
+}
+
+/** A little four-pointed twinkle, standing up so the camera sees it. */
+export const sparkle = (x: number, y: number, z: number, size = 0.14, color = '#fff6a8'): Mesh[] => [
+  box(color, [size * 0.22, size, size * 0.22], [x, y - size / 2, z]),
+  box(color, [size, size * 0.22, size * 0.22], [x, y - size * 0.11, z]),
+  ball(color, size * 0.2, [x, y, z]),
+]

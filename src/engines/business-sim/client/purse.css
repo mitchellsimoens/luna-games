@@ -1,0 +1,9 @@
+/* A small bag of money beside the coins, not yet taken to the till. */
+.biz-purse {
+  display: inline-block; margin-left: 0.45rem; padding: 0.05rem 0.5rem; border-radius: 99px;
+  background: var(--biz-paper); color: var(--biz-ink); font-size: 1rem; white-space: nowrap;
+}
+/* With the bag there too, the name does not fit on a narrow screen: screen readers still get it. */
+@media (max-width: 439px) {
+  .biz-top:has(.biz-purse) h1 { opacity: 0; }
+}

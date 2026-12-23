@@ -66,6 +66,9 @@ export class ActorLayer {
     }
   }
 
+  /** The figure's body, for things it wears. */
+  bodyOf = (actorId: string) => this.figures.get(actorId)?.person.object
+
   clear(): void {
     this.figures.forEach((f) => this.remove(f))
     this.figures.clear()

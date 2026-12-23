@@ -66,6 +66,29 @@ A scripted player who starts a new job at most every two seconds, 40 minutes, 8 
 
 This is calmer than the 5 to 10% first aimed for. The stronger settings hurt old saves and players with few helpers most. `tests/packs/pace.ts` holds the rules: working must beat standing still in a rush, and old saves must stay fair.
 
+## Livelier businesses, part 2: money and bathrooms
+
+| Decision | Why |
+| --- | --- |
+| Guests leave their money where they were, and only the player picks it up and banks it. Piles never vanish | She asked for stacks of money to carry. A helper who did it would take the fun away, and a pile that vanished would punish a child for being busy |
+| Piles and the purse are entries in `counters`. The café still pays at once | The save format is frozen, and only packs with `cash` use it |
+| The register stands on the front desk | It takes no floor, so nobody walks further and no old save has anybody standing in it |
+| Bathrooms are sold for a part of the hotel at a time, three rows in the shop | Eight rows would bury everything else |
+| A room is offered again only when bed and bathroom are both clean, and helpers prefer the job that finishes such a pair | Without that preference they left pairs half done all over the hotel |
+| A guest pays extra only if their own room has its bathroom | Buying the first set must not raise the price of a room without one |
+| The floor of a bathroom that is not bought yet is a low step | It cannot be walked on, so that nobody can be trapped by buying it, and an invisible wall feels broken |
+| Travelers wait 104 seconds, explorers 63 and day guests 70 | Carrying money and cleaning bathrooms takes time that the old limits did not allow for |
+| New endless goals go at the **end** of the list | A save keeps the running one by its place. Added in the middle, one froze at 0 of 10 for good in a save from the live game. A test in each game pins the order |
+
+Harbor House, measured as in part 1. Medians, in minutes.
+
+| Buying order | Garden wing | First bathrooms | Restaurant | East rooms | Everything bought | Guests lost |
+| --- | --- | --- | --- | --- | --- | --- |
+| Sample order | 7.0 | 8.5 | 14.1 | 17.4 | 23.1 | 2.1% |
+| Sections first | 3.9 | 12.7 | 10.3 | 11.9 | 23.1 | 1.7% |
+| Sections first, last one first | 3.9 | 12.2 | 11.5 | 8.3 | 22.7 | 1.7% |
+| Sections last | 14.4 | 7.2 | 15.7 | 17.3 | 24.6 | 0.7% |
+
 ## Found by the final review and fixed
 
 Two independent reviewers read the branch and reported 18 problems. All were fixed. The ones a player would have noticed:

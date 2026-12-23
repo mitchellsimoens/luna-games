@@ -296,7 +296,7 @@ export class GameController {
       const toast = toastFor(e, this.pack)
       if (toast) this.toast(toast.icon, toast.text)
       if (e.type === 'goalDone') this.onGoal(e.goalId)
-      const moneyNews = e.type === 'goalDone' || e.type === 'extraGoalDone' || e.type === 'bought'
+      const moneyNews = e.type === 'goalDone' || e.type === 'extraGoalDone' || e.type === 'bought' || e.type === 'banked'
       if (moneyNews || (e.type === 'command' && e.command.type !== 'steer')) important = true
     }
     return important

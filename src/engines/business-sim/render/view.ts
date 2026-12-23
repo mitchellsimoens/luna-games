@@ -10,6 +10,7 @@ import {
 } from 'three'
 import type { Pack } from '../content/schema'
 import { mapSize, planTiles } from '../content/sections'
+import { tillOverdue } from '../core/money'
 import { TILE, type SimEvent, type Tile, type World } from '../core/types'
 import { ActorLayer } from './actors'
 import { FollowCamera, viewBounds, type Bounds } from './camera'
@@ -17,6 +18,7 @@ import { FacilityLayer } from './facilities'
 import { Growth } from './growth'
 import { IconSet } from './icons'
 import type { SceneKit } from './kit'
+import { MoneyLayer } from './money'
 import { disposeShapes } from './shapes'
 import { SignLayer } from './signs'
 import { buildStage } from './stage'
@@ -90,6 +92,7 @@ export function createSceneView(canvas: HTMLCanvasElement, pack: Pack, kit: Scen
   const floats: Float[] = []
   const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
 
+  const money = new MoneyLayer(scene, pack, kit, !reducedMotion)
   const signs = new SignLayer(scene, pack, icons)
   const growth = new Growth(pack, !reducedMotion)
   const eye = new FollowCamera(!reducedMotion)
@@ -135,15 +138,16 @@ export function createSceneView(canvas: HTMLCanvasElement, pack: Pack, kit: Scen
       signs.draw(now.zones)
       facilities.draw(now, seconds, growth)
       actors.draw(before, now, alpha, seconds)
+      money.draw(now, seconds, actors.bodyOf)
       const tip = now.tipsHidden ? undefined : pack.tips.find((t) => (now.counters[t.counter] ?? 0) < t.until)
-      facilities.point(tip?.facility ?? null)
+      facilities.point(tip?.facility ?? tillOverdue(now))
       look(before, now, alpha, seconds)
       moveFloats(seconds)
       renderer.render(scene, eye.camera)
     },
     play(events) {
       for (const e of events) {
-        if (e.type !== 'paid' || floats.length >= MAX_FLOATS) continue
+        if ((e.type !== 'paid' && e.type !== 'banked') || floats.length >= MAX_FLOATS) continue
         const sprite = icons.sprite(icons.text(`+${e.amount}`, '#c77700'), 1.5)
         sprite.position.set(e.at.x / TILE, 1.7, e.at.y / TILE)
         scene.add(sprite)
@@ -161,6 +165,7 @@ export function createSceneView(canvas: HTMLCanvasElement, pack: Pack, kit: Scen
     dispose() {
       actors.dispose()
       facilities.dispose()
+      money.dispose()
       signs.dispose()
       stage.dispose()
       icons.dispose()

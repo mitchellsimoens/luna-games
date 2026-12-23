@@ -17,7 +17,7 @@ const meal = (dish: string, price: number): Stages => [
   { id: `eat-${dish}-cook`, kind: 'task', task: `cook-${dish}`, at: 'stove' },
   { id: `eat-${dish}-bring`, kind: 'task', task: `bring-${dish}`, at: 'slot' },
   { id: `eat-${dish}-meal`, kind: 'wait', ticks: 12 * SECOND },
-  { id: `eat-${dish}-pay`, kind: 'settle', amount: price, reason: 'Meal' },
+  { id: `eat-${dish}-pay`, kind: 'settle', amount: price, reason: 'Meal', leaves: true },
   { id: `eat-${dish}-leave`, kind: 'release', task: 'clearTable', goto: 'goHome' },
 ]
 

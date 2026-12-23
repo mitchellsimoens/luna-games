@@ -46,8 +46,8 @@ describe('the pace for a child', () => {
     }
     expect(share(full.calm), 'calm, with every room').toBeGreaterThan(0.01)
     expect(share(first.working), 'before there is a team').toBeLessThanOrEqual(share(first.idle) / 2)
-    // Helpers work at full speed, so with all of them hired the player tips the balance.
-    expect(share(full.working), 'with a team').toBeLessThanOrEqual(0.75 * share(full.idle))
+    // Bathrooms add work and only the player moves the money, so with a full team they matter even more.
+    expect(share(full.working), 'with a team').toBeLessThanOrEqual(0.5 * share(full.idle))
     for (const at of hired) expect(at).toBeLessThan(6 * MINUTE)
   }, 120_000)
 
@@ -57,6 +57,13 @@ describe('the pace for a child', () => {
 })
 
 describe('goals that never run out', () => {
+  it('keep their places in the list: a save remembers the running one by its place, so new ones go at the end', () => {
+    expect(pack.endlessGoals.map((g) => g.id)).toEqual([
+      'moreHappy', 'moreClean', 'moreCheckIns', 'moreCoins', 'moreExplorers', 'moreMeals', 'moreRushes', 'moreTips',
+      'moreBaths', 'moreBanking',
+    ])
+  })
+
   it('are at least eight different things to do', () => {
     expect(pack.endlessGoals.length).toBeGreaterThanOrEqual(8)
     expect(new Set(pack.endlessGoals.map((g) => g.counter)).size).toBe(pack.endlessGoals.length)

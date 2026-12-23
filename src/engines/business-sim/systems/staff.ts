@@ -1,7 +1,9 @@
-import { distanceSquared, tileCentre, tileIndex, tileOf } from '../core/grid'
+import { distanceSquared, sameTile, tileCentre, tileIndex, tileOf } from '../core/grid'
 import type { Actor, Task } from '../core/types'
+import { isCollect } from './cash'
 import { count, facility, facilityDef, findTask, player, taskDef, type Ctx } from './context'
 import { canReachFrom, steer, walk } from './movement'
+import { pairPull } from './partners'
 import { addTo, available, carried, carriedTotal, freeSpace, isEndless, pickupAllowance } from './stock'
 import { carryLimit, skillsOf } from './stats'
 import { blockedFor, claim, collect, complete, handNeeds, missingNeed, release, supplyFor, work, workSpot } from './tasks'
@@ -66,7 +68,8 @@ function chooseTask(ctx: Ctx, a: Actor): Task | null {
     if (def.handsOn || t.ownerId || t.retryTick > world.tick || !skills.includes(def.skill)) continue
     const distance = nav.fieldTo(world.zones, workSpot(pack, t))[tileIndex(grid, tileOf(a.pos))]
     if (distance < 0 || blockedFor(world, pack, t, a)) continue
-    const score = def.priority * 1000 + Math.min(world.tick - t.createdTick, 1200) - distance * 3
+    const score =
+      def.priority * 1000 + Math.min(world.tick - t.createdTick, 1200) - distance * 3 + pairPull(world, pack, t, distance)
     if (score > bestScore) {
       best = t
       bestScore = score
@@ -151,18 +154,35 @@ function putBack(ctx: Ctx, a: Actor): void {
 /** The job at the player's feet, if any. Beats a worker who has not started yet. */
 function taskInReach(ctx: Ctx, a: Actor): Task | null {
   const { world, pack } = ctx
-  const rank = (t: Task) => [distanceSquared(a.pos, tileCentre(workSpot(pack, t))), -taskDef(pack, t.defId).priority]
+  // At one spot, money is picked up before anything else is done there.
+  const rank = (t: Task) => [
+    distanceSquared(a.pos, tileCentre(workSpot(pack, t))),
+    isCollect(pack, t) ? 0 : 1,
+    -taskDef(pack, t.defId).priority,
+  ]
   const ready = world.tasks.filter(
     (t) => !t.active && canReachFrom(a, workSpot(pack, t)) && !missingNeed(pack, t, a) && !blockedFor(world, pack, t, a),
   )
   // Work done by hand is only ever started on purpose.
   .filter((t) => !taskDef(pack, t.defId).handsOn)
   ready.sort((x, y) => {
-    const [dx, px] = rank(x)
-    const [dy, py] = rank(y)
-    return dx - dy || px - py
+    const [dx, cx, px] = rank(x)
+    const [dy, cy, py] = rank(y)
+    return dx - dy || cx - cy || px - py
   })
   return ready[0] ?? null
+}
+
+/** A job about to start waits while money at the same spot is picked up, and then goes on by itself. */
+function moneyFirst(ctx: Ctx, a: Actor): void {
+  const { world, pack } = ctx
+  const current = findTask(world, a.taskId)
+  // Work by hand is started on purpose, and would not start again by itself.
+  if (!pack.cash || !current || current.active || isCollect(pack, current) || taskDef(pack, current.defId).handsOn) return
+  const spot = workSpot(pack, current)
+  if (!canReachFrom(a, spot) || missingNeed(pack, current, a)) return
+  const money = world.tasks.find((t) => !t.active && isCollect(pack, t) && sameTile(workSpot(pack, t), spot))
+  if (money) claim(ctx, money, a)
 }
 
 export function updatePlayer(ctx: Ctx): void {
@@ -182,6 +202,7 @@ export function updatePlayer(ctx: Ctx): void {
     const task = taskInReach(ctx, a)
     if (task) claim(ctx, task, a)
   }
+  moneyFirst(ctx, a)
   const task = findTask(ctx.world, a.taskId)
   if (task) pursue(ctx, a, task)
   else if (!steering) putBack(ctx, a)

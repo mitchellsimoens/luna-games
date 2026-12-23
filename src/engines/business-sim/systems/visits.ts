@@ -2,10 +2,11 @@ import type { ArchetypeDef, Pack, Stage } from '../content/schema'
 import { weightedIndex } from '../core/rng'
 import { isScored } from '../core/scored'
 import type { SlotRef, Task, Visit, World } from '../core/types'
+import { leaveMoney, moneyMoved, payNow } from './cash'
 import { actor, count, facility, facilityDef, findTask, findVisit, type Ctx } from './context'
-import { post } from './economy'
 import { isAt, walk } from './movement'
 import { placeOrder, settleAmount } from './orders'
+import { dirtyPartner, forgetEarly, openPartner, partnerExtra, partnerReady } from './partners'
 import { tipFor } from './rush'
 import { countDone, forget, score, wasHappy } from './scoring'
 import { available, discardUnowed, stockDef } from './stock'
@@ -26,7 +27,7 @@ function freePlace({ world, pack }: Ctx, tag: string): SlotRef | null {
     if (!f.tags.includes(tag)) continue
     const state = facility(world, f.id)
     const index = state.unlocked ? state.slots.indexOf('free') : -1
-    if (index >= 0) return { facilityId: f.id, index }
+    if (index >= 0 && partnerReady(world, pack, f.id)) return { facilityId: f.id, index }
   }
   return null
 }
@@ -43,8 +44,11 @@ function tryReserve(ctx: Ctx, v: Visit, tag: string): boolean {
 function vacate(ctx: Ctx, v: Visit, task: string | undefined): void {
   if (!v.slot) return
   const { facilityId, index } = v.slot
+  const partner = openPartner(ctx.world, ctx.pack, facilityId)
   facility(ctx.world, facilityId).slots[index] = task ? 'blocked' : 'free'
   if (task) openTask(ctx, { key: `slot:${facilityId}:${index}`, defId: task, facilityId, slotIndex: index })
+  if (task && partner) dirtyPartner(ctx, partner)
+  forgetEarly(ctx.world, facilityId)
   v.slot = null
 }
 
@@ -80,7 +84,7 @@ function advance(ctx: Ctx, v: Visit): void {
 
 /** Starts a stage. Instant stages (paying, choosing, scoring, leaving a place) run straight on to the next. */
 export function enterStage(ctx: Ctx, v: Visit): void {
-  const { world, pack, events } = ctx
+  const { world, pack } = ctx
   const stage = currentStage(pack, v)
   if (!stage || stage.kind === 'leave') return finish(ctx, v)
   switch (stage.kind) {
@@ -107,16 +111,11 @@ export function enterStage(ctx: Ctx, v: Visit): void {
       return
     case 'settle': {
       const id = `pay:${v.id}:${stage.id}`
-      const price = settleAmount(world, v, stage)
-      post(world, id, price, stage.reason)
+      const price = settleAmount(world, v, stage) + partnerExtra(world, pack, v.slot?.facilityId, stage)
       const tip = tipFor(world, pack, price)
-      if (tip > 0) {
-        post(world, `${id}:tip`, tip, 'Rush tip')
-        count(world, 'tips', tip)
-      }
-      const amount = price + tip
-      count(world, 'earned', amount)
-      events.push({ type: 'paid', id, amount, at: { ...actor(world, v.actorId).pos } })
+      if (tip > 0) count(world, 'tips', tip)
+      if (stage.leaves) leaveMoney(ctx, v.slot!.facilityId, price + tip)
+      else payNow(ctx, v.actorId, id, price, tip, stage.reason)
       return advance(ctx, v)
     }
     case 'order':
@@ -137,6 +136,7 @@ export function enterStage(ctx: Ctx, v: Visit): void {
 
 /** Called when a task belonging to a visit has been completed. */
 export function taskFinished(ctx: Ctx, task: Task): void {
+  moneyMoved(ctx, task)
   const visit = findVisit(ctx.world, task.visitId)
   if (!visit || visit.taskId !== task.id) return
   visit.taskId = null

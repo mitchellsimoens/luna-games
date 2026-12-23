@@ -142,6 +142,9 @@ export type SimEvent =
   /** `scored` when the visit had been counted already, and then `happy` as it was counted. Not a lost customer. */
   | { type: 'gaveUp'; visitId: string; scored: boolean; happy: boolean }
   | { type: 'paid'; id: string; amount: number; at: Point }
+  /** Money left lying on a place, and the whole purse taken to the till. */
+  | { type: 'leftMoney'; facilityId: string; amount: number; at: Point }
+  | { type: 'banked'; id: string; amount: number; at: Point }
   | { type: 'taskDone'; taskId: string; defId: string; facilityId: string }
   | { type: 'bought'; upgradeId: string; level: number }
   | { type: 'goalDone'; goalId: string }
