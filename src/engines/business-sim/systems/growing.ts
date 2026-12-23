@@ -4,7 +4,7 @@
  * the wait or the bloom ends.
  */
 import type { FacilityDef, Pack } from '../content/schema'
-import { growKey as stateKey, PHASES, readGrowing, type Growing } from '../core/outdoors'
+import { grownKey, growKey as stateKey, PHASES, readGrowing, type Growing } from '../core/outdoors'
 import type { Task, World } from '../core/types'
 import { count, facility, type Ctx } from './context'
 import { openTask } from './tasks'
@@ -51,6 +51,8 @@ function next(world: World, id: string, grows: Grows, { step, phase }: Growing):
   if (step + 1 < grows.steps.length) return { step: step + 1, phase: 'need' }
   world.counters[untilKey(id)] = world.tick + grows.lasts
   count(world, 'bloomed')
+  // So that a prop can tell a thirsty flower from a young one.
+  world.counters[grownKey(id)] = 1
   return { step, phase: 'bloom' }
 }
 

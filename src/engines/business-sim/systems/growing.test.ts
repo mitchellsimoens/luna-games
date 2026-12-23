@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { PackInput } from '../content/schema'
 import { loadPack } from '../content/validate'
 import type { World } from '../core/types'
+import { placeSigns } from '../render/signsOfPlace'
 import { decorBonus } from './decor'
 import { bloomPercent, growOf, totalPercent } from './growing'
 import { levelPackInput } from './levelPack'
@@ -123,5 +124,20 @@ describe('growing', () => {
     input.tasks.push({ id: 'water', label: 'Water', icon: 'W', skill: 'reset', ticks: 10, priority: 2 })
     input.facilities.find((f) => f.id === 'bay2')!.grows = { steps: [{ task: 'water', ticks: 50 }], bonus: 10, lasts: 100 }
     expect(play(loadPack(input), { ticks: 1500, shoppingList: ['helper'] })).toEqual(plain)
+  })
+})
+
+describe('telling a thirsty bloom from a young plant', () => {
+  it('remembers that a place has been in bloom', () => {
+    const k = quiet()
+    k.run(1)
+    expect(placeSigns(k.world(), pack, 'plot').grow?.again).toBeFalsy()
+    doTask(k, 'plant')
+    k.run(200, (w) => at(w).phase === 'need')
+    expect(placeSigns(k.world(), pack, 'plot').grow?.again).toBeFalsy()
+    doTask(k, 'water')
+    k.run(200, (w) => at(w).phase === 'bloom')
+    k.run(400, (w) => at(w).phase === 'need')
+    expect(placeSigns(k.world(), pack, 'plot').grow).toEqual({ step: 1, phase: 'need', again: true })
   })
 })

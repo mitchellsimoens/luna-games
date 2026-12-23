@@ -1,5 +1,5 @@
 import type { Pack } from '../content/schema'
-import { growKey, needsUpkeep, readGrowing } from '../core/outdoors'
+import { grownKey, growKey, needsUpkeep, readGrowing } from '../core/outdoors'
 import type { World } from '../core/types'
 import type { PlaceSigns } from './kit'
 
@@ -7,5 +7,6 @@ import type { PlaceSigns } from './kit'
 export function placeSigns(world: World, pack: Pack, id: string): PlaceSigns {
   const steps = pack.facilities.find((f) => f.id === id)?.grows?.steps.length
   const growing = steps !== undefined && world.counters[growKey(id)] !== undefined
-  return { untidy: needsUpkeep(world, id), grow: growing ? readGrowing(world, id, steps) : undefined }
+  const again = grownKey(id) in world.counters ? { again: true } : {}
+  return { untidy: needsUpkeep(world, id), grow: growing ? { ...readGrowing(world, id, steps), ...again } : undefined }
 }

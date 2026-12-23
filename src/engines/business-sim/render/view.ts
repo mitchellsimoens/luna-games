@@ -12,6 +12,7 @@ import { hasLevels, levelAt, levelOfSection } from '../content/levels'
 import { planTiles } from '../content/sections'
 import { tileOf } from '../core/grid'
 import { tillOverdue } from '../core/money'
+import { currentTip } from '../systems/economy'
 import { TILE, type SimEvent, type Tile, type World } from '../core/types'
 import { ActorLayer, cameFrom } from './actors'
 import { FollowCamera, viewBounds, type Bounds } from './camera'
@@ -186,7 +187,7 @@ export function createSceneView(canvas: HTMLCanvasElement, pack: Pack, kit: Scen
       actors.draw(before, now, alpha, seconds, level)
       money.draw(now, seconds, actors.bodyOf, level)
       parked.draw(now, seconds, level)
-      const tip = now.tipsHidden ? undefined : pack.tips.find((t) => (now.counters[t.counter] ?? 0) < t.until)
+      const tip = currentTip(now, pack)
       facilities.point(tip?.facility ?? tillOverdue(now), level)
       look(before, now, alpha, seconds)
       moveFloats(seconds)

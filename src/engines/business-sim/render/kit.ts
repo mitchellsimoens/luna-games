@@ -5,11 +5,13 @@ export interface PlaceSigns {
   /** Its upkeep job is waiting. */
   untidy: boolean
   /** For a growing place: the step it is at, and whether that waits for its job, is waiting, or is in bloom. */
-  grow?: { step: number; phase: 'need' | 'wait' | 'bloom' }
+  grow?: { step: number; phase: 'need' | 'wait' | 'bloom'; /** It has been in bloom before. */ again?: boolean }
 }
 
 export interface PropModel {
   object: Object3D
+  /** A part of `object` that goes slowly round, unless the player asked for less motion. */
+  turns?: Object3D
   /** Shows the facility's state, such as mess or low stock, and the items customers here are using now. */
   update?(state: FacilityState, served: readonly string[], signs?: PlaceSigns): void
 }

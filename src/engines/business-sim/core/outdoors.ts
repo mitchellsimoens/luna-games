@@ -14,6 +14,8 @@ export const upkeepKey = (id: string): string => `upkeep:${id}`
 export const needsUpkeep = (world: World, id: string): boolean => world.tasks.some((t) => t.key === upkeepKey(id))
 
 export const growKey = (id: string): string => `grow.${id}`
+/** There once the place has been in bloom. */
+export const grownKey = (id: string): string => `grown.${id}`
 
 export function readGrowing(world: World, id: string, steps: number): Growing {
   const n = world.counters[growKey(id)] ?? 0

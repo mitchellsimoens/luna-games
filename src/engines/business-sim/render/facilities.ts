@@ -17,8 +17,19 @@ import { placeSigns } from './signsOfPlace'
 const DEPTH = 2
 const NOTHING: readonly string[] = []
 
-/** A closed place wears a lock. A partner does not: it comes with its place, and a lock would clutter it. */
-export const showsLock = (def: Pick<FacilityDef, 'partnerTask'>, unlocked: boolean): boolean => !unlocked && !def.partnerTask
+/**
+ * A closed place wears a lock. A partner does not: it comes with its place, and a lock would clutter it.
+ * Nor does anything tagged `scenery`, which is only there to look at.
+ */
+export const showsLock = (def: Partial<Pick<FacilityDef, 'partnerTask' | 'tags'>>, unlocked: boolean): boolean =>
+  !unlocked && !def.partnerTask && !def.tags?.includes('scenery')
+
+/** Radians a second. */
+const TURNING = 1.3
+
+export function spin({ turns }: PropModel, seconds: number, animated: boolean): void {
+  if (turns && animated) turns.rotation.y += seconds * TURNING
+}
 
 /** Until a partner is bought its floor is marked, so nobody is stopped by something they cannot see. */
 export const showsPlan = (def: Pick<FacilityDef, 'partnerTask' | 'solid'>, unlocked: boolean): boolean =>
@@ -186,6 +197,7 @@ export class FacilityLayer {
       plan.visible = showsPlan(spot.def, state.unlocked) && rise === 1
       model.update?.(state, served.get(state.id) ?? NOTHING, placeSigns(world, this.pack, state.id))
       spot.age += seconds
+      spin(model, seconds, this.animated)
       model.object.scale.setScalar(hop(spot.age))
       const open = world.tasks.filter((t) => t.facilityId === state.id && !t.active)
       // The most important job at this spot decides the sign.
