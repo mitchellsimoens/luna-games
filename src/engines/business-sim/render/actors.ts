@@ -2,15 +2,16 @@ import { Group, Mesh, MeshBasicMaterial, PlaneGeometry, type Scene, type Sprite 
 import { effectivePack } from '../content/layouts'
 import { levelAt } from '../content/levels'
 import type { Pack } from '../content/schema'
-import { tileOf } from '../core/grid'
+import { footKey } from '../core/drivers'
+import { sameTile, tileOf } from '../core/grid'
 import { insideLift } from '../core/rides'
 import { isScored } from '../core/scored'
 import { TILE, type Actor, type Point, type Task, type Visit, type World } from '../core/types'
 import type { IconSet } from './icons'
-import type { SceneKit, VehicleLook } from './kit'
+import type { SceneKit } from './kit'
 import { buildPerson, type Person, type Pose } from './person'
 import { box, fuse } from './shapes'
-import { buildVehicle } from './vehicle'
+import { buildVehicle, vehicleLook } from './vehicle'
 
 interface Figure {
   person: Person
@@ -24,7 +25,6 @@ interface Figure {
 
 const barGeometry = new PlaneGeometry(1, 1)
 const BAR_WIDTH = 0.9
-const PLAIN_VEHICLES: VehicleLook[] = [{ body: '#6fa8dc', trim: '#f4f1ea' }]
 
 /** Keeps one figure per actor and moves it smoothly between ticks. */
 export class ActorLayer {
@@ -51,7 +51,7 @@ export class ActorLayer {
     const alive = new Set<string>()
     for (const a of now.actors) {
       alive.add(a.id)
-      const f = this.figures.get(a.id) ?? this.add(a, visits.get(a.id))
+      const f = this.figureFor(a, visits.get(a.id), now)
       f.person.object.visible = levelAt(this.pack, tileOf(a.pos)) === level && !insideLift(now, a.id)
       if (!f.person.object.visible) continue
       const from = cameFrom(earlier.get(a.id), a)
@@ -94,17 +94,23 @@ export class ActorLayer {
     barGeometry.dispose()
   }
 
+  /** Somebody who has left their car is a person from then on. */
+  private figureFor(a: Actor, visit: Visit | undefined, world: World): Figure {
+    const lane = this.pack.archetypes.some((x) => x.id === visit?.archetype && x.lane)
+    const drives = lane && !(footKey(visit!.id) in world.counters)
+    const known = this.figures.get(a.id)
+    if (known && known.drives === drives) return known
+    if (known) this.remove(known)
+    return this.add(a, drives)
+  }
+
   private build(a: Actor, drives: boolean): Person {
-    if (drives) {
-      const vehicles = this.kit.vehicles?.length ? this.kit.vehicles : PLAIN_VEHICLES
-      return buildVehicle(vehicles[a.look % vehicles.length])
-    }
+    if (drives) return buildVehicle(vehicleLook(this.kit, a.look))
     const looks = a.kind === 'player' ? [this.kit.player] : a.kind === 'worker' ? this.kit.staff : this.kit.customers
     return buildPerson(looks[a.look % looks.length])
   }
 
-  private add(a: Actor, visit: Visit | undefined): Figure {
-    const drives = this.pack.archetypes.some((x) => x.id === visit?.archetype && x.lane)
+  private add(a: Actor, drives: boolean): Figure {
     const person = this.build(a, drives)
     const mood = this.icons.sprite(this.icons.bubble('🙂'), 0.62)
     mood.position.y = 1.65
@@ -128,7 +134,9 @@ export class ActorLayer {
     if (task?.active) return 'work'
     if (visit?.slot) {
       const status = world.facilities.find((f) => f.id === visit.slot!.facilityId)?.slots[visit.slot.index]
-      if (status === 'inUse') return this.facility(visit.slot.facilityId)?.pose ?? 'stand'
+      const spot = this.facility(visit.slot.facilityId)
+      const there = spot?.slots[visit.slot.index]
+      if (status === 'inUse' && there && sameTile(there, tileOf(a.pos))) return spot.pose
     }
     return a.kind === 'player' && (a.steer.x !== 0 || a.steer.y !== 0) ? 'walk' : 'stand'
   }

@@ -11,6 +11,7 @@ import type { PropModel, PropPaint, SceneKit } from './kit'
 import { decorPaint, hop, propPaint, spotKey } from './restyle'
 import { servedAt } from './served'
 import { box, release } from './shapes'
+import { placeSigns } from './signsOfPlace'
 
 /** Tall enough to hide any furniture under the floor before it rises. */
 const DEPTH = 2
@@ -168,7 +169,7 @@ export class FacilityLayer {
       const rise = this.raise(model.object, spot.home, growth)
       model.object.visible &&= state.unlocked
       lock.visible = !state.unlocked && rise === 1
-      model.update?.(state, served.get(state.id) ?? NOTHING)
+      model.update?.(state, served.get(state.id) ?? NOTHING, placeSigns(world, this.pack, state.id))
       spot.age += seconds
       model.object.scale.setScalar(hop(spot.age))
       const open = world.tasks.filter((t) => t.facilityId === state.id && !t.active)

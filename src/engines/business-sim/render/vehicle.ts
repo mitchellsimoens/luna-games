@@ -1,5 +1,5 @@
 import { Group, type Mesh } from 'three'
-import type { VehicleLook } from './kit'
+import type { SceneKit, VehicleLook } from './kit'
 import type { Person } from './person'
 import { ball, box, cylinder, fuse } from './shapes'
 
@@ -21,6 +21,14 @@ const wheel = (side: number, z: number): Mesh[] => [
   across(TYRE, 0.17, 0.14, [side * 0.36, 0.17, z]),
   across(HUB, 0.08, 0.15, [side * 0.37, 0.17, z]),
 ]
+
+const PLAIN_VEHICLES: VehicleLook[] = [{ body: '#6fa8dc', trim: '#f4f1ea' }]
+
+/** The car a customer with this `look` number comes in. */
+export function vehicleLook({ vehicles }: SceneKit, look: number): VehicleLook {
+  const all = vehicles?.length ? vehicles : PLAIN_VEHICLES
+  return all[look % all.length]
+}
 
 /** A small round car facing +z, a tile and a half long. One mesh, shared by every car that looks the same. */
 export function buildVehicle({ body, trim }: VehicleLook): Person {

@@ -1,10 +1,17 @@
 import type { Object3D } from 'three'
 import type { FacilityState } from '../core/types'
 
+export interface PlaceSigns {
+  /** Its upkeep job is waiting. */
+  untidy: boolean
+  /** For a growing place: the step it is at, and whether that waits for its job, is waiting, or is in bloom. */
+  grow?: { step: number; phase: 'need' | 'wait' | 'bloom' }
+}
+
 export interface PropModel {
   object: Object3D
   /** Shows the facility's state, such as mess or low stock, and the items customers here are using now. */
-  update?(state: FacilityState, served: readonly string[]): void
+  update?(state: FacilityState, served: readonly string[], signs?: PlaceSigns): void
 }
 /** The colours the player chose, for a prop that can take them. Missing means the look it always had. */
 export interface PropPaint {
