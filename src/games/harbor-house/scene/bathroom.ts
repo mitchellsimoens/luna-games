@@ -117,4 +117,11 @@ const bathCorner: PropBuilder = () => {
   return { object, update: ({ slots }) => look(slots) }
 }
 
-export const bathroomProps: Record<string, PropBuilder> = { bathCorner }
+/** The same corner along the left wall. */
+const bathCornerLeft: PropBuilder = (size) => {
+  const model = bathCorner(size)
+  model.object.scale.x = -1
+  return model
+}
+
+export const bathroomProps: Record<string, PropBuilder> = { bathCorner, bathCornerLeft }
