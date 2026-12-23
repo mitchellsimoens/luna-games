@@ -1,6 +1,7 @@
 import { distanceSquared, tileCentre } from '../core/grid'
 import { REACH } from '../core/types'
 import { badCash } from './cashChecks'
+import { badDecor, badLayouts } from './decorChecks'
 import { badEndless } from './endlessChecks'
 import { badJourneys } from './journeyChecks'
 import { badDrives, badLaneUse } from './laneChecks'
@@ -19,7 +20,7 @@ export class PackError extends Error {
   }
 }
 
-const COUNTERS = ['visits.done', 'visits.happy', 'visits.lost', 'visits.leftEarly', 'earned', 'hired', 'bought', 'moved', 'putBack', 'rushes', 'rushes.clean', 'tips']
+const COUNTERS = ['visits.done', 'visits.happy', 'visits.lost', 'visits.leftEarly', 'earned', 'hired', 'bought', 'moved', 'putBack', 'rushes', 'rushes.clean', 'tips', 'decorated']
 
 /** Parses and checks a pack. Throws PackError listing every problem found. */
 export function loadPack(raw: unknown): Pack {
@@ -37,10 +38,11 @@ export function loadPack(raw: unknown): Pack {
     ...badPartners(pack),
     ...badUnlocks(pack),
     ...badPlans(pack),
+    ...badDecor(pack),
   ]
   // Reachability needs sound references and plans first.
   if (problems.length === 0) problems.push(...badSales(pack), ...unreachable(pack))
-  if (problems.length === 0) problems.push(...badDrives(pack))
+  if (problems.length === 0) problems.push(...badDrives(pack), ...badLayouts(pack))
   if (problems.length > 0) throw new PackError(problems)
   return pack
 }

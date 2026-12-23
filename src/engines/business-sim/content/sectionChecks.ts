@@ -212,9 +212,9 @@ function queueSpots(pack: Pack, { id, slots }: Pack['queues'][number]): Array<{ 
  * Routes are therefore worked out only for the smallest set each spot can exist in; larger sets are
  * not tried.
  */
-export function unreachable(pack: Pack): string[] {
+export function unreachable(pack: Pack, ignore: (t: Tile) => boolean = () => false): string[] {
   const problems = new Set<string>()
-  let unsettled = spotsOf(pack)
+  let unsettled = spotsOf(pack).filter((s) => !s.tiles.every(ignore))
   for (const open of ownableSections(pack)) {
     const due = unsettled.filter((s) => s.needs.every((n) => open.includes(n)))
     if (due.length === 0) continue

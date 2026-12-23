@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { decoratingSchema } from './decorSchema'
 
 const id = z.string().regex(/^[a-z][a-zA-Z0-9.-]*$/, 'ids start with a lowercase letter')
 const whole = z.number().int().nonnegative()
@@ -252,6 +253,7 @@ export const packSchema = z.strictObject({
   goals: z.array(z.strictObject({ id, label, counter: z.string(), target: positive, reward: whole.default(0) })).default([]),
   endlessGoals: z.array(endlessGoalSchema).default([]),
   rush: rushSchema.optional(),
+  decorating: decoratingSchema.optional(),
   /** Money left behind: the player's jobs to pick it up and to take it to the till. */
   cash: z.strictObject({ collect: id, bank: id, till: id }).optional(),
   tips: z
@@ -274,4 +276,8 @@ export type RoleDef = Pack['roles'][number]
 export type UpgradeDef = Pack['upgrades'][number]
 export type RushDef = NonNullable<Pack['rush']>
 export type EndlessGoalDef = Pack['endlessGoals'][number]
+export type Decorating = NonNullable<Pack['decorating']>
+export type DecorSpot = Decorating['spots'][number]
+export type DecorPart = Decorating['parts'][number]
+export type DecorOption = DecorPart['options'][number]
 export type StatId = Extract<UpgradeDef['effects'][number], { kind: 'stat' }>['stat']
