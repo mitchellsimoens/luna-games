@@ -1,5 +1,5 @@
 /**
- * Ready-made choices for decorating, as plain data: a name a child can read and two colours. The first
+ * Ready-made choices for decorating, as plain data: a name a child can read and two colors. The first
  * of each is the hotel as it is today. For furniture `id` also picks the shape.
  */
 export interface Look {
@@ -12,7 +12,7 @@ const look = (id: string, label: string, main: string, trim: string): Look => ({
 
 /** Cover, then stripes and trimmings. */
 export const BED_LOOKS: readonly Look[] = [
-  look('classic', 'Cosy bed', '#1f8a83', '#d9a441'),
+  look('classic', 'Cozy bed', '#1f8a83', '#d9a441'),
   look('canopy', 'Princess bed', '#b57bd6', '#fff1d6'),
   look('car', 'Race car', '#e0453c', '#ffd23f'),
   look('cloud', 'Cloud bed', '#7fc4ee', '#ffd95a'),

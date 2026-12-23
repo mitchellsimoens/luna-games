@@ -59,7 +59,7 @@ const LOW_DOOR: Record<string, Plan> = {
 /** Rooms 5 and 8, with the door at the top left: the bed starts on the right. */
 const HIGH_DOOR: Record<string, Plan> = {
   swap: { bed: { at: [0, 1], work: [1, 1], slot: [1, 2] }, bath: { at: [2, 0], work: [2, 2], slot: [1, 0] } },
-  along: { bed: { at: [1, 2], flat: true, work: [1, 1], slot: [0, 2] }, bath: { at: [2, 0], work: [1, 0], slot: [0, 0] } },
+  along: { bed: { at: [1, 0], flat: true, work: [1, 1], slot: [0, 1] }, bath: { at: [2, 1], work: [1, 2], slot: [0, 2] } },
 }
 
 const room = (n: number, x: number, y: number, plans: Record<string, Plan>): Spot => ({

@@ -62,7 +62,9 @@ export function DecorateSheet({ world, pack, spotId, onSpot, send }: SheetProps)
           {hasLevels(pack) && <small>{levelLabel(pack, spotLevel(pack, spot))}</small>}
         </p>
         <button type="button" className="biz-round" aria-label="Next place" disabled={spots.length < 2} onClick={() => step(1)}>›</button>
-        <button type="button" className="biz-button biz-surprise" onClick={() => surprise(world, pack, spot).forEach(run)}>✨ Surprise me</button>
+        <button type="button" className="biz-button biz-surprise" onClick={() => surprise(world, pack, spot).forEach(run)}>
+          ✨ <span className="biz-surprise-words">Surprise me</span>
+        </button>
       </div>
       <Tabs id={id} tabs={tabs} shown={shown} labelOf={labelOf} onPick={pickTab} />
       <p className="biz-decor-note" role="status" data-kind={refusal ? 'no' : 'bonus'}>

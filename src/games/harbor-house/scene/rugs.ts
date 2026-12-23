@@ -1,7 +1,7 @@
 /** The rug in the front hall. With nothing chosen it is as it has always been. */
 import type { Mesh } from 'three'
 import { ball, box, type PropBuilder } from '../../../engines/business-sim'
-import { LINEN, NAVY, BRASS, oval, solid, turned } from './palette'
+import { BRASS, LINEN, NAVY, oval, solid } from './palette'
 
 type Rug = (w: number, h: number, main: string, trim: string) => Mesh[]
 
@@ -22,16 +22,30 @@ const meadow: Rug = (w, h, main, trim) => [
 
 const rainbow: Rug = (w, h, main, trim) => bands(w, h, [main, '#f4a12f', trim, '#57b05f', '#4a9fe0', '#9a6fd0'], 0.13)
 
-/** A big star on a night-blue square. */
+/** The corners of a five-pointed star one unit across, the first pointing to the back. */
+const STAR = Array.from({ length: 10 }, (_, i) => {
+  const [a, r] = [(i * Math.PI) / 5, i % 2 ? 0.45 : 1]
+  return [Math.sin(a) * r, -Math.cos(a) * r] as const
+})
+
+/** Where a line across the star at `z` goes in and out of it. */
+const crossings = (z: number): number[] =>
+  STAR.flatMap(([x1, z1], i) => {
+    const [x2, z2] = STAR[(i + 1) % STAR.length]
+    return z1 <= z === z2 <= z ? [] : [x1 + ((z - z1) / (z2 - z1)) * (x2 - x1)]
+  }).sort((a, b) => a - b)
+
+/** A big star on a night-blue square, laid in thin strips. */
 const star: Rug = (w, h, main, trim) => {
-  const point = (i: number) => {
-    const a = (i / 5) * Math.PI * 2
-    // Three slabs, each shorter and narrower, make one point.
-    return [0.22, 0.42, 0.6].map((far, j) =>
-      turned(box(trim, [0.3 - j * 0.11, 0.028 + j * 0.001, 0.24], [Math.sin(a) * far * (w / 2), 0, -Math.cos(a) * far * (h / 2)]), -a),
+  const strips = 36
+  const deep = (1 + Math.cos(Math.PI / 5)) / strips
+  const slabs = Array.from({ length: strips }, (_, i) => -1 + (i + 0.5) * deep).flatMap((z) => {
+    const at = crossings(z)
+    return at.flatMap((from, j) =>
+      j % 2 ? [] : [box(trim, [((at[j + 1] - from) * w) / 2.4, 0.03, (deep * h) / 2.4], [((from + at[j + 1]) * w) / 4.8, 0, ((z + 0.1) * h) / 2.4])],
     )
-  }
-  return [...bands(w, h, [trim, main], 0.08), oval(trim, 0.28, 1, 0.032), ...[0, 1, 2, 3, 4].flatMap(point)]
+  })
+  return [...bands(w, h, [trim, main], 0.08), ...slabs]
 }
 
 const shapes: Record<string, Rug> = { classic: plain, berry: plain, meadow, rainbow, star }

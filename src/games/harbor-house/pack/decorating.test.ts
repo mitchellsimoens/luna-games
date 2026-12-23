@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { run, wealthy } from '../../../../tests/packs/run'
 import { SAVE_NAMES, saveFile, type SavedGame } from '../../../../tests/saves/files'
-import { createSim, effectivePack, parseWorld, type World } from '../../../engines/business-sim/headless'
+import { checkInvariants, createSim, effectivePack, nextCommands, parseWorld, type World } from '../../../engines/business-sim/headless'
 import { BATH_LOOKS, BED_LOOKS, FLOOR_LOOKS, RUG_LOOKS, TABLE_LOOKS, WALL_LOOKS } from '../scene/looks'
 import { harborHouseInput, loadHarborHouse, samplePlan } from './pack'
 
@@ -97,6 +97,30 @@ describe('a game saved before there was decorating', () => {
     expect(effectivePack(pack, loaded.counters)).toBe(pack)
     expect(loaded.wallet).toBe(world.wallet)
   })
+})
+
+describe('decorating in the middle of a game', () => {
+  it.each(SAVE_NAMES)('%s stays sound while everything is changed again and again for 10 minutes', (name) => {
+    const { world } = JSON.parse(readFileSync(saveFile(pack.id, name), 'utf8')) as SavedGame
+    const sim = createSim(pack, world.seed, parseWorld({ ...world, wallet: 9000 }, pack))
+    const moved = new Set<string>()
+    for (let i = 0; i < 10 * MINUTE; i++) {
+      const now = sim.snapshot()
+      for (const c of nextCommands(now, pack, { shoppingList: [], works: true })) sim.enqueue(c)
+      if (i % 40 === 0) {
+        const turn = i / 40
+        const spot = spots[turn % spots.length]
+        const partId = spot.parts[turn % spot.parts.length]
+        sim.enqueue({ type: 'decorate', spotId: spot.id, partId, option: turn % 3 })
+        // Rooms are only moved when empty, so this is often refused.
+        if (spot.layouts.length > 1) sim.enqueue({ type: 'arrange', spotId: spot.id, layout: turn % 3 })
+      }
+      for (const e of sim.step()) if (e.type === 'command' && e.ok && e.command.type === 'arrange') moved.add(e.command.spotId)
+      const broken = checkInvariants(sim.snapshot(), pack)
+      if (broken.length > 0) expect(broken, `tick ${sim.snapshot().tick}`).toEqual([])
+    }
+    expect(moved.size).toBeGreaterThan(0)
+  }, 30_000)
 })
 
 describe('bathrooms not yet bought', () => {
