@@ -1,0 +1,198 @@
+import { describe, expect, it } from 'vitest'
+import { effectivePack } from '../content/layouts'
+import { loadPack } from '../content/validate'
+import { tileCentre, tileOf } from '../core/grid'
+import type { Command, Tile, World } from '../core/types'
+import { bonusPercent, canArrange, optionState, styleOf } from './decor'
+import { checkInvariants } from './invariants'
+import { createSim, parseWorld } from './sim'
+import { cashPackInput } from './testCashPack'
+import { decorPackInput } from './testDecorPack'
+import { hire, kit, play, type Kit } from './testKit'
+import { testPackInput } from './testPack'
+
+const pack = loadPack(decorPackInput())
+const decorate = (k: Kit, spotId: string, partId: string, option: number) => send(k, { type: 'decorate', spotId, partId, option })
+const arrange = (k: Kit, layout: number, spotId = 'nook') => send(k, { type: 'arrange', spotId, layout })
+
+/** Sends a command and says why it was refused, or null. */
+function send(k: Kit, command: Command): string | null {
+  k.sim.enqueue(command)
+  k.run(1)
+  const last = k.events.findLast((e) => e.type === 'command')
+  return last && !last.ok ? last.reason : null
+}
+const at = (w: World, t: Tile) => tileOf(w.actors[0].pos).x === t.x && tileOf(w.actors[0].pos).y === t.y
+
+describe('decorating', () => {
+  it('buys an option once and then uses it in any spot that has the part', () => {
+    const k = kit(decorPackInput())
+    k.edit((w) => void Object.assign(w, { wallet: 100, levels: { annex: 1, bay2: 1 }, zones: ['annex'] }))
+    k.edit((w) => void (w.facilities.find((f) => f.id === 'bay2')!.unlocked = true))
+    expect(decorate(k, 'nook', 'floor', 2)).toBeNull()
+    expect(k.world().wallet).toBe(70)
+    expect(k.world().counters).toMatchObject({ 'style.nook.floor': 2, 'owned.floor.sea': 1, decorated: 1 })
+    expect(k.world().ledger.at(-1)).toMatchObject({ id: 'decor:floor:sea', amount: -30 })
+    expect(decorate(k, 'den', 'floor', 2)).toBeNull()
+    expect(k.world().wallet).toBe(70)
+    expect(k.world().counters.decorated).toBe(2)
+    expect(k.world().counters.bought ?? 0).toBe(0)
+  })
+
+  it('counts only a choice that differs from the one before', () => {
+    const k = kit(decorPackInput())
+    expect(decorate(k, 'nook', 'floor', 1)).toBeNull()
+    expect(decorate(k, 'nook', 'floor', 1)).toBeNull()
+    expect(k.world().counters.decorated).toBe(1)
+    expect(decorate(k, 'nook', 'floor', 0)).toBeNull()
+    expect(styleOf(k.world(), pack.decorating!.spots[0], 'floor', pack)).toBe(0)
+    expect(k.world().counters.decorated).toBe(2)
+  })
+
+  it('refuses what is unknown, locked or too dear, changing nothing', () => {
+    const k = kit(decorPackInput())
+    const before = k.world().wallet
+    expect(decorate(k, 'nothing', 'floor', 1)).toBe('unknown')
+    expect(decorate(k, 'nook', 'nothing', 1)).toBe('unknown')
+    expect(decorate(k, 'nook', 'floor', 9)).toBe('unknown')
+    expect(decorate(k, 'den', 'floor', 1)).toBe('locked')
+    k.edit((w) => void (w.wallet = 5))
+    expect(decorate(k, 'nook', 'floor', 2)).toBe('tooExpensive')
+    expect(k.world().counters.decorated ?? 0).toBe(0)
+    expect(before).toBe(100)
+  })
+
+  it('gives a goal option free once the goal is done', () => {
+    const k = kit(decorPackInput())
+    expect(decorate(k, 'nook', 'walls', 2)).toBe('locked')
+    k.edit((w) => void w.goalsDone.push('first'))
+    expect(optionState(k.world(), pack, 'walls', 2)).toBe('yours')
+    expect(decorate(k, 'nook', 'walls', 2)).toBeNull()
+    expect(k.world().wallet).toBe(100)
+  })
+
+  it('adds the bonus to payments made from that spot, rush tips included', () => {
+    const k = kit(decorPackInput())
+    k.edit((w) => void (w.wallet = 200))
+    decorate(k, 'nook', 'floor', 2)
+    decorate(k, 'nook', 'walls', 1)
+    decorate(k, 'nook', 'bay', 1)
+    expect(bonusPercent(k.world(), pack, 'bay1')).toBe(25)
+    expect(bonusPercent(k.world(), pack, 'front')).toBe(0)
+    let first = 0
+    play(pack, { ticks: 1500, from: k.world(), onTick: (w) => void (first ||= w.counters.earned ?? 0) })
+    // 24 and a quarter more.
+    expect(first).toBe(30)
+  })
+
+  it('adds the bonus to a pile left behind', () => {
+    const k = kit(decorPackInput(cashPackInput()))
+    k.edit((w) => void (w.wallet = 200))
+    decorate(k, 'nook', 'floor', 2)
+    let pile = 0
+    play(loadPack(decorPackInput(cashPackInput())), {
+      ticks: 1500, from: k.world(),
+      onTick: (w) => void (pile ||= w.counters['pile.bay1'] ?? 0),
+    })
+    // 24 and a tenth more, to the nearest coin.
+    expect(pile).toBe(26)
+  })
+
+  it('counts a saved number that no longer exists as the first', () => {
+    const world = createSim(pack, 1).snapshot()
+    const odd = { ...world, counters: { 'style.nook.floor': 40, 'layout.nook': 9 } }
+    expect(styleOf(odd, pack.decorating!.spots[0], 'floor', pack)).toBe(0)
+    expect(effectivePack(pack, odd.counters)).toBe(pack)
+    expect(parseWorld(odd, pack)).toBeTruthy()
+  })
+})
+
+describe('arranging', () => {
+  const free = (): Kit => {
+    const k = kit(decorPackInput())
+    k.edit((w) => void (w.nextSpawnTick = 1_000_000))
+    return k
+  }
+
+  it('moves the facility, and the game plays on with it', () => {
+    const k = kit(decorPackInput())
+    expect(arrange(k, 1)).toBeNull()
+    expect(k.world().counters).toMatchObject({ 'layout.nook': 1, decorated: 1 })
+    k.edit((w) => void (w.wallet = 200))
+    hire(k)
+    const earned = play(loadPack(decorPackInput()), { ticks: 3000, from: k.world() })
+    expect(earned.counters['visits.done']).toBeGreaterThan(3)
+  })
+
+  it('turns a facility and finds routes around the new solids', () => {
+    const k = free()
+    expect(arrange(k, 2)).toBeNull()
+    k.put('player', { x: 7, y: 1 })
+    k.sim.enqueue({ type: 'steer', x: -1000, y: 0 })
+    k.run(100)
+    // Stops at the turned bay, which now reaches to the left.
+    expect(tileOf(k.world().actors[0].pos).x).toBe(6)
+  })
+
+  it('moves the player off furniture that lands on them', () => {
+    const k = free()
+    k.put('player', { x: 6, y: 1 })
+    expect(arrange(k, 1)).toBeNull()
+    expect(at(k.world(), { x: 6, y: 1 })).toBe(false)
+    expect(checkInvariants(k.world(), pack)).toEqual([])
+  })
+
+  it('is refused while somebody else stands in the area', () => {
+    const k = free()
+    hire(k)
+    const worker = k.world().actors.find((a) => a.kind === 'worker')!
+    k.put(worker.id, { x: 4, y: 2 })
+    expect(arrange(k, 1)).toBe('busy')
+    expect(k.world().counters['layout.nook']).toBeUndefined()
+  })
+
+  it('is refused while the place or a job there is in use', () => {
+    const k = free()
+    k.edit((w) => void (w.facilities.find((f) => f.id === 'bay1')!.slots = ['blocked']))
+    k.edit((w) => w.tasks.push({
+      id: 't9', key: 'slot:bay1:0', defId: 'reset', facilityId: 'bay1', slotIndex: 0, visitId: null, item: null, createdTick: 0,
+      ownerId: null, active: false, leaseUntil: 0, progress: 0, sourceId: null, intoId: null, retryTick: 0,
+    }) as unknown as void)
+    k.edit((w) => void (w.nextId = 20))
+    expect(arrange(k, 1)).toBe('busy')
+    expect(canArrange(k.world(), pack.decorating!.spots[0])).toBe(false)
+  })
+
+  it('is refused for a locked spot or a layout that is not there', () => {
+    const k = free()
+    expect(arrange(k, 1, 'den')).toBe('locked')
+    expect(arrange(k, 3)).toBe('unknown')
+    expect(arrange(k, 1, 'nothing')).toBe('unknown')
+  })
+
+  it('keeps the layout and the style over a save and a reload', () => {
+    const k = free()
+    arrange(k, 1)
+    decorate(k, 'nook', 'floor', 1)
+    const saved = JSON.parse(JSON.stringify(k.world()))
+    const sim = createSim(pack, 1)
+    sim.restore(saved)
+    expect(sim.snapshot()).toEqual(k.world())
+  })
+
+  it('rescues a player a save left inside furniture that a layout put there', () => {
+    const world = createSim(pack, 1).snapshot()
+    const stuck = { ...world, actors: [{ ...world.actors[0], pos: tileCentre({ x: 6, y: 1 }) }], counters: { 'layout.nook': 1 } }
+    expect(at(parseWorld(stuck, pack), { x: 6, y: 1 })).toBe(false)
+  })
+})
+
+describe('a pack without decorating', () => {
+  it('plays exactly as before, and a decorating block changes nothing until it is used', () => {
+    const list = { ticks: 2500, shoppingList: ['helper', 'annex', 'bay2'] }
+    const without = play(loadPack(testPackInput()), list)
+    const within = play(pack, list)
+    expect(within).toEqual(without)
+    expect(Object.keys(without.counters).some((c) => /^(style|owned|layout)\./.test(c))).toBe(false)
+  })
+})

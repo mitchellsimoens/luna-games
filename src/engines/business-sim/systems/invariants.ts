@@ -1,4 +1,5 @@
 import { RESTING } from '../content/journeyChecks'
+import { effectivePack } from '../content/layouts'
 import { buildGrid } from '../content/packGrid'
 import type { Pack } from '../content/schema'
 import { isWalkable, tileOf } from '../core/grid'
@@ -11,7 +12,8 @@ import { carriedTotal, promised } from './stock'
 import { carryLimit } from './stats'
 
 /** Everything that must be true between ticks. Returns a description of each broken rule. */
-export function checkInvariants(world: World, pack: Pack): string[] {
+export function checkInvariants(world: World, base: Pack): string[] {
+  const pack = effectivePack(base, world.counters)
   const references = badReferences(world, pack)
   // The remaining checks look things up by id, so they need sound references.
   if (references.length > 0) return references
