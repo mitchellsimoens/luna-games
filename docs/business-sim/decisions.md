@@ -293,3 +293,5 @@ Most draw calls in one frame, café full with everything open, 1440 x 900, produ
 - A real phone or tablet: speed, heat, battery and how touch feels. The browser tests imitate an iPhone and an iPad in WebKit on a Mac, and steer with a dragged mouse, not a finger.
 - Whether it is fun, and how long a child takes to get anywhere. All pacing numbers come from a scripted player that never hesitates.
 - A game with more than three added sections. Eight were tried only with made-up packs in engine tests.
+- Harbor House upstairs stays hectic through room calls (pack/floorCalls.ts): callers on their own clock, which only the player can answer, plus two `workSpeed` steps at the desk (`bell1`, `bell2`). Extra arrivals alone only filled the line, which turns nobody away. `tests/packs/towerPace*.test.ts` pins losses and rooms in use at 1, 3, 5 and 10 floors.
+- The Decorate sheet lists only the places on the player's level.

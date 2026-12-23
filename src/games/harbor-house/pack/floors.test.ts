@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { beforeAll, describe, expect, it } from 'vitest'
-import { loadPack, soak, TICKS_PER_SECOND, type World } from '../../../engines/business-sim/headless'
+import { createSim, loadPack, soak, TICKS_PER_SECOND, type World } from '../../../engines/business-sim/headless'
 import { run, wealthy } from '../../../../tests/packs/run'
 import { FLOORS } from './floorShapes'
 import { groundInput, harborHouseInput, loadHarborHouse, samplePlan, towerPlan } from './pack'
@@ -82,7 +82,8 @@ describe('the floors', () => {
     const before = loadPack(groundInput)
     for (const seed of [1, 2]) {
       const [a, b] = [before, pack].map((p) => soak(p, { seed, ticks: 20 * MINUTE, policy: { shoppingList: samplePlan, works: true } }))
-      const seen = (w: World) => ({ ...w, facilities: w.facilities.slice(0, a.facilities.length) })
+      // The room call line is new and stays empty; everything else is the same to the coin.
+      const seen = (w: World) => ({ ...w, facilities: w.facilities.slice(0, a.facilities.length), queues: { arrivals: w.queues.arrivals } })
       expect(seen(b)).toEqual(seen(a))
     }
   }, 60_000)
@@ -142,6 +143,11 @@ describe('a day upstairs', () => {
     expect(riders.filter((id, i) => riders.indexOf(id) !== i).length).toBeGreaterThan(5)
     expect(end.counters['task.cleanRoom']).toBeGreaterThan(20)
     expect(end.counters['visits.done']).toBeGreaterThan(20)
-    expect(end.counters['task.bankMoney']).toBeGreaterThan(0)
+    expect(end.counters['task.pickUpMoney']).toBeGreaterThan(0)
+    // She is rich here and busy with calls, so the register waits until she is sent to it.
+    const sim = createSim(flush, 1, structuredClone(end))
+    sim.enqueue({ type: 'goToTask', taskId: end.tasks.find((t) => t.defId === 'bankMoney')!.id })
+    for (let i = 0; i < MINUTE && !sim.snapshot().counters['task.bankMoney']; i++) sim.step()
+    expect(sim.snapshot().counters['task.bankMoney']).toBe((end.counters['task.bankMoney'] ?? 0) + 1)
   })
 })

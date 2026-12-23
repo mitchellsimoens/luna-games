@@ -36,7 +36,7 @@ describe('all ten floors', () => {
     expect(t.world().counters.bought).toBe(towerPlan.length)
     const from = performance.now()
     t.play(1200)
-    expect((performance.now() - from) / 1200).toBeLessThan(4)
+    expect((performance.now() - from) / 1200).toBeLessThan(2)
     expect(JSON.stringify(t.world()).length).toBeLessThan(200_000)
   }, 60_000)
 })

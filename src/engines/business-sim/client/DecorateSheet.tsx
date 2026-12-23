@@ -1,4 +1,4 @@
-import { useId, useState, type KeyboardEvent } from 'react'
+import { useEffect, useId, useState, type KeyboardEvent } from 'react'
 import { layoutIndex, spotLevel, styleOf, wishedLayout } from '../content/layouts'
 import { hasLevels, levelLabel } from '../content/levels'
 import type { DecorPart, DecorSpot, Pack } from '../content/schema'
@@ -33,6 +33,11 @@ export function DecorateSheet({ world, pack, spotId, onSpot, send }: SheetProps)
   const [tab, setTab] = useState<string | null>(null)
   const [refusal, setRefusal] = useState<Refusal | null>(null)
   const id = useId()
+  const shownId = spot?.id
+  // She may change floor with the sheet open: the camera follows what the sheet shows.
+  useEffect(() => {
+    if (shownId && shownId !== spotId) onSpot(shownId)
+  }, [shownId, spotId, onSpot])
   if (!spot) return <p className="biz-empty">Nothing to decorate yet. Keep playing!</p>
   const tabs = [...spot.parts, ...(spot.layouts.length > 1 ? [LAYOUT] : [])]
   const shown = tab && tabs.includes(tab) ? tab : tabs[0]

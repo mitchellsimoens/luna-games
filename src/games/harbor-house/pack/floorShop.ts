@@ -1,6 +1,7 @@
 /** What is for sale upstairs, the goals that come with it, and the order a scripted player buys in. */
 import type { PackInput } from '../../../engines/business-sim/headless'
 import { FLOORS, STOP } from './floorShapes'
+import { withCalls } from './floorCalls'
 import { cornerOf, ROOMS, withFloors } from './floors'
 
 type Upgrade = NonNullable<PackInput['upgrades']>[number]
@@ -11,8 +12,8 @@ const FLOOR_COST: Record<number, number> = { 2: 1500, 3: 2500, 4: 4000, 5: 6500,
 const ROOM_SHARE = 25
 const HELPER_SHARE = 40
 /** More guests, in percent of the usual clock, for a floor and for each room added to it. */
-const FLOOR_ARRIVALS = 60
-const ROOM_ARRIVALS = 20
+const FLOOR_ARRIVALS = 50
+const ROOM_ARRIVALS = 15
 
 /** How many of a floor's rooms are ready when it opens. */
 const READY = 2
@@ -60,7 +61,18 @@ function floorUpgrades(floor: number): Upgrade[] {
   return [open, ...more, helper]
 }
 
-export const towerUpgrades: Upgrade[] = FLOORS.flatMap(floorUpgrades)
+/** Quicker hands for everybody, so that the one front desk keeps up as the hotel grows. */
+const deskUpgrades: Upgrade[] = [
+  { id: 'bell1', floor: 4, label: 'Speedy desk', cost: 2000 },
+  { id: 'bell2', floor: 7, label: 'Super speedy desk', cost: 6000 },
+].map(({ id, floor, label, cost: price }) => ({
+  id, label, description: 'The whole team works faster, so the line at the desk keeps moving.', icon: '🛎️',
+  quiet: true, costs: [price], requires: { upgrades: [`floor${floor}`] },
+  effects: [{ kind: 'stat', stat: 'workSpeed', add: 40 }],
+}))
+
+/** Sold in this order, the desk steps after the floors so that saved ids keep their places. */
+export const towerUpgrades: Upgrade[] = [...FLOORS.flatMap(floorUpgrades), ...deskUpgrades]
 
 export const towerGoals: NonNullable<PackInput['goals']> = [
   { id: 'floor2', label: 'Open Floor 2', counter: 'buy.floor2', target: 1, reward: 150 },
@@ -73,6 +85,7 @@ export const towerGoals: NonNullable<PackInput['goals']> = [
 /** After the ground floor: each floor, then its helper, then its other rooms. */
 export const floorOrder = (floor: number): string[] => [
   `floor${floor}`, `floor${floor}helper`, ...ROOMS.slice(READY).map((k) => `floor${floor}r${k}`),
+  ...(floor === 4 ? ['bell1'] : floor === 7 ? ['bell2'] : []),
 ]
 
 /** Upstairs fills up far beyond the eight rooms below, so many more can be in the hotel at once. */
@@ -80,7 +93,7 @@ const MOST_GUESTS = 80
 
 /** The same hotel with nine more floors for sale. Without them it plays as it always has. */
 export function withTower(ground: PackInput): PackInput {
-  const built = withFloors(ground)
+  const built = withCalls(withFloors(ground))
   return {
     ...built,
     arrivals: { ...built.arrivals, maxCustomers: MOST_GUESTS },
