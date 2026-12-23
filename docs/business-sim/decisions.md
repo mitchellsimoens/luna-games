@@ -188,6 +188,16 @@ Something a customer may do before going home, such as a meal.
 
 Example: `pack/meals.ts` in Harbor House.
 
+## How to let her pick a shape and a style
+
+For a section reached only by lift, which is what a new floor is.
+
+1. Give the section `plans`: 2 to 4. The first is only `{ id, label }` and means the section as written. Each other one has `rows` of the same size, `doors`, `decor`, `facilities` (every facility of the section: `at`, `size`, `work`, `slots`, `prop?`, `pileAt?`) and, for decorating spots that move, `areas`. All positions count from the section's corner.
+2. The section must not share or touch a wall with another, one upgrade must open it, and its spots cannot have `layouts`. Every plan keeps the lift stops on floor, joined to each other. `content/planReach.ts` says why that lets each plan be checked alone.
+3. An upgrade may have `sets`: `{ id, label, colors, parts: { <partId>: <optionId> } }`, free options only.
+
+The choice is the counter `plan.<section>`; a set writes the usual `style.` counters. `effectivePack` builds the pack for it, so anything that asks about tiles must use that. `buy` takes `plan` and `set`; a scripted player takes `choices`.
+
 ## How to add decorating
 
 1. Add `decorating` to the pack: `spots` (an area on the floor, its facilities and part ids) and `parts` (`floor`, `walls` or `prop`, each with options). The first option is today's look and is free. Option and layout lists only grow at the end, because a save keeps the number.

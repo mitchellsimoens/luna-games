@@ -118,7 +118,8 @@ export interface World {
 export type Command =
   | { type: 'steer'; x: number; y: number }
   | { type: 'goToTask'; taskId: string }
-  | { type: 'buy'; upgradeId: string; level: number }
+  /** `plan` and `set` are indexes, asked for only on the first level. Left out means the first. */
+  | { type: 'buy'; upgradeId: string; level: number; plan?: number; set?: number }
   | { type: 'setTips'; hidden: boolean }
   /** Finishes the hands-on job the player is at. */
   | { type: 'finishTask'; taskId: string }

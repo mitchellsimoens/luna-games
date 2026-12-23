@@ -1,0 +1,56 @@
+/* Picking a shape and a style is a big choice: the sheet takes nearly all of the screen. */
+.biz-panel:has(.biz-pick) { max-height: 94dvh; }
+.biz-panel-body:has(.biz-pick) { padding-bottom: 0; }
+.biz-pick-head { display: flex; align-items: center; gap: 0.6rem; }
+.biz-pick-head h3 { margin: 0; font-family: var(--font-display, inherit); font-size: 1.3rem; font-weight: 600; }
+.biz-pick-head .biz-button { min-height: 2.75rem; }
+.biz-pick-group { margin: 0.7rem 0 0; padding: 0; border: 0; min-width: 0; }
+.biz-pick-group legend { padding: 0 0 0.4rem; font-family: var(--font-display, inherit); font-size: 1.15rem; }
+.biz-pick-group > div { display: grid; gap: 0.6rem; grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr)); padding: 0.2rem; }
+.biz-pick-group[data-kind='styles'] > div { grid-template-columns: repeat(auto-fit, minmax(4.6rem, 1fr)); }
+.biz-pick-card {
+  position: relative; display: grid; justify-items: center; align-content: start; gap: 0.3rem; min-height: 2.75rem; padding: 0.45rem 0.35rem;
+  border: 3px solid var(--biz-line); border-radius: 1.1rem; background: #fff; text-align: center; line-height: 1.15; cursor: pointer;
+  transition: transform var(--duration-fast, 150ms) var(--ease-pop, ease-out);
+}
+.biz-pick-card:hover { transform: translateY(-2px); }
+.biz-pick-card:active { transform: scale(0.96); }
+.biz-pick-card:has(:checked) { border-color: var(--biz-accent); box-shadow: 0 0 0 3px var(--biz-accent); }
+.biz-pick-card:has(:checked)::after {
+  content: '✓'; position: absolute; top: -0.45rem; right: -0.3rem; width: 1.5rem; height: 1.5rem;
+  border-radius: 50%; background: var(--biz-accent); color: var(--biz-on-accent); line-height: 1.5rem;
+}
+.biz-pick-card:has(:focus-visible) { outline: 3px solid var(--biz-ink); outline-offset: 4px; }
+/* Still there for the keyboard and screen readers: the whole card is what is seen. */
+.biz-pick-card input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+.biz-pick-plan { width: 100%; height: 8.5rem; pointer-events: none; }
+.biz-pick-wall { fill: #6b5d4f; }
+.biz-pick-floor { fill: #f1e3c6; }
+.biz-pick-hall { fill: #e2c99b; }
+.biz-pick-decor { fill: #7fae7a; }
+.biz-pick-thing { fill: var(--biz-accent); }
+.biz-pick-seat { fill: #fff; stroke: var(--biz-ink); stroke-width: 0.1; }
+.biz-pick-colours { width: 3rem; height: 3rem; border-radius: 50%; background: var(--mix); box-shadow: inset 0 0 0 1px #0000001f, 0 2px 5px #0000002e; pointer-events: none; }
+/* The price stays in reach while the choices scroll under it. */
+.biz-pick-foot { position: sticky; bottom: 0; margin-top: 0.7rem; padding: 0.5rem 0 max(0.7rem, env(safe-area-inset-bottom)); background: var(--biz-paper); }
+.biz-pick-foot .biz-button { min-height: 3.3rem; font-size: 1.35rem; }
+
+/* On a wide screen all four shapes stand side by side. */
+@media (min-width: 48rem) and (min-height: 30.01rem) {
+  .biz-panel:has(.biz-pick) { width: min(46rem, calc(100vw - 2rem)); }
+}
+
+@media (max-height: 30rem) {
+  .biz-panel:has(.biz-pick) { width: min(52rem, 100%); max-height: 100dvh; }
+  .biz-panel:has(.biz-pick) .biz-panel-head { padding-block: 0.4rem 0.2rem; }
+  .biz-pick-choices { display: flex; gap: 1.2rem; align-items: start; }
+  .biz-pick-group { flex: 3; margin-top: 0.3rem; }
+  .biz-pick-group[data-kind='styles'] { flex: 2; }
+  .biz-pick-group > div { grid-template-columns: repeat(auto-fit, minmax(5.5rem, 1fr)); }
+  .biz-pick-plan { height: 6rem; }
+  .biz-pick-foot { margin-top: 0.3rem; padding-top: 0.3rem; }
+  .biz-pick-foot .biz-button { min-height: 2.75rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .biz-pick-card, .biz-pick-card:hover, .biz-pick-card:active { transition: none; transform: none; }
+}

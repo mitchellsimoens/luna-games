@@ -1,4 +1,4 @@
-import { useId, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import type { Pack } from '../content/schema'
 import { TICKS_PER_SECOND, type World } from '../core/types'
 import { player } from '../systems/context'
@@ -8,6 +8,7 @@ import { blockedFor } from '../systems/tasks'
 import type { GameController } from './controller'
 import { exportText, importText } from './saveSession'
 import { whereText } from './Lifts'
+import { hasChoice, PickStep } from './PickStep'
 import { blockText, lockedText, ownerText, taskTitle } from './words'
 
 interface PanelBodyProps {
@@ -50,17 +51,38 @@ export function JobsPanel({ world, pack, onGo }: PanelBodyProps & { onGo(taskId:
 }
 
 interface UpgradesProps extends PanelBodyProps {
-  onBuy(id: string, level: number): void
+  onBuy(id: string, level: number, choice?: { plan?: number; set?: number }): void
 }
 
 export function UpgradesPanel({ world, pack, onBuy }: UpgradesProps) {
   const id = useId()
+  /** The upgrade whose shape and style are being picked, and the one to return to afterwards. */
+  const [picking, setPicking] = useState<string | null>(null)
+  const [last, setLast] = useState<string | null>(null)
   const quotes = pack.upgrades.map((u) => quote(world, pack, u.id)!)
   const order = { null: 0, tooExpensive: 0, locked: 1, alreadyBought: 2 }
   quotes.sort((a, b) => order[a.problem ?? 'null'] - order[b.problem ?? 'null'])
   const build = quotes.filter((q) => upgradeGroup(pack, q.upgrade) === 'build')
   const other = quotes.filter((q) => upgradeGroup(pack, q.upgrade) === 'other')
-  const rows = (group: Quote[]) => group.map((q) => <UpgradeRow key={q.upgrade.id} q={q} world={world} pack={pack} onBuy={onBuy} />)
+  const picked = quotes.find((q) => q.upgrade.id === picking && q.problem === null)
+  if (picked) {
+    const leave = () => {
+      setLast(picked.upgrade.id)
+      setPicking(null)
+    }
+    const buy = (choice: { plan?: number; set?: number }) => {
+      onBuy(picked.upgrade.id, picked.level, choice)
+      leave()
+    }
+    return <PickStep pack={pack} quote={picked} onBack={leave} onBuy={buy} />
+  }
+  const start = (upgradeId: string, level: number) => {
+    const q = quotes.find((x) => x.upgrade.id === upgradeId)!
+    if (hasChoice(pack, q)) setPicking(upgradeId)
+    else onBuy(upgradeId, level)
+  }
+  const rows = (group: Quote[]) =>
+    group.map((q) => <UpgradeRow key={q.upgrade.id} q={q} world={world} pack={pack} onBuy={start} focused={last === q.upgrade.id} />)
   return (
     <>
       <p className="biz-balance">
@@ -84,7 +106,11 @@ export function UpgradesPanel({ world, pack, onBuy }: UpgradesProps) {
   )
 }
 
-function UpgradeRow({ q, world, pack, onBuy }: UpgradesProps & { q: Quote }) {
+function UpgradeRow({ q, world, pack, onBuy, focused }: UpgradesProps & { q: Quote; focused: boolean }) {
+  const button = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    if (focused) button.current?.focus()
+  }, [focused])
   const done = q.problem === 'alreadyBought'
   const short = q.cost !== null && q.problem === 'tooExpensive' ? q.cost - world.wallet : 0
   return (
@@ -103,6 +129,7 @@ function UpgradeRow({ q, world, pack, onBuy }: UpgradesProps & { q: Quote }) {
         <span className="biz-owned">✓ Yours</span>
       ) : (
         <button
+          ref={button}
           type="button"
           className="biz-button"
           disabled={q.problem !== null}

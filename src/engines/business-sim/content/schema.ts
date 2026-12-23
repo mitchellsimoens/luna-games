@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { decoratingSchema } from './decorSchema'
+import { planSchema, styleSetSchema } from './planSchema'
 
 const id = z.string().regex(/^[a-z][a-zA-Z0-9.-]*$/, 'ids start with a lowercase letter')
 const whole = z.number().int().nonnegative()
@@ -29,6 +30,8 @@ const sectionSchema = z.strictObject({
   rows,
   doors: z.array(doorSchema).default([]),
   decor: z.array(decorSchema).default([]),
+  /** Shapes to pick from when it is bought. The first is the section as written here. */
+  plans: z.array(planSchema(rows, z.array(doorSchema), z.array(decorSchema))).default([]),
 })
 
 /** Standing on one stop's tile, one may go to any other stop of the same lift whose section is open. */
@@ -192,6 +195,8 @@ const upgradeSchema = z.strictObject({
     })
     .default({ upgrades: [], counters: {} }),
   effects: z.array(effectSchema).min(1),
+  /** Starting styles to pick from, for the decorating spots of the section it opens. */
+  sets: z.array(styleSetSchema).default([]),
 })
 
 /** Now and then many more customers come, and they tip. */

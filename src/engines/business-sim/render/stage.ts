@@ -11,6 +11,7 @@ import {
   Vector3,
 } from 'three'
 import { levelOfSection } from '../content/levels'
+import { plannedSections } from '../content/plans'
 import type { Pack } from '../content/schema'
 import { closedDoors, isSurface, MAIN, mapSize, openDoors, planTiles, type PlanTile } from '../content/sections'
 import { sameTile } from '../core/grid'
@@ -40,8 +41,8 @@ interface Box {
 
 export interface Stage {
   object: Group
-  /** Closed sections are plain ground; new ones rise out of it. Only one level is drawn. */
-  draw(open: readonly string[], growth: Growth, chosen?: Surfaces, level?: number): void
+  /** Closed sections are plain ground; new ones rise out of it. Only one level is drawn. `laid` has the plans chosen. */
+  draw(open: readonly string[], growth: Growth, chosen?: Surfaces, level?: number, laid?: Pack): void
   dispose(): void
 }
 
@@ -191,14 +192,20 @@ function buildGround(pack: Pack, kit: SceneKit): Mesh<PlaneGeometry, MeshStandar
   return ground
 }
 
+/** How many more tiles than the pack as written another plan of a section may need. */
+function spare(pack: Pack, counted: (char: string) => boolean): number {
+  const count = (rows: readonly string[]) => [...rows.join('')].filter((c) => c !== ' ' && counted(c)).length
+  return plannedSections(pack).reduce((n, s) => n + Math.max(...s.plans.map((p) => count(p.rows ?? s.rows))) - count(s.rows), 0)
+}
+
 /** The floor, walls, doors and ground. Three draw calls, whatever the size of the map. */
 export function buildStage(pack: Pack, kit: SceneKit): Stage {
   const tiles = planTiles(pack)
   const colors = palette(kit)
   const geometry = new BoxGeometry(1, 1, 1)
   const paint = new MeshStandardMaterial({ roughness: 0.92 })
-  const floor = instanced(geometry, paint, tiles.length)
-  const wall = instanced(geometry, paint, tiles.filter((t) => t.char === '#').length * DOOR_BOXES + mostFaces(pack) * FACE_BOXES)
+  const floor = instanced(geometry, paint, tiles.length + spare(pack, () => true))
+  const wall = instanced(geometry, paint, (tiles.filter((t) => t.char === '#').length + spare(pack, (c) => c === '#')) * DOOR_BOXES + mostFaces(pack) * FACE_BOXES)
   wall.castShadow = true
   const ground = buildGround(pack, kit)
   const object = new Group()
@@ -206,13 +213,15 @@ export function buildStage(pack: Pack, kit: SceneKit): Stage {
   if (ground) object.add(ground)
 
   let shown: string | null = null
+  let map = pack.map
   return {
     object,
-    draw(open, growth, chosen = NO_SURFACES, level = 0) {
+    draw(open, growth, chosen = NO_SURFACES, level = 0, laid = pack) {
       const key = `${level}|${open.map((s) => `${s}:${growth.progress(s)}`).join()}|${chosen.key}`
-      if (key === shown) return
+      if (key === shown && laid.map === map) return
       shown = key
-      const { floors, walls } = layOut(pack, { open, growth, chosen, level }, colors)
+      map = laid.map
+      const { floors, walls } = layOut(laid, { open, growth, chosen, level }, colors)
       write(floor, floors)
       write(wall, walls)
     },

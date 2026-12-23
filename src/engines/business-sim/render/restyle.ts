@@ -1,5 +1,6 @@
 /** What the chosen options look like: colours for props, floors and the insides of walls. */
-import { partOf, styleOf } from '../content/layouts'
+import { effectivePack, partOf, styleOf } from '../content/layouts'
+import { plannedSections } from '../content/plans'
 import { MAIN, planTiles } from '../content/sections'
 import type { Decor, DecorSpot, Pack } from '../content/schema'
 import type { Tile, World } from '../core/types'
@@ -76,22 +77,31 @@ export function decorSurfaces(pack: Pack, world: World): Surfaces {
   return { key: key.join(), floors, walls }
 }
 
-/** Works the surfaces out again only when a choice or an open section has changed. */
+/** Works the surfaces out again only when a choice, a plan or an open section has changed. */
 export function surfaceCache(base: Pack): (world: World) => Surfaces {
   let seen: string | null = null
+  let map: Pack['map'] | null = null
   let surfaces = NO_SURFACES
   return (world) => {
     if (!base.decorating) return surfaces
-    const key = `${base.decorating.spots.map((s) => spotKey(base, world, s)).join(';')}|${world.zones.join()}`
-    if (key !== seen) surfaces = decorSurfaces(base, world)
+    const pack = effectivePack(base, world.counters)
+    const key = `${pack.decorating!.spots.map((s) => spotKey(pack, world, s)).join(';')}|${world.zones.join()}`
+    if (key !== seen || pack.map !== map) surfaces = decorSurfaces(pack, world)
     seen = key
+    map = pack.map
     return surfaces
   }
 }
 
-/** The most wall faces any choice could need. */
-export const mostFaces = (pack: Pack): number =>
-  (pack.decorating?.spots ?? []).reduce((n, { area }) => n + 2 * (area.w + area.h), 0)
+/** The most wall faces any choice could need. A plan may have walls inside an area, so each of its tiles may have four. */
+export const mostFaces = (pack: Pack): number => {
+  const planned = plannedSections(pack).flatMap((s) => s.plans)
+  return (pack.decorating?.spots ?? []).reduce((n, { id, area }) => {
+    if (planned.length === 0) return n + 2 * (area.w + area.h)
+    const areas = [area, ...planned.flatMap((p) => p.areas?.[id] ?? [])]
+    return n + 4 * Math.max(...areas.map((a) => a.w * a.h))
+  }, 0)
+}
 
 /** Everything a spot has chosen, layout included. A change makes its furniture hop. */
 export const spotKey = (pack: Pack, world: World, spot: DecorSpot): string =>

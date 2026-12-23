@@ -8,6 +8,7 @@ import {
   type Sprite,
 } from 'three'
 import type { DecorSpot, Pack } from '../content/schema'
+import { effectivePack } from '../content/layouts'
 import { hasLevels, levelAt, levelOfSection } from '../content/levels'
 import { planTiles } from '../content/sections'
 import { tileOf } from '../core/grid'
@@ -56,14 +57,16 @@ interface Float {
   age: number
 }
 
-/** Worked out again only when a section opens or another level is looked at. */
-function boundsFor(pack: Pack): (open: readonly string[], level: number) => Bounds {
+/** Worked out again only when a section opens, a plan is chosen or another level is looked at. */
+function boundsFor(): (pack: Pack, open: readonly string[], level: number) => Bounds {
   let key: string | null = null
+  let map: Pack['map'] | null = null
   let known: Bounds
-  return (open, level) => {
+  return (pack, open, level) => {
     const wanted = `${level}|${open.join()}`
-    if (key !== wanted) known = viewBounds(pack, open, level)
+    if (key !== wanted || map !== pack.map) known = viewBounds(pack, open, level)
     key = wanted
+    map = pack.map
     return known
   }
 }
@@ -100,7 +103,9 @@ export function createSceneView(canvas: HTMLCanvasElement, pack: Pack, kit: Scen
   const signs = new SignLayer(scene, pack, icons)
   const growth = new Growth(pack, !reducedMotion)
   const eye = new FollowCamera(!reducedMotion)
-  const bounds = boundsFor(pack)
+  const bounds = boundsFor()
+  /** The pack for the plans chosen: what stands where. */
+  let laid = pack
 
   let size = ''
   const resize = () => {
@@ -116,19 +121,20 @@ export function createSceneView(canvas: HTMLCanvasElement, pack: Pack, kit: Scen
     floats.forEach((f) => scene.remove(f.sprite))
     floats.length = 0
   }
-  let watched: { spot: DecorSpot; cover: Cover } | null = null
+  let watched: { spotId: string; cover: Cover } | null = null
+  const spotNow = (id: string): DecorSpot => laid.decorating!.spots.find((s) => s.id === id)!
   /** Only one level is drawn: the player's, or that of the spot being decorated. */
   let level = 0
   let seen = false
   const goTo = (now: World) => {
     const me = now.actors.find((a) => a.kind === 'player')!
-    const at = levelAt(pack, watched ? watched.spot.area : tileOf(me.pos))
+    const at = levelAt(laid, watched ? spotNow(watched.spotId).area : tileOf(me.pos))
     if (seen && at === level) return
     level = at
     seen = true
     eye.reset()
     clearFloats()
-    if (hasLevels(pack)) sun.aim(viewBounds(pack, now.zones, level))
+    if (hasLevels(pack)) sun.aim(viewBounds(laid, now.zones, level))
   }
 
   /** Follows the player, but visits a section while it rises. The first steer ends the visit for good. */
@@ -137,15 +143,15 @@ export function createSceneView(canvas: HTMLCanvasElement, pack: Pack, kit: Scen
     const from = cameFrom(before.actors.find((a) => a.kind === 'player'), to)
     if (to.steer.x !== 0 || to.steer.y !== 0) growth.lookAway()
     if (watched) {
-      const to = viewOf(watched.spot, eye.camera, watched.cover)
+      const to = viewOf(spotNow(watched.spotId), eye.camera, watched.cover)
       return eye.follow(to.x, to.z, null, seconds, to.zoom)
     }
     const next = growth.rising()
-    const rising = next && levelOfSection(pack, next) === level ? next : null
+    const rising = next && levelOfSection(laid, next) === level ? next : null
     const at = rising
-      ? middleOf(pack, rising)
+      ? middleOf(laid, rising)
       : { x: (from.x + (to.pos.x - from.x) * alpha) / TILE, y: (from.y + (to.pos.y - from.y) * alpha) / TILE }
-    eye.follow(at.x, at.y, bounds(now.zones, level), seconds)
+    eye.follow(at.x, at.y, bounds(laid, now.zones, level), seconds)
   }
 
   const moveFloats = (seconds: number) => {
@@ -167,17 +173,18 @@ export function createSceneView(canvas: HTMLCanvasElement, pack: Pack, kit: Scen
   }
   /** A few stars over whatever was just made new. */
   const sparkle = (spotId: string) => {
-    const { area } = pack.decorating!.spots.find((s) => s.id === spotId)!
-    if (levelAt(pack, area) !== level) return
+    const { area } = spotNow(spotId)
+    if (levelAt(laid, area) !== level) return
     float(area.x + area.w / 2, area.y + area.h / 2, '✨')
   }
 
   return {
     draw(before, now, alpha, seconds, covered) {
       resize()
+      laid = effectivePack(pack, now.counters)
       goTo(now)
       growth.update(now.zones, covered ? 0 : seconds)
-      stage.draw(now.zones, growth, surfaces(now), level)
+      stage.draw(now.zones, growth, surfaces(now), level, laid)
       signs.draw(now.zones, level)
       lifts.draw(now.zones, level)
       facilities.draw(now, seconds, growth, level).forEach(sparkle)
@@ -191,13 +198,13 @@ export function createSceneView(canvas: HTMLCanvasElement, pack: Pack, kit: Scen
     },
     play(events) {
       for (const e of events) {
-        if ((e.type === 'paid' || e.type === 'banked') && levelAt(pack, tileOf(e.at)) === level)
+        if ((e.type === 'paid' || e.type === 'banked') && levelAt(laid, tileOf(e.at)) === level)
           float(e.at.x / TILE, e.at.y / TILE, `+${e.amount}`)
       }
     },
     focus(spotId, cover) {
       const spot = pack.decorating?.spots.find((s) => s.id === spotId)
-      watched = spot ? { spot, cover } : null
+      watched = spot ? { spotId: spot.id, cover } : null
     },
     tileAt(x, y) {
       const box = canvas.getBoundingClientRect()

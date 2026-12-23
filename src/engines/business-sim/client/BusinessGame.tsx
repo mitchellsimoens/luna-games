@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react'
+import { effectivePack } from '../content/layouts'
 import type { Pack } from '../content/schema'
 import type { SceneKit } from '../render/kit'
 import { createSceneView, type SceneView } from '../render/view'
@@ -50,21 +51,23 @@ const DebugPanel = import.meta.env.DEV ? lazy(() => import('./DebugPanel')) : nu
 const randomSeed = () => crypto.getRandomValues(new Uint32Array(1))[0]
 
 export function BusinessGame(props: BusinessGameProps) {
-  const { pack, scene, store, lockName, seed, colors, onExit, onGoal, closeUps, createView } = props
+  const { pack: written, scene, store, lockName, seed, colors, onExit, onGoal, closeUps, createView } = props
   const canvas = useRef<HTMLCanvasElement>(null)
   const [controller] = useState(
     () =>
       new GameController({
-        pack,
+        pack: written,
         store,
         lockName,
         seed: seed ?? randomSeed(),
-        createView: createView ?? ((c) => createSceneView(c, pack, scene)),
+        createView: createView ?? ((c) => createSceneView(c, written, scene)),
       }),
   )
   const state = useSyncExternalStore(controller.subscribe, controller.getState)
   const [panel, setPanel] = useState<OpenPanel | null>(null)
   const { world, phase } = state
+  // Everything on screen asks about tiles where the chosen plans put them.
+  const pack = effectivePack(written, world.counters)
   const closeUp = phase === 'playing' && closeUpJob(world, pack, closeUps) !== null
 
   useEffect(() => {
@@ -177,7 +180,7 @@ export function BusinessGame(props: BusinessGameProps) {
             />
           )}
           {panel === 'upgrades' && (
-            <UpgradesPanel world={world} pack={pack} onBuy={(upgradeId, level) => controller.apply({ type: 'buy', upgradeId, level })} />
+            <UpgradesPanel world={world} pack={pack} onBuy={(upgradeId, level, choice) => controller.apply({ type: 'buy', upgradeId, level, ...choice })} />
           )}
           {panel === 'decorate' && (
             <DecorateSheet world={world} pack={pack} spotId={decor.spotId} onSpot={decor.setSpotId} send={controller.apply} />

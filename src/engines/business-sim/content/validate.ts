@@ -8,6 +8,8 @@ import { badDrives, badLaneUse } from './laneChecks'
 import { badLevels } from './liftChecks'
 import { badOrders, madeCounters } from './orderChecks'
 import { badPartners } from './partnerChecks'
+import { badPlanShapes } from './planChecks'
+import { badPlanReach } from './planReach'
 import { packSchema, type Pack } from './schema'
 import { badCombinations, badPlans, badSales, requirementChain, unreachable } from './sectionChecks'
 import { MAIN } from './sections'
@@ -41,11 +43,12 @@ export function loadPack(raw: unknown): Pack {
     ...badPlans(pack),
     ...badDecor(pack),
     ...badLevels(pack),
+    ...badPlanShapes(pack),
   ]
   // Reachability needs sound references and plans first.
   if (problems.length === 0) problems.push(...badCombinations(pack))
   if (problems.length === 0) problems.push(...badSales(pack), ...unreachable(pack))
-  if (problems.length === 0) problems.push(...badDrives(pack), ...badLayouts(pack))
+  if (problems.length === 0) problems.push(...badDrives(pack), ...badLayouts(pack), ...badPlanReach(pack))
   if (problems.length > 0) throw new PackError(problems)
   return pack
 }
