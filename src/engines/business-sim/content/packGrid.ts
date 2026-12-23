@@ -1,4 +1,5 @@
 import type { Grid } from '../core/grid'
+import { liftLinks } from './levels'
 import type { Pack } from './schema'
 import { isSurface, MAIN, mapSize, openDoors, placedDecor, planTiles, type Surface } from './sections'
 
@@ -16,5 +17,7 @@ export function buildGrid(pack: Pack, openZones: readonly string[], surface: Sur
     for (let y = at.y; y < Math.min(at.y + size.h, height); y++)
       for (let x = at.x; x < Math.min(at.x + size.w, width); x++) walkable[y * width + x] = false
   }
-  return { width, height, walkable }
+  // Lifts are for people on foot.
+  const links = surface === 'floor' ? liftLinks(pack, openZones) : undefined
+  return links?.size ? { width, height, walkable, links } : { width, height, walkable }
 }
