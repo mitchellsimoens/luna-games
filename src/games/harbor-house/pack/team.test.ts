@@ -5,9 +5,9 @@ import { count, run, wealthy } from '../../../../tests/packs/run'
 import { standAside } from '../../../../tests/packs/standAside'
 import { saveFile, type SavedGame } from '../../../../tests/saves/files'
 import { parseWorld, soak, TICKS_PER_SECOND, type World } from '../../../engines/business-sim/headless'
-import { harborHouseInput, loadHarborHouse, samplePlan } from './pack'
+import { groundInput, loadGroundHotel, samplePlan } from './pack'
 
-const pack = loadHarborHouse()
+const pack = loadGroundHotel()
 const MINUTE = 60 * TICKS_PER_SECOND
 
 describe('enough helpers', () => {
@@ -23,7 +23,7 @@ describe('enough helpers', () => {
   it('two room helpers share the cleaning, even in a small hotel', () => {
     const cleaned: Record<string, number> = {}
     run({
-      p: wealthy(harborHouseInput), ticks: 10 * MINUTE, buy: ['room3', 'attendant', 'attendant'],
+      p: wealthy(groundInput), ticks: 10 * MINUTE, buy: ['room3', 'attendant', 'attendant'],
       onTick: (_, before, events) => {
         for (const e of events) {
           if (e.type !== 'taskDone' || e.defId !== 'cleanRoom') continue
@@ -38,7 +38,7 @@ describe('enough helpers', () => {
   })
 
   it('with everything open and everyone hired, fewer than 12% of guests are lost while the player stands still', () => {
-    const p = wealthy(harborHouseInput)
+    const p = wealthy(groundInput)
     let [lost, done] = [0, 0]
     for (const seed of [1, 2, 3, 4, 5, 6, 7, 8]) {
       const start = soak(p, { seed, ticks: 10 * MINUTE, policy: { shoppingList: samplePlan, works: true } })

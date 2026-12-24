@@ -49,6 +49,25 @@ describe('money left behind', () => {
     expect(k.events.some((e) => e.type === 'paid')).toBe(false)
   })
 
+  it('goes to another place that collects for this one', () => {
+    const base = oneCustomer()
+    const k = kit({ ...base, facilities: base.facilities.map((f) => (f.id === 'bay1' ? { ...f, payAt: 'front' } : f)) })
+    k.run(400, (w) => !!openTaskOf(w, 'greet'))
+    k.put('player', FRONT)
+    k.run(60, (w) => (w.counters['task.greet'] ?? 0) > 0)
+    k.put('player', AWAY)
+    expect(k.run(600, (w) => pileAmount(w, 'front') > 0)).toBeTruthy()
+    expect(pileAmount(k.world(), 'bay1')).toBe(0)
+    expect(openTaskOf(k.world(), 'gather')).toMatchObject({ key: 'cash:front', facilityId: 'front' })
+    expect(checkInvariants(k.world(), loadPack(base))).toEqual([])
+  })
+
+  it('refuses a place to pay at that does not exist', () => {
+    const base = cashPackInput()
+    const facilities = base.facilities.map((f) => (f.id === 'bay1' ? { ...f, payAt: 'nowhere' } : f))
+    expect(() => loadPack({ ...base, facilities })).toThrow(/pays at unknown facility "nowhere"/)
+  })
+
   it('walking past collects it into the purse and asks for it to be taken to the till', () => {
     const k = kit(oneCustomer())
     untilPile(k)

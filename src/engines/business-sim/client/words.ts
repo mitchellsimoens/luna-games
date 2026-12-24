@@ -19,6 +19,10 @@ export function toastFor(e: SimEvent, pack: Pack): Omit<Toast, 'id'> | null {
   }
   if (e.type === 'goalDone') return { icon: '🎉', text: `Goal done: ${byId(pack.goals, e.goalId)?.label ?? ''}` }
   if (e.type === 'extraGoalDone') return { icon: '🌟', text: `Goal done: ${e.label} +${e.reward} ${pack.currency.label}` }
+  if (e.type === 'asked') {
+    const def = byId(pack.tasks, e.defId)
+    return def?.news ? { icon: def.icon, text: def.news.replaceAll('{place}', byId(pack.facilities, e.facilityId)?.label ?? '') } : null
+  }
   if (e.type === 'bought') {
     const u = byId(pack.upgrades, e.upgradeId)
     return u ? { icon: u.icon, text: `You got: ${u.label}` } : null

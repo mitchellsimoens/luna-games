@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { decoratingSchema } from './decorSchema'
+import { planSchema, styleSetSchema } from './planSchema'
 
 const id = z.string().regex(/^[a-z][a-zA-Z0-9.-]*$/, 'ids start with a lowercase letter')
 const whole = z.number().int().nonnegative()
@@ -29,6 +30,8 @@ const sectionSchema = z.strictObject({
   rows,
   doors: z.array(doorSchema).default([]),
   decor: z.array(decorSchema).default([]),
+  /** Shapes to pick from when it is bought. The first is the section as written here. */
+  plans: z.array(planSchema(rows, z.array(doorSchema), z.array(decorSchema))).default([]),
 })
 
 /** Standing on one stop's tile, one may go to any other stop of the same lift whose section is open. */
@@ -82,7 +85,7 @@ const facilitySchema = z.strictObject({
   work: tile,
   /** Where customers stand or sit. */
   slots: z.array(tile).default([]),
-  pose: z.enum(['stand', 'sit', 'lie']).default('stand'),
+  pose: z.enum(['stand', 'sit', 'lie', 'swim']).default('stand'),
   stock: z.array(stockSchema).default([]),
   /** Item the player fills up on by stopping here, even before a job needs it. */
   prefill: id.optional(),
@@ -90,6 +93,8 @@ const facilitySchema = z.strictObject({
   takesBack: z.array(id).default([]),
   /** Where money left here lies. Beside the `work` tile when missing. */
   pileAt: tile.optional(),
+  /** The facility where customers of this one leave their money, so that several share one pile. */
+  payAt: id.optional(),
   /** A facility beside this one, used along with it. It is offered again only when both are ready. */
   partner: id.optional(),
   /** On a partner: the job it needs after being used. */
@@ -107,6 +112,8 @@ const taskSchema = z.strictObject({
     .array(z.strictObject({ item: id, qty: positive.default(1), from: z.enum(['hands', 'facility']) }))
     .default([]),
   makes: z.strictObject({ item: id, qty: positive.default(1), into: id }).optional(),
+  /** Told to the player when a customer asks for this. `{place}` is where. */
+  news: z.string().min(1).max(60).optional(),
   /** Done by the player alone, in a close-up the game supplies. Finished by a command, not by time; `ticks` is how long a scripted player takes. */
   handsOn: z.boolean().default(false),
 })
@@ -192,6 +199,10 @@ const upgradeSchema = z.strictObject({
     })
     .default({ upgrades: [], counters: {} }),
   effects: z.array(effectSchema).min(1),
+  /** Starting styles to pick from, for the decorating spots of the section it opens. */
+  sets: z.array(styleSetSchema).default([]),
+  /** Listed in the shop only while it can be bought next: not before the upgrades it needs, nor once owned. */
+  quiet: z.boolean().default(false),
 })
 
 /** Now and then many more customers come, and they tip. */
@@ -215,7 +226,7 @@ const rushSchema = z.strictObject({
   after: z.record(z.string(), positive).default({}),
 })
 
-/** Offered in turn, for ever, once every goal is done. `{n}` in the label is the target. */
+/** Offered in turn, for ever, once every goal that can be shown is done. `{n}` in the label is the target. */
 const endlessGoalSchema = z.strictObject({
   id,
   label: label.includes('{n}'),
@@ -274,7 +285,15 @@ export const packSchema = z.strictObject({
     .array(z.strictObject({ id, label, icon: z.string(), skills: z.array(id).min(1), tilesPerMinute: positive, carry: positive, look: whole }))
     .default([]),
   upgrades: z.array(upgradeSchema).default([]),
-  goals: z.array(z.strictObject({ id, label, counter: z.string(), target: positive, reward: whole.default(0) })).default([]),
+  goals: z
+    .array(
+      z.strictObject({
+        id, label, counter: z.string(), target: positive, reward: whole.default(0),
+        /** Upgrades that must be owned before the goal is shown. It counts and pays all the same. */
+        needs: z.array(id).default([]),
+      }),
+    )
+    .default([]),
   endlessGoals: z.array(endlessGoalSchema).default([]),
   /** How many of them make a round, after which they ask for more. Fixed, so that a longer list changes no running goal. */
   endlessLap: positive.optional(),

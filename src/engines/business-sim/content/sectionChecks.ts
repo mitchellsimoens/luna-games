@@ -54,7 +54,7 @@ function badLaneEdges(plans: Plan[]): string[] {
   })
 }
 
-function badDoors(plan: Plan): string[] {
+export function badDoors(plan: Plan): string[] {
   const charAt = (t: Tile) => plan.rows[t.y]?.[t.x] ?? ' '
   return plan.doors.flatMap((door, i) => {
     const out: string[] = []

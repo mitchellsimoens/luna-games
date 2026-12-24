@@ -1,5 +1,4 @@
 import { render, screen } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import type { Pack } from '../content/schema'
 import { loadPack } from '../content/validate'
@@ -8,7 +7,7 @@ import type { Tile, World } from '../core/types'
 import { createSim } from '../systems/sim'
 import { towerPackInput } from '../systems/testTowerPack'
 import { DecorateSheet } from './DecorateSheet'
-import { nearestSpot, tappedSpot } from './decorChoices'
+import { nearestSpot, openSpots, tappedSpot } from './decorChoices'
 import { LiftControls } from './Lifts'
 
 const pack = loadPack(towerPackInput())
@@ -22,12 +21,26 @@ function world(at: Tile, of: Pack = pack): World {
 }
 
 describe('choosing a spot with levels', () => {
-  it('names the floor of the spot shown', async () => {
+  it('names the floor, and steps only through the places on it', async () => {
     const onSpot = vi.fn()
-    render(<DecorateSheet world={world({ x: 5, y: 5 })} pack={pack} spotId="loft" onSpot={onSpot} send={vi.fn()} />)
+    render(<DecorateSheet world={world({ x: 15, y: 3 })} pack={pack} spotId="loft" onSpot={onSpot} send={vi.fn()} />)
     expect(screen.getByText('Floor 2')).toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: 'Next place' }))
-    expect(onSpot).toHaveBeenCalledWith('attic')
+    // The only place up here, so there is nowhere to step to.
+    expect(screen.getByRole('button', { name: 'Next place' })).toBeDisabled()
+  })
+
+  it('offers only the places on the floor she is on', async () => {
+    const onSpot = vi.fn()
+    render(<DecorateSheet world={world({ x: 9, y: 3 })} pack={pack} spotId="attic" onSpot={onSpot} send={vi.fn()} />)
+    expect(screen.getByText('Floor 1')).toBeInTheDocument()
+    expect(openSpots(world({ x: 9, y: 3 }), pack).map((s) => s.id)).toEqual(['nook'])
+    expect(openSpots(world({ x: 23, y: 3 }), pack).map((s) => s.id)).toEqual(['attic'])
+  })
+
+  it('keeps the camera with the sheet when she changes floor with it open', () => {
+    const onSpot = vi.fn()
+    render(<DecorateSheet world={world({ x: 9, y: 3 })} pack={pack} spotId="attic" onSpot={onSpot} send={vi.fn()} />)
+    expect(onSpot).toHaveBeenCalledWith('nook')
   })
 
   it('offers the nearest spot on her own level first', () => {

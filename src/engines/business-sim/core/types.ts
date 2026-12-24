@@ -118,7 +118,8 @@ export interface World {
 export type Command =
   | { type: 'steer'; x: number; y: number }
   | { type: 'goToTask'; taskId: string }
-  | { type: 'buy'; upgradeId: string; level: number }
+  /** `plan` and `set` are indexes, asked for only on the first level. Left out means the first. */
+  | { type: 'buy'; upgradeId: string; level: number; plan?: number; set?: number }
   | { type: 'setTips'; hidden: boolean }
   /** Finishes the hands-on job the player is at. */
   | { type: 'finishTask'; taskId: string }
@@ -152,6 +153,8 @@ export type SimEvent =
   | { type: 'leftMoney'; facilityId: string; amount: number; at: Point }
   | { type: 'banked'; id: string; amount: number; at: Point }
   | { type: 'taskDone'; taskId: string; defId: string; facilityId: string }
+  /** A customer has just asked for a job. */
+  | { type: 'asked'; defId: string; facilityId: string }
   | { type: 'bought'; upgradeId: string; level: number }
   | { type: 'goalDone'; goalId: string }
   | { type: 'extraGoalDone'; label: string; reward: number }

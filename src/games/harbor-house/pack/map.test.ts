@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { describeSections } from '../../../../tests/packs/describeSections'
 import { buildGrid } from '../../../engines/business-sim/headless'
-import { loadHarborHouse } from './pack'
+import { loadGroundHotel, loadHarborHouse } from './pack'
 
 /** Without the bathrooms, which were added to the rooms long after the recording. */
 const asRecorded = () => {
-  const pack = loadHarborHouse()
+  const pack = loadGroundHotel()
   return { ...pack, facilities: pack.facilities.filter((f) => !f.partnerTask) }
 }
 
@@ -58,9 +58,9 @@ describe('the bathroom corners', () => {
   it('take only their own floor, two tiles in each room, and nothing else that could be walked on', () => {
     const open = ['wing', 'east', 'restaurant']
     const before = buildGrid(asRecorded(), open)
-    const now = buildGrid(loadHarborHouse(), open)
+    const now = buildGrid(loadGroundHotel(), open)
     const taken = before.walkable.flatMap((w, i) => (w && !now.walkable[i] ? [`${i % before.width},${Math.floor(i / before.width)}`] : []))
-    const baths = loadHarborHouse().facilities.filter((f) => f.partnerTask)
+    const baths = loadGroundHotel().facilities.filter((f) => f.partnerTask)
     const theirs = baths.flatMap(({ at }) => [`${at.x},${at.y}`, `${at.x},${at.y + 1}`])
     expect(baths).toHaveLength(8)
     expect(taken.sort()).toEqual(theirs.sort())

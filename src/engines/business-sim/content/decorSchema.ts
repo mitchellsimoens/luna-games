@@ -12,7 +12,7 @@ const size = z.strictObject({ w: positive, h: positive })
 const color = z.string().regex(/^#[0-9a-fA-F]{6}$/, 'a colour looks like #a1b2c3')
 
 /** Where one facility goes in a layout. Anything about its place that is left out is not there. */
-const movedSchema = z.strictObject({
+export const movedSchema = z.strictObject({
   at: tile,
   size: size.default({ w: 1, h: 1 }),
   work: tile,
