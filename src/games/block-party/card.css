@@ -1,0 +1,6 @@
+.block-party-card { display: grid; grid-template-columns: auto 1fr; gap: var(--space-2); align-items: center; padding: var(--space-3); }
+.block-party-text h2 { font-size: 1.6rem; }
+.block-party-text p { margin: 0.25rem 0 0; color: var(--ink-soft); }
+.block-party-card .btn { grid-column: 1 / -1; }
+.block-party-art { display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); gap: 3px; width: 4.5rem; height: 4.5rem; padding: 0.45rem; border-radius: 16px; background: var(--chip); border: var(--chip-border); box-shadow: var(--chip-shadow); }
+.block-party-art i { border-radius: 5px; box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.18), inset 0 2px 0 rgba(255, 255, 255, 0.45); }

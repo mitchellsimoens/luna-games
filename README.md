@@ -28,6 +28,8 @@ npm run gen:fallback # regenerate the bundled fallback puzzles
 | `src/platform` | the hub, profiles, storage, themes and offline support. Only `games/registry.ts` knows which games exist |
 | `src/games/<game>` | one game each. A game never imports another game |
 | `src/games/splash-fleet` | a hidden-fleet game against four computer opponents. `engine/` is pure rules, `scene/` only draws, `ui/FlatBoard` is the board for keyboards, screen readers and devices without WebGL. Design, and what playing against a person would take: [`docs/superpowers/specs/2026-12-24-splash-fleet-design.md`](docs/superpowers/specs/2026-12-24-splash-fleet-design.md) |
+| `src/games/block-party` | an endless block-fitting game that follows the player's theme. A scripted player in `engine/player.ts` tunes the levels. Design: [`docs/superpowers/specs/2026-12-24-block-party-design.md`](docs/superpowers/specs/2026-12-24-block-party-design.md) |
+| `src/platform/play`, `src/platform/three` | what the board games share: level cards, rules, leaderboard, an accessible grid; the 3D canvas, camera and small effects |
 | `src/engines/business-sim` | the engine behind Harbor House and Corner Café. It knows nothing about hotels, cafés or the hub |
 
 ESLint enforces these borders (`eslint-rules/boundaries.js`).
@@ -74,6 +76,7 @@ E2E projects: `iphone` and `ipad` (WebKit) and `chromium-desktop`. Specs live in
 | `business.spec.ts` | Harbor House and Corner Café: first customer, hiring, reload mid-visit, a real 3D picture (Chromium); every browser either plays or explains why it cannot |
 | `business-controls.spec.ts` | walking, panels, two tabs, offline, full storage, fit at small and wide sizes (Chromium) |
 | `bakery.spec.ts` | the café's bakery: a box iced, packed and paid for, and a rush (every project) |
+| `blocks.spec.ts` | Block Party: dragging with a mouse and a finger, keyboard play, the end of a round, the leaderboard, five screen sizes, reduced motion |
 | `decorate.spec.ts` | decorating in both games: choosing, buying once, prizes, and a reload (every project) |
 | `floors.spec.ts` | the hotel's upper floors: picking a shape and a style, riding up and down, a reload upstairs, the full tower (every project) |
 | `outside.spec.ts` | the hotel's garden, pool and front drive: planting, skimming, parking a car, and what a reload keeps (every project) |
