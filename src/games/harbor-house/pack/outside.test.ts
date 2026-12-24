@@ -51,9 +51,10 @@ describe('the outside of the hotel', () => {
     expect(pack.goals).toContainEqual(expect.objectContaining({ counter: `buy.${id}`, target: 1 }))
   })
 
-  it('asks for flowers, blooms, a clean pool and parked cars in new goals at the end', () => {
-    const last = pack.goals.slice(-10).map((g) => [g.counter, g.target])
-    expect(last).toEqual(
+  it('asks for flowers, blooms, a clean pool and parked cars in goals after the older ones', () => {
+    const at = pack.goals.findIndex((g) => g.id === 'garden')
+    expect(at).toBeGreaterThan(pack.goals.findIndex((g) => g.id === 'decorate5'))
+    expect(pack.goals.slice(at, at + 10).map((g) => [g.counter, g.target])).toEqual(
       expect.arrayContaining([
         ['bloomed', 1],
         ['bloomed', 10],

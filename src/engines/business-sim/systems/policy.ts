@@ -1,4 +1,4 @@
-import { partOf, styleOf } from '../content/layouts'
+import { effectivePack, partOf, styleOf } from '../content/layouts'
 import type { Pack } from '../content/schema'
 import type { Command, World } from '../core/types'
 import { moneyOrder } from './cash'
@@ -14,6 +14,8 @@ export interface Policy {
   works: boolean
   /** Takes a new job only on ticks divisible by this, as somebody slower than a script would. */
   paceTicks?: number
+  /** By upgrade id: the plan and style set to buy. The first of each when missing. */
+  choices?: Readonly<Record<string, { plan?: number; set?: number }>>
   /** Changes a floor or a wall now and then, for free, until it has done so a few times. */
   decorates?: boolean
 }
@@ -34,12 +36,13 @@ function freeChange(world: World, pack: Pack): Command[] {
 }
 
 /** A stand-in player for headless runs: does the most important job, buys the next thing it can afford. */
-export function nextCommands(world: World, pack: Pack, policy: Policy): Command[] {
+export function nextCommands(world: World, written: Pack, policy: Policy): Command[] {
+  const pack = effectivePack(written, world.counters)
   const out: Command[] = []
   const bought = world.counters.bought ?? 0
   const target = policy.shoppingList[bought]
   const q = target ? quote(world, pack, target) : null
-  if (q && !q.problem) out.push({ type: 'buy', upgradeId: q.upgrade.id, level: q.level })
+  if (q && !q.problem) out.push({ type: 'buy', upgradeId: q.upgrade.id, level: q.level, ...policy.choices?.[q.upgrade.id] })
   if (policy.decorates) out.push(...freeChange(world, pack))
   const me = player(world)
   if (!policy.works) return out

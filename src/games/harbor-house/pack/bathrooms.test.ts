@@ -4,9 +4,9 @@ import { describe, expect, it } from 'vitest'
 import { count, run, wealthy } from '../../../../tests/packs/run'
 import { SAVE_NAMES, saveFile, type SavedGame } from '../../../../tests/saves/files'
 import { parseWorld, TICKS_PER_SECOND, type World } from '../../../engines/business-sim/headless'
-import { harborHouseInput, loadHarborHouse, samplePlan } from './pack'
+import { groundInput, loadGroundHotel, samplePlan } from './pack'
 
-const pack = loadHarborHouse()
+const pack = loadGroundHotel()
 const MINUTE = 60 * TICKS_PER_SECOND
 const NUMBERS = [1, 2, 3, 4, 5, 6, 7, 8]
 const facility = (id: string) => pack.facilities.find((f) => f.id === id)!
@@ -58,7 +58,7 @@ describe('bathrooms', () => {
   })
 
   it('get used with the room, and are cleaned by the room helper too', () => {
-    const p = wealthy(harborHouseInput)
+    const p = wealthy(groundInput)
     const w = run({ p, ticks: 8 * MINUTE, buy: ['room3', 'bathMain', 'attendant', 'host'] })
     expect(count(w, 'task.cleanBath')).toBeGreaterThan(5)
     expect(count(w, 'task.cleanBath')).toBeGreaterThanOrEqual(count(w, 'task.cleanRoom') - 6)

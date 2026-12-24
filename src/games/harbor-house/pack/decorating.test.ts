@@ -6,9 +6,9 @@ import { SAVE_NAMES, saveFile, type SavedGame } from '../../../../tests/saves/fi
 import { checkInvariants, createSim, effectivePack, nextCommands, parseWorld, type World } from '../../../engines/business-sim/headless'
 import { BATH_LOOKS, BED_LOOKS, FLOOR_LOOKS, RUG_LOOKS, TABLE_LOOKS, WALL_LOOKS } from '../scene/looks'
 import { outsideUpgrades } from './outsideShop'
-import { harborHouseInput, loadHarborHouse, samplePlan } from './pack'
+import { groundInput, loadGroundHotel, samplePlan } from './pack'
 
-const pack = loadHarborHouse()
+const pack = loadGroundHotel()
 const { spots, parts } = pack.decorating!
 const part = (id: string) => parts.find((p) => p.id === id)!
 const rooms = spots.filter((s) => s.id.startsWith('room'))
@@ -64,7 +64,7 @@ describe('what can be decorated', () => {
 
 /** The hotel with everything bought, played for a while. */
 const everything = (): World =>
-  run({ p: wealthy(harborHouseInput), ticks: 6 * MINUTE, buy: [...indoors] })
+  run({ p: wealthy(groundInput), ticks: 6 * MINUTE, buy: [...indoors] })
 
 describe('the layouts', () => {
   it('are two or three in every room', () => {
@@ -75,7 +75,7 @@ describe('the layouts', () => {
   })
 
   it.each([0, 1, 2])('keep guests coming, rooms cleaned, bathrooms working and money carried (layout %i)', (layout) => {
-    const p = wealthy(harborHouseInput)
+    const p = wealthy(groundInput)
     const start = everything()
     const counters = { ...start.counters }
     for (const s of rooms) if (s.layouts[layout]) counters[`layout.${s.id}`] = layout

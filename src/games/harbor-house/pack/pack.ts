@@ -8,6 +8,8 @@ import { cash, moneyTasks, register } from './money'
 import { decorating } from './decorating'
 import { driver, outsidePlaces, outsideQueues, outsideSkills, outsideTasks, withSwim } from './outside'
 import { outsideDecorating, outsideEndless, outsideGoals, outsideRoles, outsideTips, outsideUpgrades } from './outsideShop'
+import { floorOrder, withTower } from './floorShop'
+import { FLOORS } from './floorShapes'
 
 const SECOND = 20
 
@@ -26,7 +28,8 @@ const room = (n: number, x: number, y: number, unlocked: boolean): PackInput['fa
   unlocked,
 })
 
-export const harborHouseInput: PackInput = {
+/** The hotel without its upper floors, which `withTower` adds. */
+export const groundInput: PackInput = {
   id: 'harbor-house',
   schemaVersion: 1,
   title: 'Harbor House',
@@ -143,6 +146,8 @@ export const harborHouseInput: PackInput = {
   ],
 }
 
+export const harborHouseInput = withTower(groundInput)
+
 function stay(ticks: number, price: number, bathPrice: number): PackInput['archetypes'][number]['stages'] {
   return [
     { id: 'line', kind: 'queue', queue: 'arrivals' },
@@ -157,6 +162,8 @@ function stay(ticks: number, price: number, bathPrice: number): PackInput['arche
 }
 
 export const loadHarborHouse = () => loadPack(harborHouseInput)
+/** For checks of the ground floor alone, which the upper floors leave exactly as it was. */
+export const loadGroundHotel = () => loadPack(groundInput)
 
 /** A sensible buying order, used to check pacing without a person playing. */
 export const samplePlan = [
@@ -164,3 +171,6 @@ export const samplePlan = [
   'bathWing', 'restaurant', 'cook', 'waiter', 'entrance', 'pool', 'east', 'valet', 'training', 'room7', 'attendant',
   'room8', 'shoes', 'bathEast', 'poolHelper',
 ]
+
+/** The whole tower, floor after floor, once the ground floor is finished. */
+export const towerPlan = [...samplePlan, ...FLOORS.flatMap(floorOrder)]

@@ -3,7 +3,7 @@ import { weightedIndex } from '../core/rng'
 import { isScored } from '../core/scored'
 import type { SlotRef, Task, Visit, World } from '../core/types'
 import { leaveMoney, moneyMoved, payNow } from './cash'
-import { actor, count, facility, facilityDef, findTask, findVisit, laneOf, type Ctx } from './context'
+import { actor, count, facility, facilityDef, findTask, findVisit, laneOf, taskDef, type Ctx } from './context'
 import { awaitsMove, decorBonus } from './decor'
 import { driveOff, getOut, parked } from './drivers'
 import { stepDone } from './growing'
@@ -105,14 +105,12 @@ export function enterStage(ctx: Ctx, v: Visit): void {
     case 'walk':
       leaveQueue(world, v)
       return
-    case 'task':
-      v.taskId = openTask(ctx, {
-        key: `visit:${v.id}:${stage.id}`,
-        defId: stage.task,
-        facilityId: workplace(ctx, v, stage.at),
-        visitId: v.id,
-      }).id
+    case 'task': {
+      const facilityId = workplace(ctx, v, stage.at)
+      v.taskId = openTask(ctx, { key: `visit:${v.id}:${stage.id}`, defId: stage.task, facilityId, visitId: v.id }).id
+      if (taskDef(pack, stage.task).news) ctx.events.push({ type: 'asked', defId: stage.task, facilityId })
       return
+    }
     case 'getOut':
       getOut(ctx, v, stage.to)
       return advance(ctx, v)

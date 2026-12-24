@@ -89,6 +89,29 @@ Harbor House, measured as in part 1. Medians, in minutes.
 | Sections first, last one first | 3.9 | 12.2 | 11.5 | 8.3 | 22.7 | 1.7% |
 | Sections last | 14.4 | 7.2 | 15.7 | 17.3 | 24.6 | 0.7% |
 
+## Livelier businesses, part 5: outside
+
+| Decision | Why |
+|---|---|
+| She plants, skims and parks a few times before the helper for it is sold, and each hire is a goal | She asked to do the jobs first. A helper means more once she knows the job |
+| A swim is offered only while the pool is clean, and nobody waits for one | A dirty pool costs a little money, never a guest |
+| Crowds come only once there is a room helper, not after just any hire | A gardener alone would have brought crowds with nobody to clean |
+| Cars come every 105 seconds, whatever else is bought | They bring guests on top of a hotel that is often full. At 75 seconds too many gave up |
+| Goals outside are shown once their place is bought | Goals for a pool nobody owns say nothing |
+| The sets of sections a player can own are remembered while a pack loads | They were worked out again for every room layout, half of the loading time |
+
+## Livelier businesses, part 4: floors
+
+| Decision | Why |
+|---|---|
+| Upstairs guests ring for her, about three times a minute, and only she can answer (`pack/floorCalls.ts`) | With helpers on every floor nothing she did mattered. More arrivals alone only filled the line, which turns nobody away |
+| Guests upstairs leave their money by the closet at the elevator (`payAt`), one stack per floor | At ten floors some 50 piles were waiting in rooms. She still carries it all to the one register |
+| Bells may take at most 45% of her time, pinned in `tests/packs/towerPace*.test.ts` | A first version made standing still cost more, but kept her answering bells 80% of the time |
+| At ten floors 60% of the rooms in use is enough, 70% below that | Guests walk up to the one desk one at a time, and 62 rooms are more than it can fill |
+| Two `workSpeed` steps (`bell1`, `bell2`) instead of a second desk | Nothing new stands in the hall, where old saves have people walking |
+| Decorating offers only the places on her own floor | There are more than sixty of them |
+| A goal can have `needs`, and a new goal stops no endless goal that is running | "Open all ten floors" would have held up every smaller reward for hours |
+
 ## Livelier businesses, part 3: decorating
 
 A pack's `decorating` names spots (a room, the kitchen), parts (bed, floor, walls) and options. The games keep theirs in `pack/decorating.ts` and draw the shapes in `scene/`.
@@ -192,6 +215,8 @@ Then the section is drawn, signposted, sold under "Build", saved and included in
 4. Sell it like any section. A `hire` effect may name a `level`, and that worker then only takes jobs there.
 5. `props.lift` in the scene kit changes how the stops look.
 
+A long chain of upgrades marks each one `quiet`, so the shop lists only the next. Harbor House builds Floor 2 to 10 in `pack/floors.ts` from the shapes in `pack/floorShapes.ts`.
+
 A ride is kept in the counter `lift.<actorId>` and a tied worker in `level.<actorId>`, because the save format is frozen. Somebody riding has `step` set to the stop they are going to. On a keyboard the player rides with the level's number or Page Up and Page Down; the arrow keys only steer.
 
 ## How to add an optional stop
@@ -205,6 +230,16 @@ Something a customer may do before going home, such as a meal.
 5. Goals and tips can count `visits.leftEarly`: people who gave up on the extra.
 
 Example: `pack/meals.ts` in Harbor House.
+
+## How to let her pick a shape and a style
+
+For a section reached only by lift, which is what a new floor is.
+
+1. Give the section `plans`: 2 to 4. The first is only `{ id, label }` and means the section as written. Each other one has `rows` of the same size, `doors`, `decor`, `facilities` (every facility of the section: `at`, `size`, `work`, `slots`, `prop?`, `pileAt?`) and, for decorating spots that move, `areas`. All positions count from the section's corner.
+2. The section must not share or touch a wall with another, one upgrade must open it, and its spots cannot have `layouts`. Every plan keeps the lift stops on floor, joined to each other. `content/planReach.ts` says why that lets each plan be checked alone.
+3. An upgrade may have `sets`: `{ id, label, colors, parts: { <partId>: <optionId> } }`, free options only.
+
+The choice is the counter `plan.<section>`; a set writes the usual `style.` counters. `effectivePack` builds the pack for it, so anything that asks about tiles must use that. `buy` takes `plan` and `set`; a scripted player takes `choices`.
 
 ## How to add decorating
 
@@ -281,3 +316,4 @@ Most draw calls in one frame, café full with everything open, 1440 x 900, produ
 - A real phone or tablet: speed, heat, battery and how touch feels. The browser tests imitate an iPhone and an iPad in WebKit on a Mac, and steer with a dragged mouse, not a finger.
 - Whether it is fun, and how long a child takes to get anywhere. All pacing numbers come from a scripted player that never hesitates.
 - A game with more than three added sections. Eight were tried only with made-up packs in engine tests.
+- The Decorate sheet lists only the places on the player's level.

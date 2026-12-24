@@ -10,6 +10,15 @@ describe('toastFor', () => {
     expect(gaveUp(true, true)).toEqual({ icon: '👋', text: 'A customer left early, but was still happy.' })
     expect(gaveUp(true, false)).toEqual({ icon: '👋', text: 'A customer left early.' })
   })
+  it('says where somebody asks for a job that has news, and nothing for any other', () => {
+    const plain = testPack()
+    const [def] = plain.tasks
+    const pack = { ...plain, tasks: [{ ...def, news: 'Ring ring! {place} needs you.' }] }
+    const place = plain.facilities[0]
+    const asked = { type: 'asked' as const, defId: def.id, facilityId: place.id }
+    expect(toastFor(asked, pack)).toEqual({ icon: def.icon, text: `Ring ring! ${place.label} needs you.` })
+    expect(toastFor(asked, plain)).toBeNull()
+  })
   it('says what was put back', () => {
     const pack = testPack()
     const cloth = pack.items.find((i) => i.id === 'cloth')!

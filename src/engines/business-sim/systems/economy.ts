@@ -4,6 +4,7 @@ import type { Command, RejectReason, World } from '../core/types'
 import { count, facility, newId, type Ctx } from './context'
 import { tieToLevel } from './lifts'
 import { partnerBought } from './partners'
+import { applyChoice, rightChoice } from './plans'
 
 const LEDGER_LENGTH = 200
 
@@ -54,6 +55,8 @@ export function buy(ctx: Ctx, command: Extract<Command, { type: 'buy' }>): Rejec
   if (!q) return 'unknown'
   if (q.level !== command.level) return 'alreadyBought'
   if (q.problem || q.cost === null) return q.problem ?? 'alreadyBought'
+  if (!rightChoice(q.upgrade, q.level, pack, command)) return 'unknown'
+  applyChoice(world, pack, q.upgrade, command)
   post(world, `buy:${q.upgrade.id}:${q.level + 1}`, -q.cost, q.upgrade.label)
   world.levels[q.upgrade.id] = q.level + 1
   count(world, 'bought')

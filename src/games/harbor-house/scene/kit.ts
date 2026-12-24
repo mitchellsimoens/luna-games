@@ -1,6 +1,8 @@
 import { ball, box, cylinder, type PropBuilder, type SceneKit } from '../../../engines/business-sim'
 import { BRASS, CHERRY, IRON, LINEN, NAVY, PANCAKE, PASTA, TEAL, TIMBER, TIMBER_DARK, WICKER, WICKER_DARK, WHITE, solid } from './palette'
 import { outdoorProps } from './outdoors'
+import { floorProps } from './floorProps'
+import { liftProps } from './lift'
 import { restaurantProps } from './restaurant'
 import { rug } from './rugs'
 import { styleProps } from './styles'
@@ -104,7 +106,10 @@ export const sceneKit: SceneKit = {
   wallTop: '#fbf4e6',
   ground: '#a5cd94',
   door: TIMBER,
-  props: { desk, register, closet, hamper, plant, bench, rug, ...restaurantProps, ...outdoorProps, ...styleProps },
+  props: {
+    desk, register, closet, hamper, plant, bench, rug,
+    ...restaurantProps, ...outdoorProps, ...liftProps, ...floorProps, ...styleProps,
+  },
   player: look('#e8b48c', '#5a3422', '#e2725b', NAVY, 'bun', LINEN),
   staff: [
     look('#8d5a3b', '#2b1c16', TEAL, '#33475f', 'short', LINEN),

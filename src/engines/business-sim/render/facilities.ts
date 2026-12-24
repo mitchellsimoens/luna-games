@@ -1,6 +1,7 @@
 import { BoxGeometry, Group, Mesh, type Object3D, type Scene, type Sprite } from 'three'
 import { effectivePack } from '../content/layouts'
 import { levelAt } from '../content/levels'
+import { plannedSections } from '../content/plans'
 import type { FacilityDef, Pack } from '../content/schema'
 import { MAIN, placedDecor, planTiles, sectionAt } from '../content/sections'
 import { sameTile } from '../core/grid'
@@ -78,6 +79,8 @@ export class FacilityLayer {
   private readonly planShape = new BoxGeometry(1, 0.12, 1)
   private readonly pointer: Sprite
   private pack: Pack
+  /** The map the decor was built from. Another plan has another. */
+  private map: Pack['map']
   private readonly base: Pack
   private readonly kit: SceneKit
   private readonly icons: IconSet
@@ -88,10 +91,11 @@ export class FacilityLayer {
 
   constructor(scene: Scene, pack: Pack, kit: SceneKit, icons: IconSet, animated = true) {
     this.pack = this.base = pack
+    this.map = pack.map
     this.kit = kit
     this.icons = icons
     this.animated = animated
-    for (const d of placedDecor(pack)) this.decor.push({ model: this.stand(d.prop, d), key: '', age: Infinity, home: { section: d.section, tile: d.at } })
+    this.furnish()
     for (const f of pack.facilities) {
       const lock = icons.sprite(icons.bubble('🔒'), 0.7)
       const job = icons.sprite(icons.bubble('❗'), 0.85)
@@ -103,7 +107,6 @@ export class FacilityLayer {
       this.spots.set(f.id, spot)
       this.settle(spot, f)
     }
-    this.decor.forEach((d, i) => (d.key = keyOf(placedDecor(pack)[i])))
     this.pointer = icons.sprite(icons.bubble('👇'), 0.9)
     this.rings = new Rings(pack.facilities.length)
     this.group.add(this.pointer, this.rings.mesh)
@@ -115,6 +118,19 @@ export class FacilityLayer {
     model.object.position.set(at.x + size.w / 2, 0, at.y + size.h / 2)
     this.group.add(model.object)
     return model
+  }
+
+  private furnish(): void {
+    for (const d of placedDecor(this.pack))
+      this.decor.push({ model: this.stand(d.prop, d), key: keyOf(d), age: Infinity, home: { section: d.section, tile: d.at } })
+  }
+
+  /** Takes on the plans chosen: other decor, and facilities that may be worked from elsewhere. */
+  private replan(): void {
+    this.map = this.pack.map
+    this.decor.splice(0).forEach(({ model }) => release(model.object))
+    this.furnish()
+    for (const f of this.pack.facilities) this.settle(this.spots.get(f.id)!, f)
   }
 
   /** Puts the signs of a facility where it stands now. */
@@ -145,8 +161,9 @@ export class FacilityLayer {
   /** Follows the choices made. Returns the decorating spots that changed while being watched. */
   private restyle(world: World): string[] {
     const spots = this.base.decorating?.spots ?? []
-    if (spots.length === 0) return []
+    if (spots.length === 0 && plannedSections(this.base).length === 0) return []
     this.pack = effectivePack(this.base, world.counters)
+    if (this.pack.map !== this.map) this.replan()
     for (const f of this.pack.facilities) {
       const spot = this.spots.get(f.id)!
       const original = this.base.facilities.find((x) => x.id === f.id)!.prop

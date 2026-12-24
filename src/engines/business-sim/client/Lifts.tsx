@@ -82,9 +82,10 @@ export function LiftControls({ world, pack, send, ready }: ControlsProps) {
   useLiftKeys(pack, choices, playerLevel(world, pack), go)
   if (choices.length === 0) return null
   const compact = choices.length > NAMED
+  const name = pack.map.lifts.find((l) => l.id === choices[0].liftId)!.label
   return (
     // Shares the hands-on button's place, which also moves the tip out of the way.
-    <div className="biz-hands biz-lift" role="group" aria-label="Lift" data-compact={compact}>
+    <div className="biz-hands biz-lift" role="group" aria-label={name} data-compact={compact}>
       {choices.map((c) => (
         <button key={`${c.liftId}:${c.level}`} type="button" className="biz-hands-button biz-lift-button" aria-label={`Go to ${levelLabel(pack, c.level)}`} onClick={() => go(c)}>
           {compact ? numberOf(pack, c.level) : levelLabel(pack, c.level)}

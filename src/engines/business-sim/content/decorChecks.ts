@@ -101,14 +101,14 @@ export function badLayouts(pack: Pack): string[] {
 }
 
 /** What no furniture may be put on, or next to, worked out once for all layouts. */
-function groundOf(pack: Pack) {
+export function groundOf(pack: Pack) {
   const floor = new Set(planTiles(pack).filter((t) => t.char === '.' || t.char === ':').map(place))
   const doors = plansOf(pack).flatMap((p) => p.doors.flatMap((d) => d.tiles.map((t) => toWorld(p, t))))
   const stops = new Set(pack.map.lifts.flatMap((l) => l.stops.map((s) => place(s.tile))))
   return { floor, doors, stops, decor: placedDecor(pack) }
 }
 
-function badPlacing(s: DecorSpot, facilities: FacilityDef[], ground: ReturnType<typeof groundOf>): string[] {
+export function badPlacing(s: DecorSpot, facilities: FacilityDef[], ground: ReturnType<typeof groundOf>): string[] {
   const { floor, doors, stops, decor } = ground
   const byDoor = (t: Tile) => doors.some((d) => Math.abs(d.x - t.x) + Math.abs(d.y - t.y) <= 1)
   const mine = facilities.filter((f) => s.facilities.includes(f.id))

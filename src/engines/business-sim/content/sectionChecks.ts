@@ -58,7 +58,7 @@ function badLaneEdges(plans: Plan[], steps: Tile[]): string[] {
   })
 }
 
-function badDoors(plan: Plan): string[] {
+export function badDoors(plan: Plan): string[] {
   const charAt = (t: Tile) => plan.rows[t.y]?.[t.x] ?? ' '
   return plan.doors.flatMap((door, i) => {
     const out: string[] = []
@@ -160,8 +160,19 @@ export const MAX_OWNABLE = 512
  * in play: that makes the checks stricter, never looser. They come in the order of a binary count, so a
  * set comes after every set it contains. Stops as soon as there are more than MAX_OWNABLE.
  */
-export function ownableSections(pack: Pack): string[][] {
+export function ownableSections(pack: Pack): readonly string[][] {
   const ids = pack.map.sections.map((s) => s.id)
+  const known = ownable.get(pack.upgrades)
+  if (known?.ids === ids.join()) return known.sets
+  const sets = findOwnable(pack, ids)
+  ownable.set(pack.upgrades, { ids: ids.join(), sets })
+  return sets
+}
+
+/** Asked again for every layout of every spot, and always the same for the same upgrades and sections. */
+const ownable = new WeakMap<Pack['upgrades'], { ids: string; sets: readonly string[][] }>()
+
+function findOwnable(pack: Pack, ids: readonly string[]): string[][] {
   const bundles = pack.upgrades.map((u) => sectionsWith(pack, u.id)).filter((b) => b.length > 0)
   const key = (open: ReadonlySet<string>) => ids.map((id) => (open.has(id) ? '1' : '0')).reverse().join('')
   const sets = new Map<string, ReadonlySet<string>>([[key(new Set()), new Set<string>()]])

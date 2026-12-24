@@ -1,9 +1,10 @@
 /**
- * The pack as it is for the layouts a game has chosen: the same, with some facilities moved. Everything
- * that needs to know where something stands looks it up here.
+ * The pack as it is for the plans and layouts a game has chosen: the same, with sections built in their
+ * shape and some facilities moved. Everything that needs to know where something stands looks it up here.
  */
 import type { Counts, World } from '../core/types'
 import { levelAt } from './levels'
+import { inPlan, planIndex, plannedSections } from './plans'
 import type { DecorPart, DecorSpot, FacilityDef, Pack } from './schema'
 
 export const layoutKey = (spotId: string): string => `layout.${spotId}`
@@ -36,26 +37,41 @@ export function movedBy(facilities: readonly FacilityDef[], spot: DecorSpot, lay
 const origins = new WeakMap<Pack, Pack>()
 const known = new WeakMap<Pack, Map<string, Pack>>()
 
-/** Every change of a layout is a new combination, so only the latest are kept. */
+/** Every change is a new combination, so only the latest are kept. */
 const KEPT = 8
 
-/** The same object for the same layouts, so that routes worked out for it can be kept. */
-export function effectivePack(pack: Pack, counters: Counts): Pack {
-  const base = origins.get(pack) ?? pack
-  const spots = base.decorating?.spots ?? []
-  const chosen = spots.map((s) => layoutIndex(counters, s))
-  if (chosen.every((n) => n === 0)) return base
+/** The pack as written, whichever effective one is given. */
+export const writtenPack = (pack: Pack): Pack => origins.get(pack) ?? pack
+
+/** The pack made for these choices: the one made before, or `make` now. */
+function remembered(from: Pack, chosen: readonly number[], make: () => Pack): Pack {
+  if (chosen.every((n) => n === 0)) return from
   const key = chosen.join()
-  const made = known.get(base) ?? new Map<string, Pack>()
-  known.set(base, made)
-  let moved = made.get(key)
-  if (!moved) {
-    moved = { ...base, facilities: spots.reduce((all, s, i) => movedBy(all, s, chosen[i]), base.facilities) }
+  const made = known.get(from) ?? new Map<string, Pack>()
+  known.set(from, made)
+  let pack = made.get(key)
+  if (!pack) {
+    pack = make()
     if (made.size >= KEPT) made.delete(made.keys().next().value!)
-    made.set(key, moved)
-    origins.set(moved, base)
+    made.set(key, pack)
+    origins.set(pack, writtenPack(from))
   }
-  return moved
+  return pack
+}
+
+/** The same object for the same plans and layouts, so that routes worked out for it can be kept. */
+export function effectivePack(pack: Pack, counters: Counts): Pack {
+  const base = writtenPack(pack)
+  const sections = plannedSections(base)
+  const plans = sections.map((s) => planIndex(counters, s))
+  // Layouts go on top of the plans. A spot in a section with plans has none, so the two never meet.
+  const built = remembered(base, plans, () => sections.reduce((all, s, i) => inPlan(all, s.id, plans[i]), base))
+  const spots = built.decorating?.spots ?? []
+  const layouts = spots.map((s) => layoutIndex(counters, s))
+  return remembered(built, layouts, () => ({
+    ...built,
+    facilities: spots.reduce((all, s, i) => movedBy(all, s, layouts[i]), built.facilities),
+  }))
 }
 
 /** The level a spot is on. Layouts never take its furniture to another. */

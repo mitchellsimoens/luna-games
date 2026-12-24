@@ -20,7 +20,11 @@ const windows = () => ({ calm: tally(), working: tally(), idle: tally() })
  * Plays a few games, in the first ten minutes and once everything is bought. Every rush in those is also
  * played a second time from the same moment by somebody who does nothing.
  */
-export function playAtPace(pack: Pack, plan: string[], { seeds, minutes }: { seeds: number; minutes: number }) {
+export function playAtPace(
+  pack: Pack,
+  plan: string[],
+  { seeds, minutes, watch }: { seeds: number; minutes: number; watch?: (w: World) => void },
+) {
   const [first, full] = [windows(), windows()]
   const hired: number[] = []
   for (let seed = 1; seed <= seeds; seed++) {
@@ -30,6 +34,7 @@ export function playAtPace(pack: Pack, plan: string[], { seeds, minutes }: { see
     soak(pack, {
       seed, ticks: minutes * MINUTE, policy: { shoppingList: plan, works: true, paceTicks: PACE },
       onTick(w) {
+        watch?.(w)
         const open = [w.tick <= 10 * MINUTE ? first : null, all ? full : null].filter((x) => x !== null)
         const on = rushNow({ ...w, tick: w.tick - 1 }, pack).phase === 'on'
         if (before && !on) for (const x of open) add(x.calm, before, w)
