@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { ANIMALS, type Animal, type AnimalId } from '../../../platform/avatars/animals';
-import { Dialog } from './Dialog';
+import { Dialog } from '../../../platform/ui/Dialog';
 import { canCelebrate, renderUnlock as renderUnlockMoment, WinMoment } from './endMoments';
 
 export interface EndOverlayProps {

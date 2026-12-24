@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { plural } from '../engine/logic/explain';
-import { Dialog } from './Dialog';
+import { Dialog } from '../../../platform/ui/Dialog';
 import { RULES, RuleDiagram } from './RuleCards';
 
 export interface HowToPlayProps {

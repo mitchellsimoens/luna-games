@@ -1,4 +1,4 @@
-import { Dialog } from './Dialog';
+import { Dialog } from '../../../platform/ui/Dialog';
 
 export interface LeaveDialogProps {
   /** Difficulty labels, e.g. "Easy". */

@@ -1,4 +1,4 @@
-/* Shared dialog card (game screen, end of game, How to play from the hub). */
+/* Shared dialog card: end of a game, how to play, questions. */
 .dialog-backdrop {
   position: fixed;
   inset: 0;

@@ -1,7 +1,7 @@
 import './end-moments.css';
 import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react';
 import type { Animal, AnimalId } from '../../../platform/avatars/animals';
-import { MomentBoundary } from './MomentBoundary';
+import { MomentBoundary } from '../../../platform/ui/MomentBoundary';
 
 // three.js lives only behind these dynamic imports, so it never reaches the entry chunk.
 const Celebration = lazy(() => import('../three/Celebration'));
