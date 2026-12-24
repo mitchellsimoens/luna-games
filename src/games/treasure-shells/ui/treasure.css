@@ -1,0 +1,31 @@
+/* ---------- playing ---------- */
+.ts-score { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.2rem 0.9rem; min-height: 3.8rem; font: 700 1.4rem / 1 var(--font-display); }
+.ts-points { min-width: 2.2ch; text-align: center; font-size: 1.7rem; }
+.ts-points b, .ts-crab b { display: inline-block; animation: ts-count 0.35s var(--ease-pop); }
+.ts-stars i, .ts-result i { font-style: normal; display: inline-block; transition: opacity var(--duration-normal), filter var(--duration-normal), scale var(--duration-normal) var(--ease-pop); }
+.ts-stars i { font-size: 1.1rem; }
+.ts-stars i[data-lost], .ts-result i[data-lost] { opacity: 0.3; filter: grayscale(1); scale: 0.75; }
+.ts-crab { padding: 0.25rem 0.7rem; border: var(--chip-border); border-radius: 1rem; background: var(--chip); font-size: 1.15rem; white-space: nowrap; }
+.ts-crab[data-soon] { background: var(--accent); color: var(--accent-ink); animation: ts-wiggle 0.7s ease-in-out infinite; }
+/* Always room for two lines, so the beach never changes its size. */
+.ts-news { display: grid; place-items: center; min-height: 4.2rem; }
+.ts-peek { min-height: 3rem; pointer-events: auto; transition: opacity var(--duration-normal); }
+.ts-peek[aria-disabled='true'] { opacity: 0.4; }
+.ts-peek[data-gone] { opacity: 0; }
+
+/* ---------- without 3D ---------- */
+.ts-flat { height: 100%; display: grid; place-items: center; }
+.ts-flat button[data-look='open'], .ts-flat button[data-look='found'] { animation: ts-open 0.3s var(--ease-pop); }
+.ts-flat button[data-look='found'] { opacity: 0.75; }
+
+/* ---------- the end ---------- */
+.ts-result { margin: 0; font-size: 2.6rem; line-height: 1; }
+.ts-result i { animation: ts-star 0.5s var(--ease-pop) both; }
+.ts-result i:nth-child(2) { animation-delay: 0.18s; }
+.ts-result i:nth-child(3) { animation-delay: 0.36s; }
+
+@media (prefers-reduced-motion: reduce) { .ts-crab[data-soon] { animation: none; } }
+@keyframes ts-count { from { transform: scale(1.5); } }
+@keyframes ts-wiggle { 25% { transform: rotate(-3deg); } 75% { transform: rotate(3deg); } }
+@keyframes ts-open { from { transform: rotateY(90deg); } }
+@keyframes ts-star { from { transform: scale(0) rotate(-90deg); } }
