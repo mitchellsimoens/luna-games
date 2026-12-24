@@ -123,7 +123,7 @@ export default function BlockPartyScreen({ profile, onExit, onScore }: GameScree
         </main>
       )}
 
-      {round && finished && ended && (
+      {round && finished && ended && !helpOpen && (
         <Dialog
           title={finished.score > record ? 'Your best score!' : 'No more room!'}
           emoji={finished.score > record ? '🏆' : '🧱'}
