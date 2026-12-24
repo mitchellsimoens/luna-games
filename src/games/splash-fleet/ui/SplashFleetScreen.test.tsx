@@ -45,6 +45,13 @@ const startEasy = () => {
 }
 
 describe('starting', () => {
+  it('names the difficulty of every opponent', () => {
+    open()
+    const group = screen.getByRole('radiogroup', { name: /how hard/i })
+    const names = within(group).getAllByRole('radio').map((r) => r.textContent)
+    ;['Easy', 'Medium', 'Hard', 'Expert'].forEach((level, i) => expect(names[i]).toMatch(new RegExp(`^${level}`)))
+  })
+
   it('picks a world and an opponent, and remembers both', () => {
     open()
     fireEvent.click(screen.getByRole('radio', { name: /Starry Space/ }))

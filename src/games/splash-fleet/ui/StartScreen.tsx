@@ -44,18 +44,19 @@ export function StartScreen({ save, onWorld, onLevel, onPlay, onContinue, onHelp
         ))}
       </div>
 
-      <h2 id="sf-levels">Who do you want to play?</h2>
+      <h2 id="sf-levels">How hard? Pick who to play</h2>
       <div className="sf-levels" role="radiogroup" aria-labelledby="sf-levels">
         {LEVEL_IDS.map((id) => {
           const o = OPPONENTS[id]
           return (
             <button key={id} type="button" role="radio" aria-checked={level === id} className="sf-level" onClick={() => onLevel(id)}>
+              <span className="sf-badge" data-level={id}>{o.label}</span>
               <span className="sf-face" aria-hidden="true">{o.emoji}</span>
               <span className="sf-level-text">
                 <strong>{o.name}</strong>
                 <span>{o.about}</span>
                 <small>
-                  {o.label} · {LEVELS[id].size}×{LEVELS[id].size}
+                  {LEVELS[id].size}×{LEVELS[id].size}
                   {stats[id].won > 0 && ` · 🏆 ${stats[id].won}`}
                 </small>
               </span>

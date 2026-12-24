@@ -73,14 +73,23 @@
 
 .sf-levels { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.7rem; }
 .sf-level {
-  display: flex; align-items: center; gap: 0.8rem; text-align: left;
-  padding: 0.6rem 0.9rem; border: 0; border-radius: 22px;
+  display: grid; grid-template-columns: auto 1fr; align-items: center; justify-items: start; gap: 0.3rem 0.8rem; text-align: left;
+  padding: 0.7rem 0.9rem; border: 0; border-radius: 22px;
   background: var(--chip); color: var(--ink); box-shadow: var(--chip-shadow); cursor: pointer;
   transition: transform var(--duration-fast) var(--ease-pop);
 }
 .sf-level:hover { transform: translateY(-3px); }
 .sf-level[aria-checked='true'] { background: var(--accent); color: var(--accent-ink); }
 .sf-level[aria-checked='true'] .sf-face { animation: sf-hop 0.5s var(--ease-pop); }
+/* Green to red, always with the word. The white rim keeps it clear of the chosen card's color. */
+.sf-badge {
+  grid-column: 1 / -1; padding: 0.15rem 0.8rem; border: 2px solid #fff; border-radius: 1rem;
+  font: 700 1.05rem / 1.3 var(--font-display); color: #1d1d2b;
+}
+.sf-badge[data-level='easy'] { background: #6fd66b; }
+.sf-badge[data-level='medium'] { background: #ffd23f; }
+.sf-badge[data-level='hard'] { background: #ff9a3d; }
+.sf-badge[data-level='expert'] { background: #c9263b; color: #fff; }
 .sf-level-text { display: flex; flex-direction: column; }
 .sf-level-text strong { font: 700 1.25rem / 1.2 var(--font-display); }
 .sf-level-text small { font-size: 0.85rem; font-weight: 800; }
@@ -96,7 +105,7 @@
 
 @media (max-width: 34rem) {
   .sf-go { margin-top: auto; }
-  .sf-level { flex-direction: column; text-align: center; gap: 0.3rem; padding: 0.7rem 0.5rem; }
+  .sf-level { grid-template-columns: 1fr; justify-items: center; align-content: start; text-align: center; gap: 0.3rem; padding: 0.7rem 0.5rem; }
   .sf-level-text > span { font-size: 0.9rem; line-height: 1.2; }
 }
 
