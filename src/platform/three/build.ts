@@ -2,6 +2,7 @@ import {
   BoxGeometry, BufferAttribute, CapsuleGeometry, Color, ConeGeometry, CylinderGeometry, ExtrudeGeometry, Matrix4, Euler,
   Quaternion, Shape, SphereGeometry, TorusGeometry, Vector3, type BufferGeometry,
 } from 'three'
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 
 type Triple = readonly [number, number, number]
@@ -34,6 +35,8 @@ const BASIC = {
   /** A ball for small things: a quarter of the triangles. */
   bead: () => new SphereGeometry(0.5, 11, 7),
   box: () => new BoxGeometry(1, 1, 1),
+  /** A box with soft edges. */
+  block: () => new RoundedBoxGeometry(1, 1, 1, 2, 0.14),
   cone: () => new ConeGeometry(0.5, 1, 16),
   tube: () => new CylinderGeometry(0.5, 0.5, 1, 20),
   pill: () => new CapsuleGeometry(0.25, 0.5, 6, 14),

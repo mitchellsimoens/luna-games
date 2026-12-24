@@ -14,7 +14,8 @@
     "typecheck": "tsc --noEmit",
     "bench": "tsx scripts/bench-generate.ts",
     "sim": "tsx scripts/sim.ts",
-    "gen:fallback": "tsx scripts/generate-fallback.ts"
+    "gen:fallback": "tsx scripts/generate-fallback.ts",
+    "gen:lots": "tsx scripts/generate-lots.ts"
   },
   "dependencies": {
     "@fontsource/fredoka": "^5.3.1",
