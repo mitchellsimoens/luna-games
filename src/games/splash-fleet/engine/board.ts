@@ -1,4 +1,4 @@
-import { pick, type Rng } from './rng'
+import { pick, type Rng } from '../../../platform/play/rng'
 import { boxOf, cellsOf, type PieceId, type Placement, type Turn } from './shapes'
 
 /** `found`: part of a piece that is completely found. `clear`: empty for sure, because it is next to one. */

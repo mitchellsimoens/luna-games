@@ -1,5 +1,5 @@
 import { allPlacements, around, beside, bigSplashCells, type View } from './board'
-import { pick, type Rng } from './rng'
+import { pick, type Rng } from '../../../platform/play/rng'
 import { cellsOf, type PieceId } from './shapes'
 
 export interface Throw {

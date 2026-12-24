@@ -1,7 +1,7 @@
 import {
   allFound, around, bigSplashCells, canPlace, emptyBoard, movePiece, randomFleet, shoot, turnPiece, viewOf, type Board,
 } from './board'
-import { createRng } from './rng'
+import { createRng } from '../../../platform/play/rng'
 import { cellsOf, SHAPES, type PieceId, type Placement } from './shapes'
 
 const at = (id: PieceId, x: number, y: number, turn: Placement['turn'] = 0): Placement => ({ id, x, y, turn })

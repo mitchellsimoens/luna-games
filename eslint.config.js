@@ -29,7 +29,7 @@ export default tseslint.config(
   },
   {
     // The simulation must be deterministic and run without a browser.
-    files: ['src/engines/*/{core,content,systems}/**/*.ts', 'src/games/splash-fleet/engine/**/*.ts'],
+    files: ['src/engines/*/{core,content,systems}/**/*.ts', 'src/games/{splash-fleet,block-party}/engine/**/*.ts'],
     rules: {
       'no-restricted-globals': ['error', ...BROWSER_GLOBALS],
       'no-restricted-properties': [

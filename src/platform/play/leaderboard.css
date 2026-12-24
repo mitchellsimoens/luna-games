@@ -1,0 +1,17 @@
+.leaderboard { width: 100%; text-align: left; }
+.leaderboard h2 { font-size: 1.25rem; }
+.leaderboard p { margin: 0.5rem 0 0; color: var(--ink-soft); }
+.leaderboard ol { margin: 0.5rem 0 0; padding: 0; list-style: none; display: grid; gap: 0.35rem; }
+.leaderboard li {
+  display: grid; grid-template-columns: 2rem auto minmax(0, 1fr) auto; align-items: center; gap: 0.6rem;
+  padding: 0.25rem 0.8rem 0.25rem 0.4rem; border-radius: 999px;
+  animation: leaderboard-in 0.4s var(--ease-pop) both;
+}
+.leaderboard li:nth-child(2) { animation-delay: 70ms; }
+.leaderboard li:nth-child(3) { animation-delay: 140ms; }
+.leaderboard li:nth-child(n + 4) { animation-delay: 210ms; }
+.leaderboard li[data-me] { background: var(--accent); color: var(--accent-ink); }
+.leaderboard-place { text-align: center; font: 700 1.2rem var(--font-display); }
+.leaderboard-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 800; }
+.leaderboard strong { font: 700 1.2rem var(--font-display); }
+@keyframes leaderboard-in { from { opacity: 0; transform: translateX(-0.8rem); } }

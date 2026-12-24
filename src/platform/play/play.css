@@ -1,0 +1,86 @@
+/* What the board games share. Every colour comes from the player's theme. */
+.play-top { display: grid; grid-template-columns: var(--touch) minmax(0, 1fr) var(--touch); align-items: center; gap: var(--space-1); }
+.play-top h1 { text-align: center; font-size: clamp(1.8rem, 7vw, 3rem); }
+
+/* ---------- choosing ---------- */
+.play-start {
+  max-width: 46rem; margin-inline: auto; min-height: 100dvh;
+  display: flex; flex-direction: column; gap: var(--space-2);
+  padding: max(var(--space-2), env(safe-area-inset-top)) max(var(--space-2), env(safe-area-inset-right)) 0 max(var(--space-2), env(safe-area-inset-left));
+}
+.play-start h2 { font-size: 1.35rem; }
+.play-levels { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.7rem; margin-top: 0.6rem; }
+.play-level {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 0.3rem; text-align: left;
+  padding: 0.7rem 0.9rem; border: var(--chip-border); border-radius: 22px;
+  background: var(--chip); color: var(--ink); box-shadow: var(--chip-shadow); cursor: pointer; line-height: 1.25;
+  transition: transform var(--duration-fast) var(--ease-pop);
+}
+.play-level:hover { transform: translateY(-3px); }
+.play-level:active { transform: scale(0.97); }
+.play-level[aria-checked='true'] { background: var(--accent); color: var(--accent-ink); }
+.play-level[aria-checked='true'] .play-badge { animation: play-hop 0.5s var(--ease-pop); }
+.play-level small { font-size: 0.9rem; font-weight: 800; }
+/* Green to red, always with the word. */
+.play-badge { padding: 0.15rem 0.8rem; border: 2px solid #fff; border-radius: 1rem; font: 700 1.05rem / 1.3 var(--font-display); color: #1d1d2b; }
+.play-badge[data-level='easy'] { background: #6fd66b; }
+.play-badge[data-level='medium'] { background: #ffd23f; }
+.play-badge[data-level='hard'] { background: #ff9a3d; }
+.play-badge[data-level='expert'] { background: #c9263b; color: #fff; }
+.play-go {
+  position: sticky; bottom: 0; z-index: 1; margin-top: auto;
+  display: flex; flex-wrap: wrap; gap: var(--space-1); justify-content: center;
+  padding: var(--space-1) 0 max(var(--space-2), env(safe-area-inset-bottom));
+}
+.play-go .btn { min-height: 3.5rem; }
+/* See-through chips would let the page shine through while it scrolls underneath. */
+.play-go .btn:not(.btn-primary) { backdrop-filter: blur(10px); }
+.play-go .btn-primary { flex: 1 1 14rem; max-width: 26rem; }
+.play-go p { flex-basis: 100%; margin: 0; text-align: center; font-weight: 800; }
+@media (min-width: 34.01rem) { .play-go { margin-top: var(--space-1); } }
+
+/* ---------- playing ---------- */
+.play-screen {
+  position: fixed; inset: 0; overflow: hidden;
+  display: grid; grid-template-rows: auto minmax(0, 1fr) auto;
+  padding: max(0.6rem, env(safe-area-inset-top)) max(0.6rem, env(safe-area-inset-right)) max(0.6rem, env(safe-area-inset-bottom)) max(0.6rem, env(safe-area-inset-left));
+}
+.play-screen > * { min-width: 0; }
+.play-screen > .play-top, .play-screen > .play-bottom { position: relative; z-index: 1; }
+.play-stage { position: relative; min-height: 0; }
+.play-loading { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; font: 600 1.3rem var(--font-display); }
+.play-bottom { display: flex; flex-direction: column; align-items: center; gap: 0.5rem; pointer-events: none; }
+.play-news {
+  margin: 0; padding: 0.35rem 1.1rem; border-radius: 1.2rem; text-align: center;
+  background: var(--chip); border: var(--chip-border); backdrop-filter: blur(8px);
+  font: 600 clamp(1rem, 4vw, 1.25rem) / 1.2 var(--font-display);
+}
+
+/* ---------- a board without 3D ---------- */
+.square-grid {
+  display: grid; grid-template-columns: repeat(var(--columns), minmax(0, 1fr)); gap: 3px;
+  width: min(100%, 60dvh * var(--columns) / var(--rows)); padding: 0.5rem; border-radius: 18px; background: var(--surface); box-shadow: var(--surface-shadow);
+}
+.square-grid button {
+  display: grid; place-items: center; min-width: 0; aspect-ratio: 1; padding: 0; border: 0; border-radius: 18%;
+  background: var(--paint, rgba(127, 127, 160, 0.22)); font-size: clamp(0.8rem, 4vmin, 2rem); line-height: 1; cursor: pointer;
+  transition: transform var(--duration-fast) var(--ease-pop), background-color var(--duration-fast);
+}
+.square-grid button[data-lit] { outline: 3px solid var(--focus); outline-offset: -3px; }
+
+/* ---------- dialogs ---------- */
+.play-dialog { max-height: calc(100dvh - 2 * var(--space-2)); overflow-y: auto; justify-content: flex-start; }
+[data-theme='night'] .play-dialog { background: #2b2354; }
+.play-dialog .dialog-actions { width: 100%; }
+.play-rules { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.7rem; text-align: left; }
+.play-rules li { display: grid; grid-template-columns: 2.2rem 1fr; gap: 0.5rem; align-items: center; }
+.play-rules li span { font-size: 1.6rem; }
+
+/* A phone on its side: everything but the board moves to the right. */
+@media (max-height: 30rem) and (min-width: 36rem) {
+  .play-screen { grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) 13rem; column-gap: 0.6rem; }
+  .play-stage { grid-area: 1 / 1 / 3 / 2; }
+  .play-top { grid-area: 1 / 2; }
+  .play-bottom { grid-area: 2 / 2; justify-content: end; }
+}
+@keyframes play-hop { 40% { transform: translateY(-0.5rem) scale(1.12); } }

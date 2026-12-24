@@ -2,11 +2,12 @@ import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useMemo, useRef } from 'react'
 import { Color, ExtrudeGeometry, MeshStandardMaterial, Object3D, TorusGeometry, type InstancedMesh } from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
+import { starShape } from '../../../platform/three/build'
+import { cellCentre } from '../../../platform/three/camera'
+import { clamp01, pop, smooth } from '../../../platform/three/motion'
 import type { World } from '../content/worlds'
 import type { Mark } from '../engine/board'
-import { starShape } from './build'
-import { cellCentre, RIM } from './layout'
-import { clamp01, pop, smooth } from './motion'
+import { RIM } from './layout'
 
 const TILE_HEIGHT = 0.34
 const FLIP_SECONDS = 0.5
