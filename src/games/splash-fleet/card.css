@@ -1,0 +1,5 @@
+.splash-fleet-card { display: grid; grid-template-columns: auto 1fr; gap: var(--space-2); align-items: center; padding: var(--space-3); }
+.splash-fleet-text h2 { font-size: 1.6rem; }
+.splash-fleet-text p { margin: 0.25rem 0 0; color: var(--ink-soft); }
+.splash-fleet-card .btn { grid-column: 1 / -1; }
+.splash-fleet-art { display: grid; place-items: center; width: 4.5rem; height: 4.5rem; border-radius: 16px; font-size: 2.4rem; background: radial-gradient(circle at 50% 110%, #1f8fc0 0 38%, #57c7e3 38% 62%, #c9f3f7 62%); border: var(--chip-border); box-shadow: var(--chip-shadow); }

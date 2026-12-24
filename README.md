@@ -27,6 +27,7 @@ npm run gen:fallback # regenerate the bundled fallback puzzles
 | --- | --- |
 | `src/platform` | the hub, profiles, storage, themes and offline support. Only `games/registry.ts` knows which games exist |
 | `src/games/<game>` | one game each. A game never imports another game |
+| `src/games/splash-fleet` | a hidden-fleet game against four computer opponents. `engine/` is pure rules, `scene/` only draws, `ui/FlatBoard` is the board for keyboards, screen readers and devices without WebGL. Design, and what playing against a person would take: [`docs/superpowers/specs/2026-12-24-splash-fleet-design.md`](docs/superpowers/specs/2026-12-24-splash-fleet-design.md) |
 | `src/engines/business-sim` | the engine behind Harbor House and Corner Café. It knows nothing about hotels, cafés or the hub |
 
 ESLint enforces these borders (`eslint-rules/boundaries.js`).
@@ -77,6 +78,7 @@ E2E projects: `iphone` and `ipad` (WebKit) and `chromium-desktop`. Specs live in
 | `floors.spec.ts` | the hotel's upper floors: picking a shape and a style, riding up and down, a reload upstairs, the full tower (every project) |
 | `outside.spec.ts` | the hotel's garden, pool and front drive: planting, skimming, parking a car, and what a reload keeps (every project) |
 | `business-sections.spec.ts` | the hamper, buying a section and walking in, a meal, a car at the window, saves from the live game (every project); draw calls in a full café (Chromium) |
+| `splash.spec.ts` | Splash Fleet: hiding, a whole match with the keyboard, a reload, fit from 320 to 1440, reduced motion (every project); tapping and dragging on the 3D board (Chromium) |
 | `visual.spec.ts` | screenshots at 320 / 375 / 768 / 1024 / 1440 for all three themes, no horizontal overflow, content ≤ 1024px and centred; win celebration paints WebGL (Chromium only) |
 
 Service workers and WebGL are unreliable in Playwright WebKit, so most of those checks run on `chromium-desktop` only. `business-sections.spec.ts` does play the 3D games in WebKit. Visual baselines are Chromium screenshots in `tests/e2e/__screenshots__/` and are macOS-rendered: regenerate them if you run on another OS.
