@@ -17,6 +17,7 @@ npm run build        # typecheck + production build into dist/
 npm run preview      # serve dist/ locally, including the service worker
 npm run bench        # puzzle generation timing
 npm run gen:fallback # regenerate the bundled fallback puzzles
+npm run gen:lots     # regenerate the parking lots of Parking Muddle
 ```
 
 `?seed=1234` on the URL fixes the first puzzle (used by the E2E tests).
@@ -30,6 +31,7 @@ npm run gen:fallback # regenerate the bundled fallback puzzles
 | `src/games/splash-fleet` | a hidden-fleet game against four computer opponents. `engine/` is pure rules, `scene/` only draws, `ui/FlatBoard` is the board for keyboards, screen readers and devices without WebGL. Design, and what playing against a person would take: [`docs/superpowers/specs/2026-12-24-splash-fleet-design.md`](docs/superpowers/specs/2026-12-24-splash-fleet-design.md) |
 | `src/games/block-party` | an endless block-fitting game that follows the player's theme. A scripted player in `engine/player.ts` tunes the levels. Design: [`docs/superpowers/specs/2026-12-24-block-party-design.md`](docs/superpowers/specs/2026-12-24-block-party-design.md) |
 | `src/games/cat-stack` | Connect Four with cats, against four opponents. A match is saved as the list of columns played. Scripted matches in `engine/ai.test.ts` keep the opponents in order. Design: [`docs/superpowers/specs/2026-12-24-cat-stack-design.md`](docs/superpowers/specs/2026-12-24-cat-stack-design.md) |
+| `src/games/parking-muddle` | Rush Hour with a cat at the wheel: 120 lots made by `scripts/generate-lots.ts`. A round is saved as the list of moves. `engine/round.test.ts` solves every lot and proves its fewest moves. Design: [`docs/superpowers/specs/2026-12-24-parking-muddle-design.md`](docs/superpowers/specs/2026-12-24-parking-muddle-design.md) |
 | `src/platform/play`, `src/platform/three` | what the board games share: level cards, rules, leaderboard, an accessible grid; the 3D canvas, camera and small effects |
 | `src/engines/business-sim` | the engine behind Harbor House and Corner Café. It knows nothing about hotels, cafés or the hub |
 
@@ -79,6 +81,7 @@ E2E projects: `iphone` and `ipad` (WebKit) and `chromium-desktop`. Specs live in
 | `bakery.spec.ts` | the café's bakery: a box iced, packed and paid for, and a rush (every project) |
 | `blocks.spec.ts` | Block Party: dragging with a mouse and a finger, keyboard play, the end of a round, the leaderboard, five screen sizes, reduced motion |
 | `cats.spec.ts` | Cat Stack: dropping cats with a mouse, a finger and the keyboard, the end of a match, five screen sizes, reduced motion |
+| `parking.spec.ts` | Parking Muddle: driving with a mouse, a finger and the keyboard, getting out, five screen sizes, reduced motion |
 | `decorate.spec.ts` | decorating in both games: choosing, buying once, prizes, and a reload (every project) |
 | `floors.spec.ts` | the hotel's upper floors: picking a shape and a style, riding up and down, a reload upstairs, the full tower (every project) |
 | `outside.spec.ts` | the hotel's garden, pool and front drive: planting, skimming, parking a car, and what a reload keeps (every project) |
