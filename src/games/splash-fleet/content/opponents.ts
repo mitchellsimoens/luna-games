@@ -1,3 +1,4 @@
+import { FRIENDS } from '../../../platform/play/friends'
 import type { LevelId } from '../engine/match'
 
 /** What just happened, from the opponent's side. `{name}` becomes the piece's name. */
@@ -16,9 +17,7 @@ export interface Opponent {
 export const OPPONENTS: Readonly<Record<LevelId, Opponent>> = {
   easy: {
     level: 'easy',
-    label: 'Easy',
-    name: 'Pip',
-    emoji: '🐸',
+    ...FRIENDS.easy,
     about: 'Hops all over the place',
     lines: {
       hello: ['Ribbit! Want to play?'],
@@ -34,9 +33,7 @@ export const OPPONENTS: Readonly<Record<LevelId, Opponent>> = {
   },
   medium: {
     level: 'medium',
-    label: 'Medium',
-    name: 'Waddles',
-    emoji: '🐧',
+    ...FRIENDS.medium,
     about: 'Never gives up on a clue',
     lines: {
       hello: ['Brr-illiant! Let’s go!'],
@@ -52,9 +49,7 @@ export const OPPONENTS: Readonly<Record<LevelId, Opponent>> = {
   },
   hard: {
     level: 'hard',
-    label: 'Hard',
-    name: 'Rusty',
-    emoji: '🦊',
+    ...FRIENDS.hard,
     about: 'Sniffs out good spots',
     lines: {
       hello: ['I can smell your hiding spots…'],
@@ -70,9 +65,7 @@ export const OPPONENTS: Readonly<Record<LevelId, Opponent>> = {
   },
   expert: {
     level: 'expert',
-    label: 'Expert',
-    name: 'Professor Hoot',
-    emoji: '🦉',
+    ...FRIENDS.expert,
     about: 'Thinks about every square',
     lines: {
       hello: ['Whooo is ready to think?'],
