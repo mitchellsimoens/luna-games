@@ -72,12 +72,13 @@ export const storeSave = (profileId: string, save: BlockSave): boolean => repo.s
 /** The save with a new round begun. */
 export const withNewGame = (save: BlockSave, game: Game): BlockSave => ({ ...save, game, record: save.stats[game.level].best })
 
-/** The save after a move. The best score counts at once, so leaving never loses it. */
+/** The save after a move. The level follows the round, so "Play again" stays there. The best score counts at once, so leaving never loses it. */
 export function withGame(save: BlockSave, game: Game): BlockSave {
   const old = save.stats[game.level]
   const over = game.status === 'over'
   return {
     ...save,
+    level: game.level,
     game: over ? null : game,
     stats: { ...save.stats, [game.level]: { played: old.played + (over ? 1 : 0), best: Math.max(old.best, game.score) } },
   }

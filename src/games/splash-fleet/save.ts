@@ -94,13 +94,14 @@ export const storeSave = (profileId: string, save: SplashSave): boolean => repo.
 
 export const totalWins = (save: SplashSave): number => LEVEL_IDS.reduce((sum, id) => sum + save.stats[id].won, 0)
 
-/** The save after a finished match: counted, and the match itself gone. */
+/** The save after a finished match: counted, and the match itself gone. "Play again" keeps the opponent. */
 export function withResult(save: SplashSave, match: Match): SplashSave {
   const old = save.stats[match.level]
   const won = match.status === 'won'
   const best = old.bestThrows === 0 ? match.throws.me : Math.min(old.bestThrows, match.throws.me)
   return {
     ...save,
+    level: match.level,
     match: null,
     stats: {
       ...save.stats,

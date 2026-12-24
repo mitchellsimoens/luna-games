@@ -55,3 +55,7 @@ describe('the save', () => {
     expect(starsFor(after(3))).toBe(55)
   })
 })
+
+it('stays with the opponent just played, also when another card was looked at', () => {
+  expect(withResult({ ...emptySave(), level: 'expert' }, { ...newMatch('easy', 1), status: 'won' }).level).toBe('easy')
+})

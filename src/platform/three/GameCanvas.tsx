@@ -28,6 +28,8 @@ export function CameraRig({ goal, opening, calm, tilt = TILT }: { goal: Camera; 
       distance: towards(at.distance, goal.distance, 4, dt, calm),
     }
     camera.position.set(...cameraPosition(now.current, tilt))
+    // Away from the player is up on screen, also for a camera straight above or a little past it.
+    camera.up.set(0, 0, -1)
     camera.lookAt(now.current.x, 0, now.current.z)
   })
   return null

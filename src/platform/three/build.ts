@@ -31,6 +31,8 @@ const star = () =>
 
 const BASIC = {
   ball: () => new SphereGeometry(0.5, 20, 14),
+  /** A ball for small things: a quarter of the triangles. */
+  bead: () => new SphereGeometry(0.5, 11, 7),
   box: () => new BoxGeometry(1, 1, 1),
   cone: () => new ConeGeometry(0.5, 1, 16),
   tube: () => new CylinderGeometry(0.5, 0.5, 1, 20),

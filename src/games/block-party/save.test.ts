@@ -56,3 +56,7 @@ describe('the save', () => {
     expect([0, 9, 10, 255, 99_999].map((score) => starsFor({ ...game, score }))).toEqual([0, 0, 1, 25, 150])
   })
 })
+
+it('stays at the level just played, also when another card was looked at', () => {
+  expect(withGame({ ...emptySave(), level: 'expert' }, { ...newGame('easy', 1), status: 'over' }).level).toBe('easy')
+})

@@ -62,7 +62,8 @@ export default function SplashFleetScreen({ profile, onExit, onScore }: GameScre
           key={playing.run}
           initial={playing.initial}
           worldId={save.world}
-          result={result}
+          // Not over the rules: the end waits until they are closed.
+          result={helpOpen ? null : result}
           onChange={(match) => update({ ...save, match })}
           onFinish={finish}
           onAgain={play}

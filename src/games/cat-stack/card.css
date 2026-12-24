@@ -1,0 +1,6 @@
+.cat-stack-card { display: grid; grid-template-columns: auto 1fr; gap: var(--space-2); align-items: center; padding: var(--space-3); }
+.cat-stack-text h2 { font-size: 1.6rem; }
+.cat-stack-text p { margin: 0.25rem 0 0; color: var(--ink-soft); }
+.cat-stack-card .btn { grid-column: 1 / -1; }
+.cat-stack-art { display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); gap: 3px; width: 4.5rem; height: 4.5rem; padding: 0.35rem; border-radius: 16px; background: var(--region-3); box-shadow: var(--chip-shadow); }
+.cat-stack-art i { display: grid; place-items: center; border-radius: 50%; background: rgba(0, 0, 0, 0.22); font: normal 0.95rem / 1 sans-serif; }
