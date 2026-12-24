@@ -21,7 +21,7 @@ const callQueue: PackInput['queues'][number] = {
 
 const callStages: PackInput['archetypes'][number]['stages'] = [
   { id: 'line', kind: 'queue', queue: 'callers', patient: true },
-  { id: 'book', kind: 'reserve', tag: 'room' },
+  { id: 'book', kind: 'reserve', tag: 'upstairs' },
   { id: 'toRoom', kind: 'walk' },
   { id: 'call', kind: 'task', task: 'roomCall', at: 'slot' },
   { id: 'sleep', kind: 'wait', ticks: 20 * SECOND },
@@ -47,12 +47,12 @@ export function withCalls(pack: PackInput): PackInput {
     ...pack,
     player: { ...pack.player, skills: [...pack.player.skills, 'attend'] },
     queues: [...pack.queues, callQueue],
-    tasks: [...pack.tasks, { id: 'roomCall', label: 'Answer the room bell', icon: '🔔', skill: 'attend', ticks: ANSWER, priority: 6 }],
+    tasks: [...pack.tasks, { id: 'roomCall', label: 'Answer the room bell', icon: '🔔', news: 'Ring ring! {place} needs you.', skill: 'attend', ticks: ANSWER, priority: 6 }],
     archetypes: [...pack.archetypes, ...callers],
     tips: [
       ...(pack.tips ?? []),
       // Waits for the first floor: a tip that points at something not bought yet stays quiet.
-      { id: 'roomCall', text: 'Ring ring! A guest upstairs needs you. Open Jobs and tap Go.', counter: 'task.roomCall', until: 1, facility: 'f2closet' },
+      { id: 'roomCall', text: 'When a guest upstairs rings, open Jobs and tap Go.', counter: 'task.roomCall', until: 1, facility: 'f2closet' },
     ],
   }
 }

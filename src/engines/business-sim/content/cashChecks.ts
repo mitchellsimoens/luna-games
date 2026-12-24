@@ -32,6 +32,8 @@ export function badCash(pack: Pack): string[] {
   const till = pack.facilities.find((f) => f.id === cash.till)
   if (!till) out.push(`"cash" uses unknown facility "${cash.till}"`)
   else if (!till.unlocked) out.push(`the till "${till.id}" must be open from the start`)
+  for (const f of pack.facilities)
+    if (f.payAt && !pack.facilities.some((x) => x.id === f.payAt)) out.push(`facility "${f.id}" pays at unknown facility "${f.payAt}"`)
   // Its pile's job would be mistaken for the one at the till.
   if (pack.facilities.some((f) => f.id === 'bank')) out.push('no facility may be called "bank" in a pack with "cash"')
   return out

@@ -93,6 +93,8 @@ const facilitySchema = z.strictObject({
   takesBack: z.array(id).default([]),
   /** Where money left here lies. Beside the `work` tile when missing. */
   pileAt: tile.optional(),
+  /** The facility where customers of this one leave their money, so that several share one pile. */
+  payAt: id.optional(),
   /** A facility beside this one, used along with it. It is offered again only when both are ready. */
   partner: id.optional(),
   /** On a partner: the job it needs after being used. */
@@ -110,6 +112,8 @@ const taskSchema = z.strictObject({
     .array(z.strictObject({ item: id, qty: positive.default(1), from: z.enum(['hands', 'facility']) }))
     .default([]),
   makes: z.strictObject({ item: id, qty: positive.default(1), into: id }).optional(),
+  /** Told to the player when a customer asks for this. `{place}` is where. */
+  news: z.string().min(1).max(60).optional(),
   /** Done by the player alone, in a close-up the game supplies. Finished by a command, not by time; `ticks` is how long a scripted player takes. */
   handsOn: z.boolean().default(false),
 })

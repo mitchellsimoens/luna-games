@@ -94,6 +94,7 @@ Harbor House, measured as in part 1. Medians, in minutes.
 | Decision | Why |
 |---|---|
 | Upstairs guests ring for her, about three times a minute, and only she can answer (`pack/floorCalls.ts`) | With helpers on every floor nothing she did mattered. More arrivals alone only filled the line, which turns nobody away |
+| Guests upstairs leave their money by the closet at the elevator (`payAt`), one stack per floor | At ten floors some 50 piles were waiting in rooms. She still carries it all to the one register |
 | Bells may take at most 45% of her time, pinned in `tests/packs/towerPace*.test.ts` | A first version made standing still cost more, but kept her answering bells 80% of the time |
 | At ten floors 60% of the rooms in use is enough, 70% below that | Guests walk up to the one desk one at a time, and 62 rooms are more than it can fill |
 | Two `workSpeed` steps (`bell1`, `bell2`) instead of a second desk | Nothing new stands in the hall, where old saves have people walking |

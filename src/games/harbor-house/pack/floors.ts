@@ -45,7 +45,9 @@ function facilitiesOf(floor: number): Facility[] {
     closet,
     ...ROOMS.flatMap((k): Facility[] => [
       {
-        id: `f${floor}r${k}`, label: `Room ${floor * 100 + k}`, icon: '🛏️', prop: 'bed', tags: ['room'],
+        id: `f${floor}r${k}`, label: `Room ${floor * 100 + k}`, icon: '🛏️', prop: 'bed', tags: ['room', 'upstairs'],
+        // One big stack by the elevator, not a walk to every room.
+        payAt: `f${floor}closet`,
         ...where[`f${floor}r${k}`], partner: `f${floor}b${k}`, pose: 'lie', unlocked: false,
       },
       {

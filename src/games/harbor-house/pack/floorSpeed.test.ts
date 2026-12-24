@@ -31,7 +31,7 @@ describe('all ten floors', () => {
     expect(Math.min(...times)).toBeLessThan(300)
   })
 
-  it('tick in under 4 ms on average, with a save under 200 KB', () => {
+  it('tick in under 2 ms on average, with a save under 200 KB', () => {
     const t = tower()
     expect(t.world().counters.bought).toBe(towerPlan.length)
     const from = performance.now()

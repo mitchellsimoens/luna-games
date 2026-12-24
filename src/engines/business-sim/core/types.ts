@@ -153,6 +153,8 @@ export type SimEvent =
   | { type: 'leftMoney'; facilityId: string; amount: number; at: Point }
   | { type: 'banked'; id: string; amount: number; at: Point }
   | { type: 'taskDone'; taskId: string; defId: string; facilityId: string }
+  /** A customer has just asked for a job. */
+  | { type: 'asked'; defId: string; facilityId: string }
   | { type: 'bought'; upgradeId: string; level: number }
   | { type: 'goalDone'; goalId: string }
   | { type: 'extraGoalDone'; label: string; reward: number }

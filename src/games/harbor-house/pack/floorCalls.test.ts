@@ -17,6 +17,23 @@ describe('a call from upstairs', () => {
     expect(pack.roles.filter((r) => r.skills.includes(task.skill))).toEqual([])
   })
 
+  it('is told to her with the room, and always comes from upstairs', () => {
+    expect(pack.tasks.find((t) => t.id === 'roomCall')!.news).toContain('{place}')
+    const places = new Set<string>()
+    run({
+      p: flush, ticks: 8 * MINUTE, buy: towerPlan.slice(0, towerPlan.indexOf('floor3')),
+      onTick: (_, __, events) => events.forEach((e) => e.type === 'asked' && places.add(e.facilityId)),
+    })
+    expect(places.size).toBeGreaterThan(1)
+    for (const id of places) expect(id).toMatch(/^f2r/)
+  }, 30_000)
+
+  it('leaves the money of a floor in one stack by its elevator', () => {
+    const rooms = pack.facilities.filter((f) => f.tags.includes('upstairs'))
+    expect(rooms).toHaveLength(54)
+    for (const f of rooms) expect(f.payAt).toBe(f.id.replace(/r\d$/, 'closet'))
+  })
+
   it('comes from nobody until Floor 2 is open', () => {
     expect(pack.archetypes.filter((a) => a.id === 'caller' || a.id === 'rushCaller').map((a) => a.section)).toEqual(['floor2', 'floor2'])
   })

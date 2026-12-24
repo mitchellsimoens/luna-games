@@ -24,7 +24,8 @@ export function payNow(ctx: Ctx, actorId: string, id: string, price: number, tip
   events.push({ type: 'paid', id, amount: price + tip, at: { ...actor(world, actorId).pos } })
 }
 
-export function leaveMoney(ctx: Ctx, facilityId: string, amount: number): void {
+export function leaveMoney(ctx: Ctx, usedId: string, amount: number): void {
+  const facilityId = facilityDef(ctx.pack, usedId).payAt ?? usedId
   count(ctx.world, PILE + facilityId, amount)
   openCollect(ctx, facilityId)
   const at = tileCentre(facilityDef(ctx.pack, facilityId).work)
