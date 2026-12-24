@@ -3,8 +3,10 @@ import { weightedIndex } from '../core/rng'
 import { isScored } from '../core/scored'
 import type { SlotRef, Task, Visit, World } from '../core/types'
 import { leaveMoney, moneyMoved, payNow } from './cash'
-import { actor, count, facility, facilityDef, findTask, findVisit, taskDef, type Ctx } from './context'
+import { actor, count, facility, facilityDef, findTask, findVisit, laneOf, taskDef, type Ctx } from './context'
 import { awaitsMove, decorBonus } from './decor'
+import { driveOff, getOut, parked } from './drivers'
+import { stepDone } from './growing'
 import { forgetRider } from './lifts'
 import { isAt, walk } from './movement'
 import { placeOrder, settleAmount } from './orders'
@@ -13,6 +15,7 @@ import { tipFor } from './rush'
 import { countDone, forget, score, wasHappy } from './scoring'
 import { available, discardUnowed, stockDef } from './stock'
 import { cancelTask, openTask } from './tasks'
+import { isShut } from './upkeep'
 
 const archetype = (pack: Pack, id: string): ArchetypeDef => pack.archetypes.find((a) => a.id === id)!
 export const currentStage = (pack: Pack, v: Visit): Stage | undefined => archetype(pack, v.archetype).stages[v.stage]
@@ -28,6 +31,7 @@ function freePlace({ world, pack }: Ctx, tag: string): SlotRef | null {
   for (const f of pack.facilities) {
     if (!f.tags.includes(tag) || awaitsMove(world, pack, f.id)) continue
     const state = facility(world, f.id)
+    if (isShut(world, pack, f.id)) continue
     const index = state.unlocked ? state.slots.indexOf('free') : -1
     if (index >= 0 && partnerReady(world, pack, f.id)) return { facilityId: f.id, index }
   }
@@ -51,6 +55,7 @@ function vacate(ctx: Ctx, v: Visit, task: string | undefined): void {
   if (task) openTask(ctx, { key: `slot:${facilityId}:${index}`, defId: task, facilityId, slotIndex: index })
   if (task && partner) dirtyPartner(ctx, partner)
   forgetEarly(ctx.world, facilityId)
+  if (!task) driveOff(ctx.world, facilityId, index)
   v.slot = null
 }
 
@@ -106,6 +111,9 @@ export function enterStage(ctx: Ctx, v: Visit): void {
       if (taskDef(pack, stage.task).news) ctx.events.push({ type: 'asked', defId: stage.task, facilityId })
       return
     }
+    case 'getOut':
+      getOut(ctx, v, stage.to)
+      return advance(ctx, v)
     case 'wait':
       v.timer = 0
       return
@@ -138,6 +146,8 @@ export function enterStage(ctx: Ctx, v: Visit): void {
 /** Called when a task belonging to a visit has been completed. */
 export function taskFinished(ctx: Ctx, task: Task): void {
   moneyMoved(ctx, task)
+  stepDone(ctx, task)
+  parked(ctx.world, task)
   const visit = findVisit(ctx.world, task.visitId)
   if (!visit || visit.taskId !== task.id) return
   visit.taskId = null
@@ -220,7 +230,7 @@ export function updateVisits(ctx: Ctx): void {
       continue
     }
     const a = actor(world, v.actorId)
-    const wayOut = archetype(pack, v.archetype).lane?.end ?? pack.map.exit
+    const wayOut = laneOf(world, pack, a)?.end ?? pack.map.exit
     if (isAt(a, wayOut)) {
       forget(world, v)
       forgetRider(world, a.id)

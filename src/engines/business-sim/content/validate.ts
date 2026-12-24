@@ -3,10 +3,12 @@ import { REACH } from '../core/types'
 import { badCash } from './cashChecks'
 import { badDecor, badLayouts } from './decorChecks'
 import { badEndless } from './endlessChecks'
+import { badGetOut } from './getOutChecks'
 import { badJourneys } from './journeyChecks'
 import { badDrives, badLaneUse } from './laneChecks'
 import { badLevels } from './liftChecks'
 import { badOrders, madeCounters } from './orderChecks'
+import { badOutdoors } from './outdoorChecks'
 import { badPartners } from './partnerChecks'
 import { badPlanShapes } from './planChecks'
 import { badPlanReach } from './planReach'
@@ -23,7 +25,7 @@ export class PackError extends Error {
   }
 }
 
-const COUNTERS = ['visits.done', 'visits.happy', 'visits.lost', 'visits.leftEarly', 'earned', 'hired', 'bought', 'moved', 'putBack', 'rushes', 'rushes.clean', 'tips', 'decorated']
+const COUNTERS = ['visits.done', 'visits.happy', 'visits.lost', 'visits.leftEarly', 'earned', 'hired', 'bought', 'moved', 'putBack', 'rushes', 'rushes.clean', 'tips', 'decorated', 'bloomed']
 
 /** Parses and checks a pack. Throws PackError listing every problem found. */
 export function loadPack(raw: unknown): Pack {
@@ -37,6 +39,8 @@ export function loadPack(raw: unknown): Pack {
     ...pack.archetypes.flatMap((a) => badJourneys(pack, a)),
     ...badLaneUse(pack),
     ...badOrders(pack),
+    ...badOutdoors(pack),
+    ...badGetOut(pack),
     ...badCash(pack),
     ...badPartners(pack),
     ...badUnlocks(pack),

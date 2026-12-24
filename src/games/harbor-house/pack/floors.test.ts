@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { beforeAll, describe, expect, it } from 'vitest'
-import { loadPack, soak, TICKS_PER_SECOND, type World } from '../../../engines/business-sim/headless'
+import { createSim, loadPack, soak, TICKS_PER_SECOND, type World } from '../../../engines/business-sim/headless'
 import { run, wealthy } from '../../../../tests/packs/run'
 import { FLOORS } from './floorShapes'
 import { groundInput, harborHouseInput, loadHarborHouse, samplePlan, towerPlan } from './pack'
@@ -143,6 +143,12 @@ describe('a day upstairs', () => {
     expect(riders.filter((id, i) => riders.indexOf(id) !== i).length).toBeGreaterThan(5)
     expect(end.counters['task.cleanRoom']).toBeGreaterThan(20)
     expect(end.counters['visits.done']).toBeGreaterThan(20)
-    expect(end.counters['task.bankMoney']).toBeGreaterThan(0)
+    // With nothing left to buy, the scripted player only goes to the register when sent there.
+    const sim = createSim(flush, 1, end)
+    sim.enqueue({ type: 'goToTask', taskId: end.tasks.find((t) => t.defId === 'bankMoney')!.id })
+    const banked = () => sim.snapshot().counters['task.bankMoney'] ?? 0
+    const before = banked()
+    for (let i = 0; i < MINUTE && banked() === before; i++) sim.step()
+    expect(banked()).toBe(before + 1)
   })
 })

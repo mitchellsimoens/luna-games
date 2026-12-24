@@ -61,5 +61,5 @@ test('a hotel of ten floors opens, and the elevator goes to the top', async ({ p
   await openSaved(page, hotel, storageFor(hotel, hotelWith(10, 6000)))
   await ride(page, 'Floor 10')
   await page.screenshot({ path: info.outputPath('top.png') })
-  expect((await look(page, hotel)).zones).toHaveLength(12)
+  expect((await look(page, hotel)).zones.filter((z) => z.startsWith('floor'))).toHaveLength(9)
 })

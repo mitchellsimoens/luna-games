@@ -178,7 +178,8 @@ describe('buying the restaurant', () => {
   })
 
   it('costs at most one in ten happy guests until somebody is hired for it', () => {
-    const list = samplePlan.filter((id) => !['restaurant', 'cook', 'waiter'].includes(id))
+    // The pool and its helper are only sold once the restaurant is open.
+    const list = samplePlan.filter((id) => !['restaurant', 'cook', 'waiter', 'pool', 'poolHelper'].includes(id))
     const p = hotel()
     const happy = { without: 0, with: 0 }
     for (const seed of [1, 2, 3, 4, 5, 6]) {

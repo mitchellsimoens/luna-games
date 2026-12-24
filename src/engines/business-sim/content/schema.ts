@@ -71,6 +71,24 @@ const stockSchema = z.strictObject({
   restock: z.strictObject({ from: id, task: id, lowAt: whole }).optional(),
 })
 
+/** Some time after it was last tidied, a place needs its job again. */
+const upkeepSchema = z.strictObject({
+  task: id,
+  everyTicks: positive,
+  /** Its places are not offered while the job waits. */
+  closes: z.boolean().default(false),
+})
+
+/** Job, wait, job, wait, and then in bloom for a while. */
+const growsSchema = z.strictObject({
+  steps: z.array(z.strictObject({ task: id, ticks: positive })).min(1),
+  /** Percent more on every payment while in bloom. */
+  bonus: positive,
+  lasts: positive,
+  /** The job of the step to start over at; the last one when missing. */
+  again: id.optional(),
+})
+
 const facilitySchema = z.strictObject({
   id,
   label,
@@ -99,6 +117,8 @@ const facilitySchema = z.strictObject({
   partner: id.optional(),
   /** On a partner: the job it needs after being used. */
   partnerTask: id.optional(),
+  upkeep: upkeepSchema.optional(),
+  grows: growsSchema.optional(),
 })
 
 const taskSchema = z.strictObject({
@@ -124,6 +144,8 @@ const stageSchema = z.discriminatedUnion('kind', [
   z.strictObject({ ...next, kind: z.literal('queue'), queue: id, patient: z.boolean().default(false) }),
   z.strictObject({ ...next, kind: z.literal('reserve'), tag: id }),
   z.strictObject({ ...next, kind: z.literal('walk') }),
+  /** A driver leaves the car at the place held and goes on by foot from `to`, a floor tile beside it. */
+  z.strictObject({ ...next, kind: z.literal('getOut'), to: tile }),
   /** `at` is a facility tag, or 'slot' for the place this customer has reserved. */
   z.strictObject({ ...next, kind: z.literal('task'), task: id, at: id, /** Never costs patience. */ patient: z.boolean().default(false) }),
   /** Decides what this customer wants: between `min` and `max` things, remembered until they leave. */

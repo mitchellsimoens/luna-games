@@ -68,6 +68,8 @@ export function lockedText(q: Quote, pack: Pack): string {
   const people = left === 1 ? pack.words.customer : pack.words.customers
   if (c.counter === 'visits.done') return `Serve ${left} more ${people}`
   if (c.counter === 'visits.happy') return `Make ${left} more ${people} happy`
+  const task = byId(pack.tasks, c.counter.replace(/^task\./, ''))
+  if (task) return `${task.label}: ${left} more ${left === 1 ? 'time' : 'times'}`
   return 'Keep playing to unlock this'
 }
 

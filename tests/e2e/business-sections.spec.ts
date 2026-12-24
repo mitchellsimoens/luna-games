@@ -188,3 +188,20 @@ test('the full hotel with every bathroom and money everywhere draws in under 200
   expect(most, 'the counting works').toBeGreaterThan(30)
   expect(most).toBeLessThan(200)
 })
+
+const OUTSIDE = [['the front garden and drive', { x: 4, y: 16 }], ['the pool', { x: 20, y: 17 }]] as const
+
+for (const [where, tile] of OUTSIDE)
+  test(`the full hotel with everything outside, seen from ${where}, draws in under 200 calls`, async ({ page }, testInfo) => {
+    test.skip(!onlyChromium(testInfo), 'The number of draw calls does not depend on the browser; the widest view has the most.')
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await countDrawCalls(page)
+    const world = busyHotel()
+    expect(world.zones, 'everything outside in the prepared save').toEqual(expect.arrayContaining(['garden', 'pool', 'entrance']))
+    await open(page, hotel, placePlayer(world, tile))
+    const most = await mostDrawCalls(page, 150)
+    testInfo.annotations.push({ type: 'draw calls', description: String(most) })
+    await page.screenshot({ path: testInfo.outputPath('outside.png') })
+    expect(most, 'the counting works').toBeGreaterThan(30)
+    expect(most).toBeLessThan(200)
+  })

@@ -23,6 +23,7 @@ import { IconSet } from './icons'
 import type { SceneKit } from './kit'
 import { LiftLayer } from './lifts'
 import { MoneyLayer } from './money'
+import { ParkedLayer } from './parked'
 import { surfaceCache } from './restyle'
 import { disposeShapes } from './shapes'
 import { SignLayer } from './signs'
@@ -100,6 +101,7 @@ export function createSceneView(canvas: HTMLCanvasElement, pack: Pack, kit: Scen
   const facilities = new FacilityLayer(scene, pack, kit, icons, !reducedMotion)
   const surfaces = surfaceCache(pack)
   const money = new MoneyLayer(scene, pack, kit, !reducedMotion)
+  const parked = new ParkedLayer(scene, pack, kit, !reducedMotion)
   const signs = new SignLayer(scene, pack, icons)
   const growth = new Growth(pack, !reducedMotion)
   const eye = new FollowCamera(!reducedMotion)
@@ -190,7 +192,10 @@ export function createSceneView(canvas: HTMLCanvasElement, pack: Pack, kit: Scen
       facilities.draw(now, seconds, growth, level).forEach(sparkle)
       actors.draw(before, now, alpha, seconds, level)
       money.draw(now, seconds, actors.bodyOf, level)
-      const tip = now.tipsHidden ? undefined : pack.tips.find((t) => (now.counters[t.counter] ?? 0) < t.until)
+      parked.draw(now, seconds, level)
+      // A tip about something not bought yet waits, so the pointer never shows a place that is not there.
+      const shut = (id: string | undefined) => now.facilities.some((f) => f.id === id && !f.unlocked)
+      const tip = now.tipsHidden ? undefined : pack.tips.find((t) => (now.counters[t.counter] ?? 0) < t.until && !shut(t.facility))
       facilities.point(tip?.facility ?? tillOverdue(now), level)
       look(before, now, alpha, seconds)
       moveFloats(seconds)
@@ -212,6 +217,7 @@ export function createSceneView(canvas: HTMLCanvasElement, pack: Pack, kit: Scen
     },
     reset() {
       actors.clear()
+      parked.clear()
       facilities.reset()
       clearFloats()
       seen = false
@@ -221,6 +227,7 @@ export function createSceneView(canvas: HTMLCanvasElement, pack: Pack, kit: Scen
     stats: () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles }),
     dispose() {
       actors.dispose()
+      parked.clear()
       facilities.dispose()
       money.dispose()
       signs.dispose()

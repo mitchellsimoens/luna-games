@@ -4,6 +4,7 @@ import type { PropBuilder, PropModel } from '../../../engines/business-sim'
 import { trianglesOf } from '../../../../tests/packs/describeKit'
 
 type Slot = 'free' | 'reserved' | 'inUse' | 'blocked'
+type Signs = Parameters<NonNullable<PropModel['update']>>[2]
 
 export const meshesIn = ({ object }: PropModel): number => {
   let n = 0
@@ -13,8 +14,8 @@ export const meshesIn = ({ object }: PropModel): number => {
 
 export const drawnBy = (model: PropModel): number => trianglesOf(model.object as Mesh)
 
-export function show(model: PropModel, slots: Slot[] = []): number {
-  model.update!({ id: 'prop', unlocked: true, slots, stock: {} }, [])
+export function show(model: PropModel, slots: Slot[] = [], signs?: Signs): number {
+  model.update!({ id: 'prop', unlocked: true, slots, stock: {} }, [], signs)
   return drawnBy(model)
 }
 

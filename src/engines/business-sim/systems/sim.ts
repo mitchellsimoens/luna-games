@@ -8,12 +8,14 @@ import { createNav, findTask, player, type Ctx, type Nav } from './context'
 import { arrange, decorate, grantWishes } from './decor'
 import { buy, updateGoals } from './economy'
 import { updateEndless } from './endless'
+import { updateGrowing } from './growing'
 import { finishTask, putDown } from './handsOn'
 import { checkInvariants } from './invariants'
 import { repairLifts, ride, updateRides } from './lifts'
 import { addMissingContent, createWorld, dropLostMarks, moveOutOfWalls } from './setup'
 import { updateRush } from './rush'
 import { updatePlayer, updateWorkers } from './staff'
+import { updateUpkeep } from './upkeep'
 import { blockedFor, claim, openRestocks } from './tasks'
 import { updateVisits } from './visits'
 import { worldSchema } from './worldSchema'
@@ -44,7 +46,7 @@ export function parseWorld(raw: unknown, pack: Pack): World {
   if (!parsed.success) throw new SaveError(parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`))
   // Where things stand depends on the layouts the save has chosen.
   const laidOut = effectivePack(pack, parsed.data.counters)
-  const placed = moveOutOfWalls(addMissingContent(dropLostMarks(parsed.data), laidOut), laidOut)
+  const placed = moveOutOfWalls(addMissingContent(dropLostMarks(parsed.data, laidOut), laidOut), laidOut)
   const world = restoreMoney(repairLifts(placed, laidOut), laidOut)
   const problems = checkInvariants(world, pack)
   if (problems.length > 0) throw new SaveError(problems)
@@ -113,6 +115,8 @@ function tick(ctx: Ctx, commands: readonly Command[], look: Looks): void {
   spawnCustomers(ctx)
   updateVisits(ctx)
   openRestocks(ctx)
+  updateUpkeep(ctx)
+  updateGrowing(ctx)
   updatePlayer(ctx)
   updateWorkers(ctx)
   updateGoals(ctx)

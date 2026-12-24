@@ -89,6 +89,17 @@ Harbor House, measured as in part 1. Medians, in minutes.
 | Sections first, last one first | 3.9 | 12.2 | 11.5 | 8.3 | 22.7 | 1.7% |
 | Sections last | 14.4 | 7.2 | 15.7 | 17.3 | 24.6 | 0.7% |
 
+## Livelier businesses, part 5: outside
+
+| Decision | Why |
+|---|---|
+| She plants, skims and parks a few times before the helper for it is sold, and each hire is a goal | She asked to do the jobs first. A helper means more once she knows the job |
+| A swim is offered only while the pool is clean, and nobody waits for one | A dirty pool costs a little money, never a guest |
+| Crowds come only once there is a room helper, not after just any hire | A gardener alone would have brought crowds with nobody to clean |
+| Cars come every 105 seconds, whatever else is bought | They bring guests on top of a hotel that is often full. At 75 seconds too many gave up |
+| Goals outside are shown once their place is bought | Goals for a pool nobody owns say nothing |
+| The sets of sections a player can own are remembered while a pack loads | They were worked out again for every room layout, half of the loading time |
+
 ## Livelier businesses, part 4: floors
 
 | Decision | Why |

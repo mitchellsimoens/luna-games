@@ -1,5 +1,6 @@
 import { ball, box, cylinder, type PropBuilder, type SceneKit } from '../../../engines/business-sim'
-import { BRASS, CHERRY, IRON, LINEN, NAVY, PANCAKE, PASTA, TEAL, TIMBER, TIMBER_DARK, WICKER, WICKER_DARK, solid } from './palette'
+import { BRASS, CHERRY, IRON, LINEN, NAVY, PANCAKE, PASTA, TEAL, TIMBER, TIMBER_DARK, WICKER, WICKER_DARK, WHITE, solid } from './palette'
+import { outdoorProps } from './outdoors'
 import { floorProps } from './floorProps'
 import { liftProps } from './lift'
 import { restaurantProps } from './restaurant'
@@ -105,13 +106,27 @@ export const sceneKit: SceneKit = {
   wallTop: '#fbf4e6',
   ground: '#a5cd94',
   door: TIMBER,
-  props: { desk, register, closet, hamper, plant, bench, rug, ...restaurantProps, ...liftProps, ...floorProps, ...styleProps },
+  props: {
+    desk, register, closet, hamper, plant, bench, rug,
+    ...restaurantProps, ...outdoorProps, ...liftProps, ...floorProps, ...styleProps,
+  },
   player: look('#e8b48c', '#5a3422', '#e2725b', NAVY, 'bun', LINEN),
   staff: [
     look('#8d5a3b', '#2b1c16', TEAL, '#33475f', 'short', LINEN),
     look('#f2c9a5', '#b5532f', NAVY, '#33475f', 'long', BRASS),
     look('#d79a6c', '#ffffff', '#ffffff', IRON, 'cap', CHERRY),
     look('#5f3b28', '#17110f', '#2b2f3a', '#2b2f3a', 'bun', LINEN),
+    // The gardener, the pool helper and the valet.
+    look('#c98a5e', '#e9c46a', '#5c9e4f', '#6b4f3a', 'cap', TIMBER),
+    look('#f2c9a5', '#3a2418', '#2fa8d8', '#1f5f7a', 'short', WHITE),
+    look('#8d5a3b', '#b3262e', '#c0262f', '#1f1f2b', 'cap', BRASS),
+  ],
+  lane: '#aaa5b4',
+  vehicles: [
+    { body: '#e2574c', trim: '#fff1d6' },
+    { body: '#3f9fd8', trim: '#ffffff' },
+    { body: '#ffc93c', trim: '#5a3422' },
+    { body: '#6fb98f', trim: '#fff1d6' },
   ],
   customers: [
     look('#f2c9a5', '#d8a04a', '#7a9ed6', '#5d4a3e', 'short'),
