@@ -10,9 +10,9 @@ const SECOND = 20
 /** How long a guest waits in their room for an answer. */
 const PATIENCE = 45 * SECOND
 /** One rings about this often, however big the hotel is. */
-const CALL_EVERY = 165
+const CALL_EVERY = 30 * SECOND
 /** How long answering takes her. */
-const ANSWER = 135
+const ANSWER = 2 * SECOND
 
 /** They wait by the closet, where nobody minds, until a room is free. */
 const callQueue: PackInput['queues'][number] = {
@@ -37,9 +37,9 @@ const caller = {
 
 const callers: PackInput['archetypes'] = [
   // A clock of their own, which the arrival bonuses do not speed up.
-  { ...caller, id: 'caller', weight: 1, arrivals: { everyTicks: CALL_EVERY, max: 12, share: 0 } },
+  { ...caller, id: 'caller', weight: 1, arrivals: { everyTicks: CALL_EVERY, max: 3, share: 0 } },
   // More of them ring in a full house.
-  { ...caller, id: 'rushCaller', weight: 5, rushOnly: true },
+  { ...caller, id: 'rushCaller', weight: 2, rushOnly: true },
 ]
 
 export function withCalls(pack: PackInput): PackInput {

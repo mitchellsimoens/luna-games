@@ -76,10 +76,10 @@ export const towerUpgrades: Upgrade[] = [...FLOORS.flatMap(floorUpgrades), ...de
 
 export const towerGoals: NonNullable<PackInput['goals']> = [
   { id: 'floor2', label: 'Open Floor 2', counter: 'buy.floor2', target: 1, reward: 150 },
-  { id: 'clean250', label: 'Clean 250 rooms', counter: 'task.cleanRoom', target: 250, reward: 200 },
-  { id: 'floor5', label: 'Open Floor 5', counter: 'buy.floor5', target: 1, reward: 400 },
-  { id: 'clean1000', label: 'Clean 1000 rooms', counter: 'task.cleanRoom', target: 1000, reward: 600 },
-  { id: 'floor10', label: 'Open all ten floors', counter: 'buy.floor10', target: 1, reward: 1000 },
+  { id: 'clean250', label: 'Clean 250 rooms', counter: 'task.cleanRoom', target: 250, reward: 200, needs: ['floor2'] },
+  { id: 'floor5', label: 'Open Floor 5', counter: 'buy.floor5', target: 1, reward: 400, needs: ['floor3'] },
+  { id: 'clean1000', label: 'Clean 1000 rooms', counter: 'task.cleanRoom', target: 1000, reward: 600, needs: ['floor5'] },
+  { id: 'floor10', label: 'Open all ten floors', counter: 'buy.floor10', target: 1, reward: 1000, needs: ['floor8'] },
 ]
 
 /** After the ground floor: each floor, then its helper, then its other rooms. */

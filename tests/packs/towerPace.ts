@@ -14,14 +14,18 @@ function planFor(floors: number): string[] {
   return last < 0 ? towerPlan : towerPlan.slice(0, last)
 }
 
-/** Shares of guests lost, in percent, and of open rooms in use or being cleaned while she works. */
+/** Shares of guests lost, in percent, of open rooms in use or being cleaned, and of her time spent on bells. */
 export function towerPace(floors: number, seeds = 4, minutes = 16) {
   const rich = wealthy(harborHouseInput)
   const pack = { ...rich, currency: { ...rich.currency, initial: 900_000 } }
   let [open, used] = [0, 0]
+  let [ticks, answering] = [0, 0]
   const { full } = playAtPace(pack, planFor(floors), {
     seeds, minutes,
     watch(w) {
+      const mine = w.actors.find((a) => a.kind === 'player')!.taskId
+      ticks++
+      if (mine && w.tasks.find((t) => t.id === mine)?.defId === 'roomCall') answering++
       if (w.tick % 100 !== 0 || w.tick < FILLED) return
       for (const f of w.facilities) {
         if (!f.unlocked || !/^(room\d|f\d+r\d)$/.test(f.id)) continue
@@ -30,5 +34,5 @@ export function towerPace(floors: number, seeds = 4, minutes = 16) {
       }
     },
   })
-  return { calm: 100 * share(full.calm), rush: 100 * share(full.working), idle: 100 * share(full.idle), rooms: (100 * used) / open }
+  return { calm: 100 * share(full.calm), rush: 100 * share(full.working), idle: 100 * share(full.idle), rooms: (100 * used) / open, bells: (100 * answering) / ticks }
 }

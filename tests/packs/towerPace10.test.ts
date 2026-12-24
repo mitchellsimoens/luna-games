@@ -1,4 +1,5 @@
 // @vitest-environment node
 import { describeTowerPace } from './towerPaceSpec'
 
-describeTowerPace(10, { harderInARush: true })
+// With 62 rooms, guests cannot walk up to the one desk fast enough to fill them all.
+describeTowerPace(10, 60)

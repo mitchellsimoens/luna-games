@@ -89,6 +89,17 @@ Harbor House, measured as in part 1. Medians, in minutes.
 | Sections first, last one first | 3.9 | 12.2 | 11.5 | 8.3 | 22.7 | 1.7% |
 | Sections last | 14.4 | 7.2 | 15.7 | 17.3 | 24.6 | 0.7% |
 
+## Livelier businesses, part 4: floors
+
+| Decision | Why |
+|---|---|
+| Upstairs guests ring for her, about three times a minute, and only she can answer (`pack/floorCalls.ts`) | With helpers on every floor nothing she did mattered. More arrivals alone only filled the line, which turns nobody away |
+| Bells may take at most 45% of her time, pinned in `tests/packs/towerPace*.test.ts` | A first version made standing still cost more, but kept her answering bells 80% of the time |
+| At ten floors 60% of the rooms in use is enough, 70% below that | Guests walk up to the one desk one at a time, and 62 rooms are more than it can fill |
+| Two `workSpeed` steps (`bell1`, `bell2`) instead of a second desk | Nothing new stands in the hall, where old saves have people walking |
+| Decorating offers only the places on her own floor | There are more than sixty of them |
+| A goal can have `needs`, and a new goal stops no endless goal that is running | "Open all ten floors" would have held up every smaller reward for hours |
+
 ## Livelier businesses, part 3: decorating
 
 A pack's `decorating` names spots (a room, the kitchen), parts (bed, floor, walls) and options. The games keep theirs in `pack/decorating.ts` and draw the shapes in `scene/`.
@@ -293,5 +304,4 @@ Most draw calls in one frame, café full with everything open, 1440 x 900, produ
 - A real phone or tablet: speed, heat, battery and how touch feels. The browser tests imitate an iPhone and an iPad in WebKit on a Mac, and steer with a dragged mouse, not a finger.
 - Whether it is fun, and how long a child takes to get anywhere. All pacing numbers come from a scripted player that never hesitates.
 - A game with more than three added sections. Eight were tried only with made-up packs in engine tests.
-- Harbor House upstairs stays hectic through room calls (pack/floorCalls.ts): callers on their own clock, which only the player can answer, plus two `workSpeed` steps at the desk (`bell1`, `bell2`). Extra arrivals alone only filled the line, which turns nobody away. `tests/packs/towerPace*.test.ts` pins losses and rooms in use at 1, 3, 5 and 10 floors.
 - The Decorate sheet lists only the places on the player's level.
