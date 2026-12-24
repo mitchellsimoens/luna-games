@@ -1,7 +1,7 @@
 import { chooseThrow } from './ai'
 import { cellsOf } from './shapes'
 import { begin, LEVEL_IDS, LEVELS, newMatch, opponentThrow, takeThrow, withFleet, type LevelId, type Match } from './match'
-import { createRng } from './rng'
+import { createRng } from '../../../platform/play/rng'
 import { viewOf } from './board'
 
 const cellsFor = (m: Match, side: 'me' | 'them') => m.boards[side].pieces.map((p) => cellsOf(p, m.boards[side].size)!)

@@ -3,7 +3,8 @@ import { join } from 'node:path'
 import { expect, test, type Page, type TestInfo } from '@playwright/test'
 import { newMatch, type LevelId, type Match } from '../../src/games/splash-fleet/engine/match'
 import { cellsOf } from '../../src/games/splash-fleet/engine/shapes'
-import { arrange, cellCentre, corners, frame, project } from '../../src/games/splash-fleet/scene/layout'
+import { arrange, corners } from '../../src/games/splash-fleet/scene/layout'
+import { cellCentre, frame, project } from '../../src/platform/three/camera'
 import { squareName } from '../../src/games/splash-fleet/ui/squares'
 import { CHROMIUM_ONLY_REASON, createProfile, onlyChromium, pickProfile } from './helpers'
 
@@ -44,7 +45,7 @@ async function begin(page: Page, opponent = 'Pip'): Promise<void> {
 /** Where a square of a board is on the screen, by the same sums the camera uses. */
 async function pixel(page: Page, level: LevelId, side: 'mine' | 'theirs', cell: number): Promise<{ x: number; y: number }> {
   const size = newMatch(level, SEED).boards.me.size
-  const box = (await page.locator('.sf-opening').boundingBox())!
+  const box = (await page.locator('.game-opening').boundingBox())!
   const aspect = box.width / box.height
   const places = arrange(size, aspect, side === 'mine')
   const camera = frame(corners(places, size, side === 'mine'), aspect)
@@ -126,6 +127,24 @@ test.describe('with a finger on the 3D board', () => {
     })
   }
 
+  test('never gets stuck when the system takes a finger away', async ({ page }) => {
+    await open(page)
+    await begin(page)
+    await page.waitForTimeout(2000)
+    const three = (await savedMatch(page))!.boards.me.pieces.find((p) => p.id === 'three')!
+    const at = await pixel(page, 'easy', 'mine', cellsOf(three, 6)![0])
+    const cdp = await page.context().newCDPSession(page)
+    const touch = (type: 'touchStart' | 'touchEnd' | 'touchCancel', ...touchPoints: { x: number; y: number }[]) =>
+      cdp.send('Input.dispatchTouchEvent', { type, touchPoints })
+    await touch('touchStart', at)
+    await touch('touchCancel')
+    await page.waitForTimeout(200)
+    expect((await savedMatch(page))!.boards.me.pieces.find((p) => p.id === 'three')!.turn).toBe(three.turn)
+    await touch('touchStart', at)
+    await touch('touchEnd')
+    await expect.poll(async () => (await savedMatch(page))!.boards.me.pieces.find((p) => p.id === 'three')!.turn).not.toBe(three.turn)
+  })
+
   test('drags a friend somewhere else, and turns it with a tap', async ({ page }, info) => {
     await open(page)
     await begin(page)
@@ -185,7 +204,7 @@ test('stays still for players who ask for less motion', async ({ page }, info) =
   await page.getByRole('button', { name: 'Ready!' }).click()
   await throwWithKeys(page, theirCells('easy')[0][0])
   await shot(page, info, 'calm')
-  const canvas = page.locator('.sf-canvas canvas')
+  const canvas = page.locator('.game-canvas canvas')
   if ((await canvas.count()) === 0) return // No WebGL in this browser: the flat board never moves.
   await page.waitForTimeout(400)
   const first = await canvas.screenshot()

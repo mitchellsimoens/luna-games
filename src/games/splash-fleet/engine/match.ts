@@ -1,6 +1,6 @@
 import { chooseThrow, type Throw } from './ai'
 import { allFound, bigSplashCells, canPlace, emptyBoard, randomFleet, shoot, viewOf, type Board, type Hit } from './board'
-import { createRng } from './rng'
+import { createRng } from '../../../platform/play/rng'
 import type { PieceId, Placement } from './shapes'
 
 export const LEVEL_IDS = ['easy', 'medium', 'hard', 'expert'] as const

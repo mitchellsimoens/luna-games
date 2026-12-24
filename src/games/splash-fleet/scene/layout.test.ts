@@ -1,4 +1,5 @@
-import { arrange, cellAt, cellCentre, corners, frame, project } from './layout'
+import { cellAt, cellCentre, frame, project } from '../../../platform/three/camera'
+import { arrange, corners } from './layout'
 
 describe('where the boards stand', () => {
   const screens = { phone: 0.55, square: 1, desktop: 2.2 }

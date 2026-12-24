@@ -1,12 +1,13 @@
 import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useMemo, useRef } from 'react'
 import {
-  BoxGeometry, CapsuleGeometry, Color, MeshBasicMaterial, MeshStandardMaterial, Object3D, OctahedronGeometry, SphereGeometry,
+  BoxGeometry, CapsuleGeometry, Color, MeshBasicMaterial, Object3D, OctahedronGeometry, SphereGeometry,
   type BufferGeometry, type InstancedMesh,
 } from 'three'
+import { Drift } from '../../../platform/three/Drift'
+import { clamp01, noise } from '../../../platform/three/motion'
 import { PARTY, type World } from '../content/worlds'
 import type { Hit } from '../engine/board'
-import { clamp01, noise } from './motion'
 
 type Point = readonly [x: number, y: number, z: number]
 
@@ -157,7 +158,6 @@ export function Bits({ boom, party, reach, world }: BitsProps) {
   )
 }
 
-const DRIFTERS = 44
 const DRIFT: Readonly<Record<World['id'], { geometry: BufferGeometry; opacity: number; speed: number }>> = {
   lagoon: { geometry: new SphereGeometry(0.3, 14, 10), opacity: 0.4, speed: 0.5 },
   candy: { geometry: new CapsuleGeometry(0.11, 0.34, 4, 10), opacity: 0.9, speed: 0.35 },
@@ -165,29 +165,6 @@ const DRIFT: Readonly<Record<World['id'], { geometry: BufferGeometry; opacity: n
 }
 
 /** Bubbles, sprinkles or stars floating by underneath the boards. */
-export function Drift({ world, reach, calm }: { world: World; reach: number; calm: boolean }) {
-  const mesh = useRef<InstancedMesh>(null)
-  const { geometry, opacity, speed } = DRIFT[world.id]
-  const dummy = useMemo(() => new Object3D(), [])
-  const material = useMemo(() => new MeshStandardMaterial({ transparent: true, opacity, roughness: 0.2 }), [opacity])
-  useEffect(() => () => material.dispose(), [material])
-  useEffect(() => {
-    for (let i = 0; i < DRIFTERS; i++) mesh.current?.setColorAt(i, new Color(world.colors.drift[i % world.colors.drift.length]))
-    if (mesh.current?.instanceColor) mesh.current.instanceColor.needsUpdate = true
-  }, [world])
-  useFrame(({ clock }) => {
-    if (!mesh.current) return
-    const now = calm ? 0 : clock.elapsedTime
-    const span = reach * 3
-    for (let i = 0; i < DRIFTERS; i++) {
-      const along = (noise(i, 1) * span + now * speed * (0.5 + noise(i, 2))) % span
-      dummy.position.set((noise(i, 3) - 0.5) * 3.4 * reach + Math.sin(now * 0.6 + i) * 0.3, -2.6 - noise(i, 4) * 2, span / 2 - along)
-      dummy.rotation.set(now * 0.3 + i, now * 0.2 + i * 2, i)
-      dummy.scale.setScalar((0.5 + noise(i, 5) * 1.1) * (1 + Math.sin(now * 2 + i * 3) * 0.12))
-      dummy.updateMatrix()
-      mesh.current.setMatrixAt(i, dummy.matrix)
-    }
-    mesh.current.instanceMatrix.needsUpdate = true
-  })
-  return <instancedMesh key={world.id} ref={mesh} args={[geometry, material, DRIFTERS]} frustumCulled={false} />
+export function WorldDrift({ world, reach, calm }: { world: World; reach: number; calm: boolean }) {
+  return <Drift {...DRIFT[world.id]} colors={world.colors.drift} reach={reach} calm={calm} />
 }

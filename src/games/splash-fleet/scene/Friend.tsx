@@ -4,7 +4,7 @@ import { MeshStandardMaterial, type Group } from 'three'
 import type { WorldId } from '../content/worlds'
 import { boxOf, type Placement } from '../engine/shapes'
 import { friendGeometry } from './models'
-import { noise, pop, towards, turnTowards } from './motion'
+import { noise, pop, towards, turnTowards } from '../../../platform/three/motion'
 
 const LOOKS = {
   happy: new MeshStandardMaterial({ vertexColors: true, roughness: 0.5 }),

@@ -1,7 +1,7 @@
 import type { BufferGeometry } from 'three'
 import type { WorldId } from '../content/worlds'
 import type { PieceId } from '../engine/shapes'
-import { build, cheeks, eyes, part, type Part } from './build'
+import { build, cheeks, eyes, part, type Part } from '../../../platform/three/build'
 
 /**
  * Every friend, lying along x with its face at the far +x end, around the middle of its box.

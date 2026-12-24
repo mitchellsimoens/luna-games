@@ -1,15 +1,18 @@
-import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type Ref } from 'react'
-import { Mesh, PerspectiveCamera, Plane, Vector3, type Group } from 'three'
+import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
+import { useEffect, useMemo, useRef, useState, type ReactNode, type Ref } from 'react'
+import { Plane, Vector3, type Group } from 'three'
+import { cellAt, cellCentre, frame } from '../../../platform/three/camera'
+import { CameraRig, GameCanvas, useReleaseGraphics, type Opening } from '../../../platform/three/GameCanvas'
+import { towards } from '../../../platform/three/motion'
+import { usePointerLost } from '../../../platform/three/usePointerLost'
 import type { World } from '../content/worlds'
 import { bigSplashCells, canPlace, isFound, pieceAt } from '../engine/board'
 import type { Match } from '../engine/match'
 import { boxOf, type PieceId, type Placement } from '../engine/shapes'
 import type { Flight, Landed } from '../ui/useMatch'
-import { Balls, Bits, Drift, type Boom } from './Effects'
+import { Balls, Bits, WorldDrift, type Boom } from './Effects'
 import { Friend } from './Friend'
-import { arrange, cameraPosition, cellAt, cellCentre, corners, FOV, frame, RIM, type Camera, type Place } from './layout'
-import { towards } from './motion'
+import { arrange, corners, RIM, type Place } from './layout'
 import { Tiles } from './Tiles'
 
 export interface StageProps {
@@ -29,34 +32,6 @@ export interface StageProps {
   onAim(cell: number | null): void
   onMove(to: Placement): void
   onTurn(id: PieceId): void
-}
-
-/** The part of the screen between the bars, in pixels. */
-interface Opening {
-  left: number
-  top: number
-  width: number
-  height: number
-}
-
-/** Glides to the view that fits everything in the opening. The picture itself carries on behind the bars. */
-function CameraRig({ goal, opening, calm }: { goal: Camera; opening: Opening; calm: boolean }) {
-  const now = useRef<Camera | null>(null)
-  useFrame(({ camera, size }, dt) => {
-    if (camera instanceof PerspectiveCamera) {
-      camera.aspect = opening.width / opening.height
-      camera.setViewOffset(opening.width, opening.height, -opening.left, -opening.top, size.width, size.height)
-    }
-    const at = now.current ?? goal
-    now.current = {
-      x: towards(at.x, goal.x, 4, dt, calm),
-      z: towards(at.z, goal.z, 4, dt, calm),
-      distance: towards(at.distance, goal.distance, 4, dt, calm),
-    }
-    camera.position.set(...cameraPosition(now.current))
-    camera.lookAt(now.current.x, 0, now.current.z)
-  })
-  return null
 }
 
 /** Glides to its place, and swells a little while something is about to happen on it. */
@@ -125,18 +100,7 @@ function Scene({ opening, ...props }: StageProps & { opening: Opening }) {
   // Friends found while this screen is open pop up; the ones from before were already there.
   const [alreadyFound] = useState(() => new Set(theirs.pieces.filter((p) => isFound(theirs, p)).map((p) => p.id)))
 
-  // Friends and tiles are shared by every match. Letting go of them here frees this picture's
-  // copies on the graphics card; the next match uploads them again.
-  const scene = useThree((s) => s.scene)
-  useLayoutEffect(
-    () => () =>
-      scene.traverse((o) => {
-        if (!(o instanceof Mesh)) return
-        o.geometry.dispose()
-        for (const m of [o.material].flat()) m.dispose()
-      }),
-    [scene],
-  )
+  useReleaseGraphics()
 
   // With reduced motion frames are only drawn when something changed.
   useEffect(() => invalidate())
@@ -189,6 +153,7 @@ function Scene({ opening, ...props }: StageProps & { opening: Opening }) {
   }
 
   // ---- hiding your friends ----
+  usePointerLost((pointer) => setDrag((d) => (d?.pointer === pointer ? null : d)))
   const hiding = {
     onPointerDown: (e: ThreeEvent<PointerEvent>) => {
       const cell = squareUnder(e, myBoard.current, size)
@@ -212,10 +177,6 @@ function Scene({ opening, ...props }: StageProps & { opening: Opening }) {
       setDrag(null)
       if (drag.moved) onMove(drag.piece)
       else onTurn(drag.piece.id)
-    },
-    // What react-three-fiber sends when the system takes the finger away.
-    onPointerOut: (e: ThreeEvent<PointerEvent>) => {
-      if (drag?.pointer === e.pointerId) setDrag(null)
     },
   }
 
@@ -243,7 +204,7 @@ function Scene({ opening, ...props }: StageProps & { opening: Opening }) {
         shadow-bias={-0.0006}
         shadow-normalBias={0.04}
       />
-      <Drift world={world} reach={reach} calm={calm} />
+      <WorldDrift world={world} reach={reach} calm={calm} />
 
       <Standing ref={myBoard} place={places.mine} busy={match.status === 'playing' && match.turn === 'them'} calm={calm}>
         <Tiles size={size} marks={mine.marks} world={world} mine ripple={ripples.mine} aimed={!placing && flight?.by === 'them' ? flight.cells : aim !== null && placing ? [aim] : NONE} calm={calm} />
@@ -298,44 +259,7 @@ function Scene({ opening, ...props }: StageProps & { opening: Opening }) {
 
 const NONE: readonly number[] = []
 
-/** Follows the size and place of the space left between the bars. */
-function useOpening(): [Ref<HTMLDivElement>, Opening | null] {
-  const box = useRef<HTMLDivElement>(null)
-  const [opening, setOpening] = useState<Opening | null>(null)
-  useEffect(() => {
-    const element = box.current
-    if (!element) return
-    const measure = () => {
-      const { left, top, width, height } = element.getBoundingClientRect()
-      if (width > 0 && height > 0) setOpening({ left, top, width, height })
-    }
-    measure()
-    const observer = new ResizeObserver(measure)
-    observer.observe(element)
-    return () => observer.disconnect()
-  }, [])
-  return [box, opening]
-}
-
 /** The 3D picture. It shows the match and reports touches; the rules live in the engine. */
 export default function Stage(props: StageProps) {
-  const [box, opening] = useOpening()
-  return (
-    <div ref={box} className="sf-opening">
-      {opening && (
-        <Canvas
-          className="sf-canvas"
-          aria-hidden="true"
-          flat
-          shadows="percentage"
-          dpr={[1, 2]}
-          frameloop={props.calm ? 'demand' : 'always'}
-          camera={{ manual: true, fov: FOV, near: 1, far: 300, position: [0, 20, 10] }}
-          gl={{ alpha: true, antialias: true }}
-        >
-          <Scene {...props} opening={opening} />
-        </Canvas>
-      )}
-    </div>
-  )
+  return <GameCanvas calm={props.calm}>{(opening) => <Scene {...props} opening={opening} />}</GameCanvas>
 }
