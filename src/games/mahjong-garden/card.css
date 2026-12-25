@@ -1,0 +1,7 @@
+.mahjong-card { display: grid; grid-template-columns: auto 1fr; gap: var(--space-2); align-items: center; padding: var(--space-3); }
+.mahjong-text h2 { font-size: 1.6rem; }
+.mahjong-text p { margin: 0.25rem 0 0; color: var(--ink-soft); }
+.mahjong-card .btn { grid-column: 1 / -1; }
+.mahjong-art { display: grid; grid-template: 1fr 1fr / 1fr 1fr; place-items: center; width: 4.5rem; height: 4.5rem; padding: 0.3rem; border-radius: 16px; background: #9ed08a; box-shadow: var(--chip-shadow); }
+.mahjong-art i { display: grid; place-items: center; width: 1.6rem; height: 1.75rem; border-radius: 5px; background: #fffaf0; box-shadow: 0 3px 0 var(--back); font: normal 1.1rem / 1 sans-serif; }
+.mahjong-art i:first-child { grid-column: 1 / -1; }
