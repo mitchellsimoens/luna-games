@@ -34,6 +34,7 @@ npm run gen:lots     # regenerate the parking lots of Parking Muddle
 | `src/games/parking-muddle` | Rush Hour with a cat at the wheel: 120 lots made by `scripts/generate-lots.ts`. A round is saved as the list of moves. `engine/round.test.ts` solves every lot and proves its fewest moves. Design: [`docs/superpowers/specs/2026-12-24-parking-muddle-design.md`](docs/superpowers/specs/2026-12-24-parking-muddle-design.md) |
 | `src/games/treasure-shells` | Memory on a beach, with a crab that swaps shells. A round is saved as its seed and the squares picked. The scripted players in `engine/player.ts` keep the levels and star limits in order. Design: [`docs/superpowers/specs/2026-12-24-treasure-shells-design.md`](docs/superpowers/specs/2026-12-24-treasure-shells-design.md) |
 | `src/games/paw-solitaire` | Klondike solitaire with four decks of pictures. Every deal can be won: `npm run gen:deals` finds them with the solver in `engine/solve.ts`, which also gives the hints. A round is saved as its deal and its moves. Design: [`docs/superpowers/specs/2026-12-24-paw-solitaire-design.md`](docs/superpowers/specs/2026-12-24-paw-solitaire-design.md) |
+| `src/games/mahjong-garden` | Mahjong Solitaire: pairs of tiles, twelve shapes, four sets of pictures, and a butterfly that offers extra points. Boards are dealt backwards, so all of them can be cleared. A round is saved as its seed and its pairs. Design: [`docs/superpowers/specs/2026-12-24-mahjong-garden-design.md`](docs/superpowers/specs/2026-12-24-mahjong-garden-design.md) |
 | `src/platform/play`, `src/platform/three` | what the board games share: level cards, rules, leaderboard, an accessible grid; the 3D canvas, camera and small effects |
 | `src/engines/business-sim` | the engine behind Harbor House and Corner Café. It knows nothing about hotels, cafés or the hub |
 
@@ -86,6 +87,7 @@ E2E projects: `iphone` and `ipad` (WebKit) and `chromium-desktop`. Specs live in
 | `parking.spec.ts` | Parking Muddle: driving with a mouse, a finger and the keyboard, getting out, five screen sizes, reduced motion |
 | `shells.spec.ts` | Treasure Shells: opening shells with a mouse, a finger and the keyboard, the crab's visit, the end of a round, five screen sizes, reduced motion |
 | `solitaire.spec.ts` | Paw Solitaire: moving cards with a mouse, a finger and the keyboard, undo and hints, the end of a round, five screen sizes, reduced motion |
+| `mahjong.spec.ts` | Mahjong Garden: taking tiles with a mouse, a finger and the keyboard, hints and undo, shuffling, the end of a round, five screen sizes, reduced motion |
 | `decorate.spec.ts` | decorating in both games: choosing, buying once, prizes, and a reload (every project) |
 | `floors.spec.ts` | the hotel's upper floors: picking a shape and a style, riding up and down, a reload upstairs, the full tower (every project) |
 | `outside.spec.ts` | the hotel's garden, pool and front drive: planting, skimming, parking a car, and what a reload keeps (every project) |

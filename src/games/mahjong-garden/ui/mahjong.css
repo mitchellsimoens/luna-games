@@ -1,0 +1,46 @@
+/* ---------- choosing tiles ---------- */
+.mg-sample {
+  display: grid; place-items: center; width: 1.65rem; height: 2.1rem; margin-inline: 0.06rem; border-radius: 6px; background: var(--top);
+  box-shadow: 0 4px 0 var(--back), 0 6px 6px rgb(0 0 0 / 0.25); font: normal 1.15rem / 1 sans-serif;
+}
+@media (max-width: 24rem) { .mg-sample { width: 1.2rem; height: 1.6rem; font-size: 0.85rem; } }
+
+/* ---------- playing ---------- */
+.mg-score { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.2rem 0.8rem; font: 700 1.4rem / 1 var(--font-display); }
+.mg-score strong { min-width: 3ch; text-align: center; font-size: 1.7rem; }
+.mg-score b { display: inline-block; animation: mg-count 0.35s var(--ease-pop); }
+.mg-stars i, .mg-result i { display: inline-block; font-style: normal; transition: opacity var(--duration-normal), filter var(--duration-normal), scale var(--duration-normal) var(--ease-pop); }
+.mg-stars i { font-size: 1.1rem; }
+.mg-stars i[data-lost], .mg-result i[data-lost] { opacity: 0.3; filter: grayscale(1); scale: 0.75; }
+.mg-wish { padding: 0.2rem 0.6rem; border: var(--chip-border); border-radius: 1rem; background: var(--chip); font-size: 1.05rem; white-space: nowrap; }
+/* Always room for two lines, so the garden never changes its size. */
+.mg-news { display: grid; place-items: center; min-height: 3.6rem; }
+.mg-tools { display: flex; gap: 0.6rem; pointer-events: auto; transition: opacity var(--duration-normal); }
+.mg-tools[data-gone] { opacity: 0; pointer-events: none; }
+.mg-tools .btn { min-height: 3rem; }
+.mg-tools .btn[aria-disabled='true'] { opacity: 0.4; }
+.mg-tools .btn[data-call] { animation: mg-call 0.9s ease-in-out infinite; }
+
+/* ---------- without 3D ---------- */
+.mg-flat { --unit: min(50cqw / var(--wide) / 0.8, 48cqh / var(--deep)); position: relative; width: 100%; height: 100%; }
+.mg-play .play-stage { container-type: size; }
+.mg-flat button {
+  position: absolute; left: calc(50% + (var(--x) - 1) * var(--unit) * 0.8); top: calc(50% + (var(--z) - 1) * var(--unit) - var(--layer) * 5px); z-index: var(--layer);
+  display: grid; place-items: center; width: calc(var(--unit) * 1.6 - 2px); height: calc(var(--unit) * 2 - 5px); padding: 0; border: 0; border-radius: 6px;
+  background: #fffaf0; box-shadow: 0 5px 0 var(--back), 0 0 0 1px #0002; font-size: calc(var(--unit) * 1.05); line-height: 1; cursor: pointer;
+  transition: transform var(--duration-fast) var(--ease-pop), filter var(--duration-normal);
+}
+.mg-flat button[data-dim] { filter: brightness(0.7); }
+.mg-flat button[aria-pressed='true'] { transform: translateY(-6px); outline: 4px solid var(--focus); z-index: 9; }
+.mg-flat i { position: absolute; top: -0.3em; right: -0.2em; font: normal 0.6em / 1 sans-serif; }
+
+/* ---------- the end ---------- */
+.mg-result { margin: 0; font-size: 2.6rem; line-height: 1; }
+.mg-result i { animation: mg-star 0.5s var(--ease-pop) both; }
+.mg-result i:nth-child(2) { animation-delay: 0.18s; }
+.mg-result i:nth-child(3) { animation-delay: 0.36s; }
+
+@media (prefers-reduced-motion: reduce) { .mg-tools .btn[data-call] { animation: none; outline: 3px solid var(--focus); } }
+@keyframes mg-count { from { transform: scale(1.35); } }
+@keyframes mg-call { 25% { transform: rotate(-2.5deg); } 75% { transform: rotate(2.5deg); } }
+@keyframes mg-star { from { transform: scale(0) rotate(-90deg); } }

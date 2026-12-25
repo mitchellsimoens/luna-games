@@ -1,17 +1,13 @@
-import { CanvasTexture, SRGBColorSpace } from 'three'
+import { LETTERS, makeSheet as sheetOf, onSheet as cellOnSheet, PICTURES, type Grid, type Pen, type Sheet } from '../../../platform/three/sheet'
 import { DECKS, isRoyal, pictureOf, rankText, type Deck, type DeckId } from '../content/decks'
 import type { Look } from '../content/looks'
 import { DECK, isRed, RANKS, rankOf, suitOf, SUITS } from '../engine/cards'
 
 /** All pictures of a pack on one sheet, so every card shares one material. */
 const [W, H] = [200, 280]
-export const SHEET = { columns: RANKS, rows: SUITS.length + 1 }
+const SHEET: Grid = { columns: RANKS, rows: SUITS.length + 1, width: W, height: H }
 /** The cells of the last row. */
 export const EXTRA = { back: DECK, home: DECK + 1, again: DECK + 5, stop: DECK + 6, paper: DECK + 7, free: DECK + 8 }
-
-const LETTERS = 'Fredoka, sans-serif'
-const PICTURES = '"Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif'
-type Pen = CanvasRenderingContext2D
 
 function rounded(pen: Pen, inset: number, radius: number): void {
   pen.beginPath()
@@ -119,86 +115,29 @@ function place(pen: Pen, look: Look, draw?: () => void): void {
   draw?.()
 }
 
-function drawSheet(pen: Pen, deck: Deck, look: Look): void {
-  const cell = (i: number, draw: () => void) => {
-    pen.save()
-    pen.translate((i % SHEET.columns) * W, Math.floor(i / SHEET.columns) * H)
-    pen.beginPath()
-    pen.rect(0, 0, W, H)
-    pen.clip()
-    pen.clearRect(0, 0, W, H)
-    pen.textAlign = 'center'
-    pen.textBaseline = 'middle'
-    draw()
-    pen.restore()
-  }
-  for (let card = 0; card < DECK; card++) cell(card, () => face(pen, card, deck, look))
-  cell(EXTRA.back, () => back(pen, deck, look))
-  SUITS.forEach((_, suit) =>
-    cell(EXTRA.home + suit, () =>
-      place(pen, look, () => {
-        pen.fillStyle = look.slot
-        suitSign(pen, suit, W / 2, H / 2, 110)
-      }),
-    ),
-  )
-  const sign = (text: string) => () =>
+function drawCell(pen: Pen, cell: number, deck: Deck, look: Look): void {
+  const sign = (text: string) =>
     place(pen, look, () => {
       pen.fillStyle = look.slot
       pen.font = `700 130px ${LETTERS}`
       pen.fillText(text, W / 2, H / 2 + 6)
     })
-  cell(EXTRA.again, sign('↻'))
-  cell(EXTRA.stop, sign('×'))
-  cell(EXTRA.paper, () => {
+  if (cell < DECK) face(pen, cell, deck, look)
+  else if (cell === EXTRA.back) back(pen, deck, look)
+  else if (cell < EXTRA.home + SUITS.length)
+    place(pen, look, () => {
+      pen.fillStyle = look.slot
+      suitSign(pen, cell - EXTRA.home, W / 2, H / 2, 110)
+    })
+  else if (cell === EXTRA.again) sign('↻')
+  else if (cell === EXTRA.stop) sign('×')
+  else if (cell === EXTRA.free) place(pen, look)
+  else if (cell === EXTRA.paper) {
     pen.fillStyle = look.paper
     pen.fillRect(0, 0, W, H)
-  })
-  cell(EXTRA.free, () => place(pen, look))
-}
-
-export interface Sheet {
-  texture: CanvasTexture
-  paint(): void
-  /** Gives the memory back at once: iPads are slow to do it themselves. */
-  release(): void
-}
-
-/** A sheet still to be painted. It paints itself again once the letters have loaded. `onPainted` asks for a new picture. */
-export function makeSheet(id: DeckId, look: Look, onPainted: () => void): Sheet {
-  const canvas = document.createElement('canvas')
-  const texture = new CanvasTexture(canvas)
-  texture.colorSpace = SRGBColorSpace
-  texture.anisotropy = 8
-  let live = false
-  const draw = () => {
-    const pen = live ? canvas.getContext('2d') : null
-    if (!pen) return
-    canvas.width = SHEET.columns * W
-    canvas.height = SHEET.rows * H
-    drawSheet(pen, DECKS[id], look)
-    texture.needsUpdate = true
-    onPainted()
-  }
-  return {
-    texture,
-    paint() {
-      live = true
-      draw()
-      // Without the font the cards are still readable, in the letters the device has.
-      document.fonts?.load(`700 86px ${LETTERS}`).then(draw, () => {})
-    },
-    release() {
-      live = false
-      texture.dispose()
-      canvas.width = canvas.height = 0
-    },
   }
 }
 
-/** From a point on a card, 0 to 1 both ways, to its cell on the sheet. A hair inside, so neighbours never show. */
-export function onSheet(cell: number, u: number, v: number): [number, number] {
-  const [column, row] = [cell % SHEET.columns, Math.floor(cell / SHEET.columns)]
-  const inset = (t: number) => 0.006 + t * 0.988
-  return [(column + inset(u)) / SHEET.columns, 1 - (row + 1 - inset(v)) / SHEET.rows]
-}
+export const makeSheet = (id: DeckId, look: Look, onPainted: () => void): Sheet =>
+  sheetOf(SHEET, (pen, cell) => drawCell(pen, cell, DECKS[id], look), onPainted)
+export const onSheet = (cell: number, u: number, v: number): [number, number] => cellOnSheet(SHEET, cell, u, v)
