@@ -1,0 +1,8 @@
+.solitaire-card { display: grid; grid-template-columns: auto 1fr; gap: var(--space-2); align-items: center; padding: var(--space-3); }
+.solitaire-text h2 { font-size: 1.6rem; }
+.solitaire-text p { margin: 0.25rem 0 0; color: var(--ink-soft); }
+.solitaire-card .btn { grid-column: 1 / -1; }
+.solitaire-art { display: flex; align-items: center; justify-content: center; width: 4.5rem; height: 4.5rem; border-radius: 16px; background: #7fa678; box-shadow: var(--chip-shadow); }
+.solitaire-art i { display: grid; place-items: center; width: 1.9rem; height: 2.7rem; margin-inline: -0.38rem; border-radius: 6px; background: #fffaf0; box-shadow: 0 1px 4px rgb(0 0 0 / 0.3); font: normal 1.2rem / 1 sans-serif; }
+.solitaire-art i:nth-child(1) { rotate: -12deg; }
+.solitaire-art i:nth-child(3) { rotate: 12deg; }

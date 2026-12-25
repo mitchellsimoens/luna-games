@@ -15,7 +15,8 @@
     "bench": "tsx scripts/bench-generate.ts",
     "sim": "tsx scripts/sim.ts",
     "gen:fallback": "tsx scripts/generate-fallback.ts",
-    "gen:lots": "tsx scripts/generate-lots.ts"
+    "gen:lots": "tsx scripts/generate-lots.ts",
+    "gen:deals": "tsx scripts/generate-deals.ts"
   },
   "dependencies": {
     "@fontsource/fredoka": "^5.3.1",
