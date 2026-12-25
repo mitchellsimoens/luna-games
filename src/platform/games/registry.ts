@@ -5,6 +5,7 @@ import { harborHouse } from '../../games/harbor-house'
 import { hideSeek } from '../../games/hide-seek'
 import { parkingMuddle } from '../../games/parking-muddle'
 import { splashFleet } from '../../games/splash-fleet'
+import { treasureShells } from '../../games/treasure-shells'
 import type { GameDefinition } from './types'
 
-export const GAMES: GameDefinition[] = [hideSeek, harborHouse, cornerCafe, splashFleet, blockParty, catStack, parkingMuddle]
+export const GAMES: GameDefinition[] = [hideSeek, harborHouse, cornerCafe, splashFleet, blockParty, catStack, parkingMuddle, treasureShells]

@@ -1,0 +1,6 @@
+.treasure-card { display: grid; grid-template-columns: auto 1fr; gap: var(--space-2); align-items: center; padding: var(--space-3); }
+.treasure-text h2 { font-size: 1.6rem; }
+.treasure-text p { margin: 0.25rem 0 0; color: var(--ink-soft); }
+.treasure-card .btn { grid-column: 1 / -1; }
+.treasure-art { display: grid; grid-template: 1fr 1fr / 1fr 1fr; place-items: center; width: 4.5rem; height: 4.5rem; padding: 0.35rem; border-radius: 16px; background: linear-gradient(#f6dca6 62%, #8fdbe6 62%); box-shadow: var(--chip-shadow); }
+.treasure-art i { font: normal 1.5rem / 1 sans-serif; }
